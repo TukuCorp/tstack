@@ -1,5 +1,5 @@
-model = "opencode-go/deepseek-v4.1-flash"
-model_reasoning_effort = "high"
+model = "opencode-go/minimax-m3.1-flash-free"
+model_reasoning_effort = "medium"
 approval_policy = "never"
 approvals_reviewer = "user"
 sandbox_mode = "danger-full-access"
