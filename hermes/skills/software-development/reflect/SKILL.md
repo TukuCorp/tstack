@@ -24,7 +24,7 @@ Invoke only when the user says "reflect" or "/reflect". Without `--session`, run
 
 ## Audit mode
 
-`read_file` `references/audit-mode.md` and follow it. It collects sessions with `scripts/collect_sessions.py` (run through the terminal tool), scores them against `scorers/*.md`, drafts diffs under the edit gate in `references/audit-edit-gate.md`, and renders `reports/reflect-<date>/report.html` with `scripts/render_report.py`. Use `delegate_task` for the scoring batches. Then continue at "Applying approved edits" below.
+`read_file` `references/audit-mode.md` and follow it. It collects sessions with `scripts/collect_sessions.py` (run through the terminal tool), runs Tier-1 structural and Tier-2 description-collision checks with `scripts/check_catalog.py`, scores transcripts against `scorers/*.md`, drafts diffs under the edit gate in `references/audit-edit-gate.md`, and renders `reports/reflect-<date>/report.html` with `scripts/render_report.py`. Use `delegate_task` for the scoring batches. Then continue at "Applying approved edits" below.
 
 ## Session mode
 
@@ -70,7 +70,7 @@ For each approved Accepted row, follow its Routing exactly:
 
 - Trivial edit to an existing skill (a bullet, a tightened sentence, a stale fact): `skill_manage(action='patch')`.
 - Substantive edit (a new section, a pattern table, more than ~10 lines): follow `hermes-agent-skill-authoring`, show the draft, then apply with `skill_manage`. In audit mode the drafted file is already in `reports/reflect-<date>/proposed/`.
-- `tune description: <skill path>`: rewrite the description to front-load the trigger phrases the user actually used.
+- `tune description: <skill path>`: rewrite the description to front-load the trigger phrases the user actually used. If the model bypassed the skill on inline-pasted code, diffs, or text, state explicitly that the skill applies even when input is pasted inline. Re-run `scripts/check_catalog.py` to confirm no description collision with adjacent skills.
 - `new skill: <kebab-name>`: `skill_manage(action='create')`, following `hermes-agent-skill-authoring` and the frontmatter of the user's existing skills. Don't invent a shape ad hoc.
 - `check: <mechanism>`: add it to the repo's existing linter, pre-commit hook or CI job before creating a new one. Prove it red then green: run it against the session's mistake (reintroduce the mistake in a scratch copy if it is already fixed) and show it fail, then pass on the fixed code.
 - `steering: <rule file path>`: make the edit, keeping the file to navigation pointers and rules every session needs. If the user mirrors that rule file in other harnesses, list the matching edit for each copy, as for skill mirrors below.
@@ -78,7 +78,7 @@ For each approved Accepted row, follow its Routing exactly:
 
 If the edited skill is one the user mirrors across tools (the same skill under other agent tools' skill folders), list the matching edit for each mirror copy next to the row, adapted to that copy's frontmatter, paths, and tool names, so the user approves them together. Apply them all, or none.
 
-Then replay: for each edit made to fix a scored failure, give a fresh `delegate_task` agent (no access to this conversation) the original user prompt from the failed session and the edited skill, and check that it now takes the corrected step. The thread that wrote the fix knows too much to test it. If it still fails, say so in the finish list instead of calling the edit done.
+Then replay (Tier 3): for each edit made to fix a scored failure, give a fresh `delegate_task` agent (no access to this conversation) the original user prompt from the failed session and the edited skill, and check that it now takes the corrected step. For `tune description` edits, also run a negative precision check with an adjacent prompt that must not trigger the skill; for discipline skills, include a pressure prompt (time pressure or "just do it quickly") to verify the rule holds under pushback. The thread that wrote the fix knows too much to test it. If an edit fails replay, log one row (`date | skill | attempted change | outcome`) in `lessons.md` under `## Rejected skill edits` and report it as failed instead of done.
 
 The skill validator runs on `skill_manage` writes. Fix anything it rejects before declaring done.
 
