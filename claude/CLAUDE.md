@@ -11,6 +11,7 @@
   - No coverage-padding or mock-assertion tests. Project rules override these.
 - **When uncertain:** Use the most conventional approach, follow existing patterns, leave a single inline comment documenting the assumption.
 - **File size:** Keep each code file at 1000 lines or fewer. In a new repo, add a lint rule for it before much code exists (ESLint `max-lines`, pylint `max-module-lines`, or a test that counts lines); unwinding big files later is costly. Split a file that nears the cap by responsibility.
+- **Ownership:** In a code repo, you own this codebase and will be working in it over time.
 
 ## Shell on Windows
 - Write any script longer than a few lines to a scratch file (Write tool) and run the file. Long programs inlined in `bash -c`, heredocs or PowerShell strings break on quotes.
@@ -76,8 +77,8 @@
 - In PowerShell, quote every ref (`'@s8f3k2p9:e1'`).
 
 ## MCP Servers
-- firecrawl, officecli, notebooklm-mcp and powerpoint are off by default (per project, via `/mcp`). Use the CLI first; fall back to the MCP only when the CLI can't do the task, and then ask me to enable it with `/mcp` rather than editing config.
-- officecli: `officecli` (load the officecli skill). NotebookLM: `nlm` (`nlm --ai` prints agent docs). Firecrawl: `firecrawl` (`firecrawl --help`; search, scrape, crawl, map). Live PowerPoint has no CLI: use xlwings or officecli on the file, else the PowerPoint MCP.
+- officecli, notebooklm-mcp and powerpoint are off by default (per project, via `/mcp`). Use the CLI first; fall back to the MCP only when the CLI can't do the task, and then ask me to enable it with `/mcp` rather than editing config.
+- officecli: `officecli` (load the officecli skill). NotebookLM: `nlm` (`nlm --ai` prints agent docs). Live PowerPoint has no CLI: use xlwings or officecli on the file, else the PowerPoint MCP.
 
 ## Personal Wiki
 - `~/wiki` (private) holds durable context about me, my projects and past decisions, gathered from every agent. When a task needs that background, read `~/wiki/index.md`, then the pages it points to.

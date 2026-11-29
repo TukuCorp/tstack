@@ -1,7 +1,7 @@
 # Wired IEMs/earbuds under $50 — credible-source findings (verified Aug 2026)
 
 Research session output: "best wired IEMs under $50, 2025-2026" from Wirecutter / Rtings /
-SoundGuys / Head-Fi / The Master Switch / Crinacle. Firecrawl search backend was down;
+SoundGuys / Head-Fi / The Master Switch / Crinacle. The web_search backend was down;
 everything was pulled via direct browser navigation + curl. Re-verify street prices
 before any Phase 2 (Shopee/Tiki/Lazada) shopping run.
 

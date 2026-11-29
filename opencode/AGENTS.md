@@ -23,6 +23,7 @@
   - No coverage-padding or mock-assertion tests. Project rules override these.
 - **When uncertain:** Use the most conventional approach, follow existing patterns, leave a single inline comment documenting the assumption.
 - **File size:** Keep each code file at 1000 lines or fewer. In a new repo, add a lint rule for it before much code exists (ESLint `max-lines`, pylint `max-module-lines`, or a test that counts lines); unwinding big files later is costly. Split a file that nears the cap by responsibility.
+- **Ownership:** In a code repo, you own this codebase and will be working in it over time.
 - **Simplicity First:** Make every change as simple as possible. Impact minimal code.
 - **Root causes:** Fix the cause, not the symptom; no temporary fixes.
 
@@ -76,7 +77,7 @@
 
 ## MCP Servers
 - Prefer a tool's CLI over its MCP server; use the MCP only when the CLI can't do the task.
-- officecli: `officecli`. NotebookLM: `nlm` (`nlm --ai` prints agent docs). Firecrawl: `firecrawl` (`firecrawl --help`; search, scrape, crawl, map). Live PowerPoint has no CLI: use xlwings or officecli on the file, else the PowerPoint MCP.
+- officecli: `officecli`. NotebookLM: `nlm` (`nlm --ai` prints agent docs). Live PowerPoint has no CLI: use xlwings or officecli on the file, else the PowerPoint MCP.
 
 ## Personal Wiki
 - `~/wiki` (private) holds durable context about me, my projects and past decisions, gathered from every agent. When a task needs that background, read `~/wiki/index.md`, then the pages it points to.

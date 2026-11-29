@@ -18,8 +18,8 @@ _FIXTURES = pathlib.Path(__file__).resolve().parent / "fixtures"
 LANE = """# Lane rs1
 Notes above the block are ignored.
 BEGIN_SOURCES
-{"bucket": "web", "url": "https://www.perplexity.ai/hub/blog/photon", "title": "Photon", "query": "perplexity photon", "claim": "Photon replaced the open-source engine", "quote": "Photon replaced the open-source engine in 2025."}
-{"bucket": "web", "url": "https://www.perplexity.ai/hub/blog/photon", "title": "Photon again", "query": "photon", "claim": "dup"}
+{"bucket": "web", "url": "https://www.lumen.ai/hub/blog/photon", "title": "Photon", "query": "lumen photon", "claim": "Photon replaced the open-source engine", "quote": "Photon replaced the open-source engine in 2025."}
+{"bucket": "web", "url": "https://www.lumen.ai/hub/blog/photon", "title": "Photon again", "query": "photon", "claim": "dup"}
 {"bucket": "industry", "url": "ftp://example.com/x", "title": "bad scheme", "query": "q", "claim": "c"}
 {"bucket": "news", "url": "https://example.com/n", "title": "bad bucket", "query": "q", "claim": "c"}
 not json at all
@@ -58,12 +58,12 @@ class LaneRows(unittest.TestCase):
         p = run("--parse", str(self.lane), "--out", str(self.out), "--id", "rs1")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         got = [json.loads(l) for l in self.out.read_text(encoding="utf-8").splitlines()]
-        self.assertEqual(got[0], {"bucket": "web", "url": "https://www.perplexity.ai/hub/blog/photon",
-                                  "title": "Photon", "discovered_via": "rs1: perplexity photon",
+        self.assertEqual(got[0], {"bucket": "web", "url": "https://www.lumen.ai/hub/blog/photon",
+                                  "title": "Photon", "discovered_via": "rs1: lumen photon",
                                   "hint": "Photon replaced the open-source engine",
                                   "quote": "Photon replaced the open-source engine in 2025."})
         self.assertEqual([r["url"] for r in got],
-                         ["https://www.perplexity.ai/hub/blog/photon", "https://arxiv.org/abs/2101.00001"])
+                         ["https://www.lumen.ai/hub/blog/photon", "https://arxiv.org/abs/2101.00001"])
         self.assertNotIn("quote", got[1])
         self.assertIn("LANE_ROWS_DONE rs1 rows=2 status=ok", p.stdout)
         summary = json.loads(p.stdout.split("LANE_ROWS_DONE")[0])
@@ -97,7 +97,7 @@ class LaneRows(unittest.TestCase):
         self.assertEqual(m.returncode, 0, m.stdout + m.stderr)
         rows = [json.loads(l) for l in ledger.read_text(encoding="utf-8").splitlines()]
         self.assertEqual([(r["pass"], r["discovered_via"]) for r in rows],
-                         [("agentic", "rs1: perplexity photon"), ("agentic", "rs1: q2")])
+                         [("agentic", "rs1: lumen photon"), ("agentic", "rs1: q2")])
         self.assertEqual(rows[0]["quote"], "Photon replaced the open-source engine in 2025.")
 
 

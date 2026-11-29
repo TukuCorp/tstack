@@ -26,7 +26,7 @@ Build a polished, self-contained HTML page (report, explainer, dashboard, compar
   - Phone first: 16px side gutter, no horizontal scroll, controls reachable at 390px wide. Light and dark themes from CSS variables. Pin exact versions on any CDN script.
 
 ## 3. Check it
-- Run `python -X utf8 <this skill's folder>/scripts/fidelity.py <source> <file>`, where `<source>` is the brief, notes or original the page was built from. Fix every FAIL (dropped diacritics, unlinked sources, dark-only theme). For each WARN number, confirm it was shown in a chart or dropped on purpose.
+- Run `python -X utf8 <this skill's folder>/scripts/fidelity.py <source> <file>`, where `<source>` is the brief, notes or original the page was built from. Fix every FAIL (dropped diacritics, unlinked sources, dark-only theme) and re-run it after each fix: it exits 1 while any FAIL remains. Open the page in Lavish only after it exits 0, or at the 3-round cap with the open FAILs listed in your reply. For each WARN number, confirm it was shown in a chart or dropped on purpose.
 - Run `python -X utf8 C:/Users/<USER>/.codex/skills/verify/scripts/shot.py <file>` and look at the PNGs. Fix any overflow or off-screen control it flags.
 - Compare the phone and desktop shots for buttons and toggles: a control visible on desktop but missing on the phone is a bug, even if the script does not flag it.
 - Cap the check-and-fix loop at 3 rounds. If anything still fails, stop and hand over with the open issues listed rather than polishing further.
@@ -44,7 +44,7 @@ Build a polished, self-contained HTML page (report, explainer, dashboard, compar
 ## 4. Review in Lavish
 - Always finish by opening the page: `lavish-axi <file>` opens it in the user's default browser. Never pass `--no-open`. Status `opened` means a tab opened. Status `ready` means the browser did not launch, so give the user the printed `url`.
 - If it fails with "server did not start", run `lavish-axi stop` and open it again. A stale server can hold port 4387.
-- Then follow `lavish-axi --help` for the poll and reply loop. Keep the poll in the foreground.
+- Then, before writing anything to the user, run `lavish-axi poll <file> --agent-reply "<short summary>"` in the foreground (details in `lavish-axi --help`). Do not end the turn while the session is open: stop only when the poll returns feedback, `Send & End`, or `browser_disconnected`.
 - Apply the feedback to the same file. On an update, rewrite and merge sections; remove anything the new information makes outdated instead of appending.
 
 ## 5. Share (only when asked)

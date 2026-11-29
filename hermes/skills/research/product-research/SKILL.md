@@ -57,7 +57,7 @@ local-market phase (or instead of it, if no local check is requested).
   with source link + quote/paraphrase so the user can verify.
 
 ### Getting to the sources when the search backend is down
-web_search/web_extract (Firecrawl) may return payment/quota errors. Do NOT stop — this
+web_search/web_extract may return payment/quota errors. Do NOT stop — this
 direct-access ladder works regardless of backend availability:
 1. `browser_navigate` straight to known guide URLs (Wirecutter/Rtings/SoundGuys guides).
    Slugs change: if 404, use the site's own search box or sitemap (step 3).
@@ -142,7 +142,7 @@ For "verify an actual listing exists with price + rating" tasks on Amazon.fr (al
 | **Tiki.vn** | ✅ Via browser tools | Returns clean product listings with prices, ratings, sold counts |
 | **Lazada.vn** | ✅ Via browser tools | Good search results, works with `browser_navigate` + browser_console for URL extraction |
 | **Shopee.vn** | ⚠️ Prices login-walled; URLs harvestable | Search/API/product pages all return login wall (error 90309999). Workaround: harvest product URLs via Bing RSS (`site:shopee.vn <model>` + `format=rss`), verify live via curl, benchmark prices from VN specialist retailers — full technique in `product-research-local` skill ("Shopee.vn harvesting"). |
-| **FPT Shop / CellphoneS / Hoàng Hà Mobile / TGDĐ** | ✅ Via direct urllib/curl | VN big-box chains, `chính hãng` (officially imported) stock. Pages show SALE + crossed-out list price in VND. FIRST stop for "officially sold in Vietnam?" verification + VND price anchoring (use the sale price for budget math). If web_extract/Firecrawl throws ERR_TUNNEL_CONNECTION_FAILED on TGDĐ, fetch with plain urllib/curl + desktop UA — the site is server-rendered and parses fine (don't switch sites). Per-site selectors (TGDĐ `data-name`/`data-price` cards + `&#x20AB;` entity, HoangHa embedded `insider_object.listing` JSON, CellphoneS SEO price table, FPT product-page `"price"` JSON) + EOL detection (`Ngừng kinh doanh`) are in `product-research-local` ("Official VN retail chains"). |
+| **FPT Shop / CellphoneS / Hoàng Hà Mobile / TGDĐ** | ✅ Via direct urllib/curl | VN big-box chains, `chính hãng` (officially imported) stock. Pages show SALE + crossed-out list price in VND. FIRST stop for "officially sold in Vietnam?" verification + VND price anchoring (use the sale price for budget math). If web_extract throws ERR_TUNNEL_CONNECTION_FAILED on TGDĐ, fetch with plain urllib/curl + desktop UA — the site is server-rendered and parses fine (don't switch sites). Per-site selectors (TGDĐ `data-name`/`data-price` cards + `&#x20AB;` entity, HoangHa embedded `insider_object.listing` JSON, CellphoneS SEO price table, FPT product-page `"price"` JSON) + EOL detection (`Ngừng kinh doanh`) are in `product-research-local` ("Official VN retail chains"). |
 
 ### How to search on Tiki
 1. `browser_navigate(url="https://tiki.vn/search?q={Vietnamese search terms}")`
@@ -212,7 +212,7 @@ disproved at full resolution and in crops.
 - E-commerce pages are JS-rendered SPAs; curl alone won't extract product data
 - Search engines (Google, Bing, DuckDuckGo html/lite) are routinely CAPTCHA-walled or return junk in automated browsers — don't build a workflow on them. Discover URLs via the source site's own sitemap, known guide slugs, or direct navigation (see credible-source section)
 - If web_search/web_extract returns a payment/quota error, use the direct-access fallback ladder in the credible-source section instead of stopping — it works regardless of backend availability
-- web_search and web_extract share a Firecrawl rate limit (~11 req/min; error: "Rate Limit Exceeded... resets at <time>"). Pace batches to ≤4-5 calls/round and interleave extracts; the window resets within ~60s — re-issue the batch after the reset timestamp instead of stopping or shrinking scope
+- web_search and web_extract share a backend rate limit (~11 req/min; error: "Rate Limit Exceeded... resets at <time>"). Pace batches to ≤4-5 calls/round and interleave extracts; the window resets within ~60s — re-issue the batch after the reset timestamp instead of stopping or shrinking scope
 - Many international brands (Moby wrap, Baby K'tan, Solly Baby) are NOT available on Vietnamese platforms
 - When comparative shopping, Lazada's search results include many irrelevant items for common terms
 

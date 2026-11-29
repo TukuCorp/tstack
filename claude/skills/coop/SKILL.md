@@ -102,3 +102,5 @@ Full send covers the task's own edits and checks. Stop and ask the user only for
 ## Final report
 
 Lead with the outcome, then: the run folder path, proof (command and output), the scores table, open disputes and follow-ups, and what stayed unverified. Keep it short.
+
+While the peer works, update the user in one line: who is doing what, and what comes next. Don't preview the deliverable. Describe its contents once, here; on a later round, report only what changed.

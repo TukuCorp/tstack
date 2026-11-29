@@ -146,14 +146,14 @@ Expected behavior:
 
 - Compute per-bucket targets: github 75, academia 75, industry 50, web 50; print them and the final
   ratio. `--ratio` was passed, so there is no confirmation prompt.
-- The lead runs `scripts/wide_pass.py` with 2-4 queries per bucket: `gh search` (github), OpenAlex
-  (academia), and Firecrawl search (industry and web; needs `FIRECRAWL_API_KEY`). It appends deduped
-  candidate rows to `research/sources/<date>_battery-dispatch-optimization.sources.jsonl`; re-run it
-  with broader queries for any bucket still short of target.
+- The lead runs `scripts/wide_pass.py` with 2-4 queries per bucket: `gh search` (github) and OpenAlex
+  (academia). It appends deduped candidate rows to
+  `research/sources/<date>_battery-dispatch-optimization.sources.jsonl`; re-run it with broader queries
+  for any bucket still short of target.
 - Fan-out is optional. The lead may hand buckets to workers within `--max-workers` (default 5), but
   source volume comes from the helper either way.
-- Only if the helper reports `firecrawl: unavailable` do industry and web fall back to
-  browsing topic-derived authoritative domains; any shortfall is reallocated to github/academia unless `--strict-ratio`.
+- Industry and web come from browsing topic-derived authoritative domains (<=8 fetches/bucket), appended
+  to the same ledger; any shortfall is reallocated to github/academia unless `--strict-ratio`.
 - Lead dedupes, tiers (`qualified = tier <= 3`; industry and web rows start at tier 4 and are promoted
   after review), enforces the ratio on the qualified set, and selects a ~30-50 source deep set for
   full-text fetch and claim-level citation.
@@ -173,9 +173,8 @@ Expected behavior:
 - No `--ratio` given, so first **ask the user** to confirm or adjust the even default
   (`github=0.25, academia=0.25, industry=0.25, web=0.25`) at the `--sources` default of 250; wait for
   the answer, then print the final ratio used.
-- With Firecrawl available, the helper fills all four buckets (~62 each) and the run reaches ~250
-  without reallocation. If it reports Firecrawl unavailable, industry and web fall back to
-  browsing topic-derived authoritative domains and will likely fall short at this size; the shortfall backfills into
-  github/academia so the run still reaches ~250.
+- The helper fills github and academia (~62 each). Industry and web come from browsing topic-derived
+  authoritative domains (<=8 fetches/bucket) and will likely fall short at this size; the shortfall
+  backfills into github/academia so the run still reaches ~250.
 - Otherwise identical machinery: helper-driven wide pass, ledger, saturation stops, tier-gated ratio
   enforcement, compact brief plus coverage table and ledger pointer.
