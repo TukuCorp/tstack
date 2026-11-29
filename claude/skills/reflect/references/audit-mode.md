@@ -28,6 +28,14 @@ python -I "$SKILL_ROOT/scripts/collect_sessions.py" --out "$WORK" \
 
 Defaults: 45 days, 12 sampled sessions, `--harness auto` (Claude Code, Codex, Hermes and agy, whichever exist locally; `--harness agy` reads `~/.gemini/antigravity-cli/conversations/*.db`, `--agy-home` overrides). Opencode history is not scanned. Read `$WORK/inventory.json` (counts are under `stats`; each skill lists every path it was found at in `paths`). If `stats.sessions_sampled` is 0, say there is nothing recent in that scope (suggest `--days` or another scope) and stop. If `stats.skills_found` is 0, continue: the report becomes a case for creating skills and `skill_coverage` is 0. Hermes sessions without a recorded working directory only appear with `--all`.
 
+## 1b. Catalog health (Tier 1 structural + Tier 2 routing)
+
+```bash
+python -I "$SKILL_ROOT/scripts/check_catalog.py" --inventory "$WORK/inventory.json" --text
+```
+
+Deterministic, zero-token check over the discovered skills: flags missing frontmatter, `name != directory` mismatches, broken `references/`/`scripts/`/`scorers/` links (Tier 1), plus TF-IDF description collisions and weak descriptions (Tier 2). Feed verified structural bugs and real routing collisions into Step 4 alongside transcript findings.
+
 ## 2. Score each transcript
 
 Rubrics: `scorers/efficiency.md`, `scorers/code-quality.md`, `scorers/procedure-compliance.md`, `scorers/verbosity.md`. For each file in `$WORK/transcripts/`, record per scorer: label, numeric score from the rubric's table, and a 1 to 3 sentence reason citing specifics. Code quality applies only where the transcript shows code changes; otherwise record `insufficient_evidence` and exclude it from that average and from the failed-conversation filter.
