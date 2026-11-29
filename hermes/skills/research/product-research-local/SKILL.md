@@ -188,7 +188,7 @@ Worked example (wired IEMs, 17 live listings + price cross-check): see
 For "is model X sold officially in VN and at what price" checks, the four big chains are the real
 market — Tiki/Lazada/Shopee often only carry ACCESSORIES for these brands (bands, screen guards),
 not the devices. All four chains are server-rendered: fetch with plain urllib/curl + desktop UA
-(works even when web_extract/Firecrawl tunnel fails), save HTML to workspace files, parse per-site:
+(works even when web_extract fails), save HTML to workspace files, parse per-site:
 
 - **TGDĐ (thegioididong.com)**: search `https://www.thegioididong.com/tim-kiem?key=<q>`; brand
   categories `/dong-ho-thong-minh-<brand>` (e.g. `-garmin`, `-amazfit`); product pages
@@ -353,9 +353,9 @@ Full worked example (3-tier smartwatch consensus + Apple Watch SE 3 / Garmin FR 
 
 This skill focuses on product availability, but the user also regularly researches **Vietnamese financial/economic news** (PNJ stock drama, gold market, Vingroup/VinFast, banking sector). When that need arises and standard web tools fail, use this fallback chain:
 
-### Failover chain (Firecrawl down / search engines blocking)
+### Failover chain (web tools down / search engines blocking)
 
-1. **web_search / web_extract (Firecrawl)** → FAIL if credits exhausted
+1. **web_search / web_extract** → FAIL if quota exhausted
 2. **Bing RSS via curl** → `https://www.bing.com/search?q=<query>&format=rss&count=25` with desktop UA.
    RELIABLE for plain keyword/news queries (no CAPTCHA, minimal rate-limiting) and RSS descriptions
    often contain prices — e.g. `site:tainghe.com.vn Truthear` snippets include "1.590.000đ". Caveat

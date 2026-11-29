@@ -102,7 +102,6 @@ Used by the HoldForBatch cleanup cron job:
 
 | Pattern | Classification | Action |
 |---------|---------------|--------|
-| `firecrawl` in sender | Automated alert | Trash |
 | `<EMAIL>` + `CI` in subject | GitHub CI notice | Trash |
 | `comments-noreply` in sender | Google Docs/Slides comment notification | Trash |
 | `pwc.com` + `cbam` in subject | External marketing | Trash |

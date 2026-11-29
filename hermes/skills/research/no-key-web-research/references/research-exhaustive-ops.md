@@ -4,12 +4,11 @@ Operational lessons from a full `--depth exhaustive` run (OCW program ranking, ~
 The `research` skill's own `exhaustive.md` is protected (non-agent-created); these notes live here so
 future wide passes start from known behavior.
 
-## 1. Firecrawl unavailable -> fallback order that works
+## 1. industry/web -> retrieval order that works
 
-`scripts/wide_pass.py` reports `firecrawl: "unavailable: no key"` when FIRECRAWL_API_KEY is unset,
-and industry/web buckets come back empty. Do NOT jump straight to the 8-fetch WebFetch seed list:
+`scripts/wide_pass.py` fills only academia/github, so industry/web buckets come back empty. Do NOT jump straight to the 8-fetch WebFetch seed list:
 
-1. **Try the environment's `web_search` tool first** — it can be live even with no Firecrawl key
+1. **Try the environment's `web_search` tool first** — it runs on its own backend, not the helper's key
    (verified 2026-08: 16/16 queries returned results; 318 industry+web rows appended in one pass).
    Fill industry (tier 3, report-flavored queries) and web (tier 4, aggregator/thread queries) with
    <=8 queries per bucket, appending candidates to the same ledger.

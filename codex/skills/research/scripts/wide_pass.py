@@ -1,21 +1,16 @@
 #!/usr/bin/env python3
 """wide_pass.py - deterministic quota-free wide pass for `/research --depth exhaustive`.
 
-Executes all four bucket backends without depending on the host environment's own search/browse
-tools:
+Executes the two keyless bucket backends without depending on the host environment's own
+search/browse tools:
   - academia : OpenAlex (keyless HTTP; up to 200 works per call)
   - github   : `gh search repos` / `gh search code`
-  - industry : Firecrawl search (FIRECRAWL_API_KEY), else Perplexity search
-  - web      : Firecrawl search (FIRECRAWL_API_KEY), else Perplexity search
 
-Perplexity runs the Search API's "fast" preset with PERPLEXITY_API_KEY. Each query
-uses the first engine still available, so Firecrawl running out of credits mid-run hands the remaining
-queries to Perplexity.
+industry and web are not searched here: the host environment fills them with its own search tool
+within its budget, appending to the SAME ledger.
 
 It appends candidate rows to a JSONL ledger, deduping against whatever is already there, and prints a
-JSON summary on stdout, including `firecrawl` and `perplexity` status fields. When neither engine is
-available, industry/web are skipped here and must be filled by this environment's fallback backend
-within its own budget, appending to the SAME ledger.
+JSON summary on stdout.
 
 `--merge FILE` (repeatable) folds rows written by lane_rows.py into the ledger with the same
 dedupe and id sequence, as `pass: "agentic"` candidates.
@@ -30,13 +25,9 @@ Example:
     --academia-query "vietnam direct power purchase agreement" \
     --github-target 62 \
     --github-repo-query "vietnam electricity tariff" \
-    --github-code-query "EVN tariff" \
-    --industry-target 62 \
-    --industry-query "vietnam electricity tariff report site:*.gov" \
-    --web-target 62 \
-    --web-query "vietnam direct power purchase agreement"
+    --github-code-query "EVN tariff"
 """
-import argparse, json, os, re, subprocess, sys, time, urllib.parse, urllib.request, urllib.error
+import argparse, json, os, re, subprocess, time, urllib.parse, urllib.request, urllib.error
 
 # OpenAlex "polite pool" contact: sent only when the user sets OPENALEX_MAILTO (never a built-in address).
 DEF_MAILTO = os.environ.get("OPENALEX_MAILTO", "")
@@ -112,66 +103,6 @@ def gh_search(kind, terms, limit, fields, timeout=60):
         return [], f"{type(e).__name__}: {e}"
 
 
-def firecrawl_search(terms, api_key, limit=30, timeout=60):
-    """Firecrawl /v2/search. Returns (results, error). Never raises."""
-    def call(lim):
-        body = json.dumps({"query": terms, "limit": lim, "sources": ["web"]}).encode("utf-8")
-        req = urllib.request.Request(
-            "https://api.firecrawl.dev/v2/search", data=body, method="POST",
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.load(r)
-
-    try:
-        payload = call(limit)
-    except urllib.error.HTTPError as e:
-        if e.code == 400 and limit != 10:
-            try:
-                payload = call(10)
-            except urllib.error.HTTPError as e2:
-                return [], f"HTTP {e2.code}"
-            except Exception as e2:  # noqa: BLE001
-                return [], f"{type(e2).__name__}: {e2}"
-        elif e.code == 401:
-            return [], "invalid FIRECRAWL_API_KEY"
-        elif e.code == 402:
-            return [], "credits exhausted"
-        elif e.code == 429:
-            return [], "rate limited"
-        else:
-            return [], f"HTTP {e.code}"
-    except Exception as e:  # noqa: BLE001
-        return [], f"{type(e).__name__}: {e}"
-
-    return (payload.get("data") or {}).get("web") or [], ""
-
-
-PPLX_URL = "https://api.perplexity.ai/search"
-PPLX_MAX = 20
-
-
-def perplexity_search(terms, limit=PPLX_MAX, timeout=120):
-    """Perplexity Search API, fast preset. Returns (results, route, error, fatal). Never raises.
-    results: [{url, title, description}]; fatal=True means stop using Perplexity this run."""
-    key = os.environ.get("PERPLEXITY_API_KEY", "")
-    if not key:
-        return [], "", "no PERPLEXITY_API_KEY", True
-    # Fast Search (the Photon "fast preset"): docs.perplexity.ai/docs/search/fast-search, max 20.
-    body = json.dumps({"query": terms, "max_results": min(limit, PPLX_MAX),
-                       "search_type": "fast"}).encode("utf-8")
-    req = urllib.request.Request(PPLX_URL, data=body, method="POST", headers={
-        "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            res = json.load(r).get("results") or []
-    except urllib.error.HTTPError as e:
-        return [], "direct", f"HTTP {e.code}", e.code in (401, 402, 403)
-    except Exception as e:  # noqa: BLE001
-        return [], "direct", f"{type(e).__name__}: {e}", False
-    return ([{"url": x.get("url", ""), "title": x.get("title", ""),
-              "description": x.get("snippet", "")} for x in res], "direct", "", False)
-
-
 BUCKETS = ("github", "academia", "industry", "web")
 PROVISIONAL_TIER = {"github": 2, "academia": 3, "industry": 4, "web": 4}
 _HTTP_URL = re.compile(r"^https?://[^\s/]+\.[^\s]+$")
@@ -179,7 +110,7 @@ _HTTP_URL = re.compile(r"^https?://[^\s/]+\.[^\s]+$")
 
 def main():
     ap = argparse.ArgumentParser(
-        description="Deterministic quota-free wide pass (academia, github, industry, web).")
+        description="Deterministic quota-free wide pass (academia, github; merges lane rows for all buckets).")
     ap.add_argument("--ledger", required=True)
     ap.add_argument("--mailto", default=DEF_MAILTO)
     ap.add_argument("--oversample", type=float, default=1.5,
@@ -189,10 +120,6 @@ def main():
     ap.add_argument("--github-target", type=int, default=0)
     ap.add_argument("--github-repo-query", action="append", default=[])
     ap.add_argument("--github-code-query", action="append", default=[])
-    ap.add_argument("--industry-target", type=int, default=0)
-    ap.add_argument("--industry-query", action="append", default=[])
-    ap.add_argument("--web-target", type=int, default=0)
-    ap.add_argument("--web-query", action="append", default=[])
     ap.add_argument("--merge", action="append", default=[],
                     help="lane_rows.py output file to fold into the ledger (repeatable)")
     args = ap.parse_args()
@@ -306,65 +233,6 @@ def main():
                 g_count += 1
         time.sleep(0.5)
 
-    # ---- industry + web: Firecrawl, else Perplexity (fast preset), per query ----
-    fc_key = os.environ.get("FIRECRAWL_API_KEY", "")
-    wants_search = bool(args.industry_target or args.web_target or args.industry_query or args.web_query)
-    if not wants_search:
-        firecrawl_status = perplexity_status = "skipped"
-    else:
-        firecrawl_status = "ok" if fc_key else "unavailable: no key"
-        if not fc_key:
-            errors.append("firecrawl: FIRECRAWL_API_KEY not set")
-        perplexity_status = "not needed"
-    engine_rows = {"firecrawl": 0, "perplexity": 0}
-
-    def search(terms):
-        """First available engine for one query: (engine, results). Updates engine statuses."""
-        nonlocal firecrawl_status, perplexity_status
-        if firecrawl_status == "ok":
-            results, err = firecrawl_search(terms, fc_key)
-            if err in ("invalid FIRECRAWL_API_KEY", "credits exhausted"):
-                errors.append(f"firecrawl [{terms}]: {err}")
-                firecrawl_status = f"unavailable: {err}"
-            else:
-                if err:
-                    errors.append(f"firecrawl [{terms}]: {err}")
-                return "firecrawl", results
-        if perplexity_status.startswith("unavailable"):
-            return None, []
-        results, route, err, fatal = perplexity_search(terms)
-        if err:
-            errors.append(f"perplexity [{terms}]: {err}")
-        if fatal:
-            perplexity_status = f"unavailable: {err}"
-            return None, []
-        if not err:
-            perplexity_status = "ok (direct)"
-        return "perplexity", results
-
-    if wants_search:
-        # industry starts at tier 4 like web: the lead promotes real lab/gov/standards reports to
-        # tier 2-3 after reviewing the publisher (vendor PDFs otherwise inflate the qualified pool).
-        for bucket, target, queries in [("industry", args.industry_target, args.industry_query),
-                                        ("web", args.web_target, args.web_query)]:
-            cap = int(round(target * args.oversample))
-            count = 0
-            for terms in queries[:8]:
-                if target and count >= cap:
-                    break
-                engine, results = search(terms)
-                if engine is None:
-                    break
-                for item in results:
-                    if target and count >= cap:
-                        break
-                    if add(bucket, item.get("url", ""), item.get("title", ""), PROVISIONAL_TIER[bucket],
-                           {"desc": (item.get("description") or "")[:100]},
-                           f'{engine} search="{terms}"'):
-                        count += 1
-                        engine_rows[engine] += 1
-                time.sleep(0.5)
-
     with open(args.ledger, "a", encoding="utf-8") as f:
         for row in new_rows:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -373,26 +241,15 @@ def main():
     for r in new_rows:
         by_bucket[r["bucket"]] = by_bucket.get(r["bucket"], 0) + 1
 
-    if not wants_search:
-        note = ("Merged worker rows. Proceed to dedupe/tiering and the deep pass." if args.merge
-                else "No industry/web queries given; nothing searched for those buckets.")
-    elif firecrawl_status == "ok" or perplexity_status.startswith("ok"):
-        note = "All requested buckets script-filled. Proceed to dedupe/tiering and the deep pass."
-    else:
-        note = (f"No search engine available (firecrawl: {firecrawl_status}; perplexity: "
-                f"{perplexity_status}): fill industry + web via this environment's fallback backend "
-                f"(<=8 queries/fetches each), appending to this same ledger.")
+    note = ("academia/github done. Fill industry + web with this environment's own search tool "
+            "(<=8 queries/fetches each), appending to this same ledger.")
 
     print(json.dumps({
         "ledger": args.ledger,
         "new_rows": len(new_rows),
         "by_bucket": by_bucket,
         "academia_per_query": per_query,
-        "targets": {"academia": args.academia_target, "github": args.github_target,
-                    "industry": args.industry_target, "web": args.web_target},
-        "firecrawl": firecrawl_status,
-        "perplexity": perplexity_status,
-        "rows_by_engine": engine_rows,
+        "targets": {"academia": args.academia_target, "github": args.github_target},
         "merged": merged,
         "errors": errors,
         "note": note,

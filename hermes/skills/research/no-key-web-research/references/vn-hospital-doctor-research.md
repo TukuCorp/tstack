@@ -2,7 +2,7 @@
 
 Verified 2026-08-06 while ranking HCMC dermatologists/podiatrists (onychocryptosis brief).
 Use when the user asks to find/rank Vietnamese doctors, hospitals, or clinics (HCMC focus),
-especially when `web_search` is down (Firecrawl credits) and DDGS is blocked.
+especially when `web_search` is down (out of credits) and DDGS is blocked.
 
 ## Source inventory (HCMC — reachable via curl, browser UA)
 
@@ -23,7 +23,7 @@ especially when `web_search` is down (Firecrawl credits) and DDGS is blocked.
 - PubMed eutils — esearch/esummary for PMIDs, titles, DOIs (Rung 2c).
 - Wayback CDX — use `matchType=domain` (wildcard prefix 403s); retry on 503.
 
-## When the shared Firecrawl backend rate-limits (NOT credit-loss) — 2026-08-18
+## When the shared web-search backend rate-limits (NOT credit-loss) — 2026-08-18
 `web_search` AND `web_extract` draw from ONE per-minute budget (`Rate Limit Exceeded ...
 Consumed (req/min): 15, Remaining: 0 ... resets in Ns`). When BOTH hit it mid-task the
 backend is alive — don't abandon it:

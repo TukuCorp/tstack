@@ -3,7 +3,7 @@
 Context: suitcase-import France → HCMC for a 3-month-old (DOB 2026-05-08). Two parallel
 subagents: (A) Amazon.fr product verification via live browser DOM extraction, (B) VN
 availability sweep (Tiki/Lazada browser + Brave/DDG `site:` queries for Shopee + brand-site
-store locators). Firecrawl credits were out + amazon.fr curl bot-walled (HTTP 202) →
+store locators). web_search credits were out + amazon.fr curl bot-walled (HTTP 202) →
 browser DOM extraction was the working path (see SKILL.md "Amazon scraping" section).
 
 ## VN availability verdicts (18 brands)

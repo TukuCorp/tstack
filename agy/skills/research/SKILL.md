@@ -68,7 +68,7 @@ Support these depth levels: `standard`, `deep`, `exhaustive`.
 
 ## Exhaustive Depth
 
-`--sources`, `--ratio`, `--strict-ratio`, and `--max-workers` apply only under `--depth exhaustive` (ignore them at other depths, with a one-line notice). If `--ratio` is omitted, ask the user to confirm or adjust the even default ratio before the wide pass. Defaults, flag resolution, backends, the source ledger, and the tier-based quality gate live in [references/exhaustive.md](references/exhaustive.md); follow it. When Firecrawl is unavailable the wide-pass helper searches with Perplexity (Search API fast preset, through `PERPLEXITY_API_KEY`), and an optional agentic pass hands single sub-questions to necro lanes in Herdr tabs (Step 3 in [references/exhaustive.md](references/exhaustive.md)).
+`--sources`, `--ratio`, `--strict-ratio`, and `--max-workers` apply only under `--depth exhaustive` (ignore them at other depths, with a one-line notice). If `--ratio` is omitted, ask the user to confirm or adjust the even default ratio before the wide pass. Defaults, flag resolution, backends, the source ledger, and the tier-based quality gate live in [references/exhaustive.md](references/exhaustive.md); follow it. The wide-pass helper covers academia and github, `industry`/`web` use `WebFetch` against topic-derived seed domains, and an optional agentic pass hands single sub-questions to necro lanes in Herdr tabs (Step 3 in [references/exhaustive.md](references/exhaustive.md)).
 
 ## Research Workflow
 
@@ -98,7 +98,7 @@ Then write the cross-mode synthesis after all selected modes complete.
 - Use `WebFetch` for direct URLs, DeepWiki pages, arXiv abstracts, official docs, and publication portals.
 - Use Context7 when the topic centers on a known framework or package and up-to-date library docs matter.
 - Prefer source-native search pages and direct URLs over generic result-page scraping.
-- Under `--depth exhaustive`, all four buckets are filled by the script-driven helper at `scripts/wide_pass.py`, including `industry`/`web` via Firecrawl search (requires `FIRECRAWL_API_KEY`); when Firecrawl is unavailable, `industry`/`web` fall back to `WebFetch` against topic-derived authoritative domains (no general web search tool in this environment). See [references/exhaustive.md](references/exhaustive.md) for the full backend assignment.
+- Under `--depth exhaustive`, `github` and `academia` are filled by the script-driven helper at `scripts/wide_pass.py`; `industry`/`web` use `WebFetch` against topic-derived authoritative domains (no general web search tool in this environment). See [references/exhaustive.md](references/exhaustive.md) for the full backend assignment.
 
 ## Subagent Policy
 

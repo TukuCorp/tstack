@@ -30,12 +30,8 @@ Buckets are orthogonal to modes. Modes set topic emphasis; buckets set source-ty
    industry=0.25, web=0.25`**. Do not auto-pick by mode. Instead, **ask the user first** (see
    "Ask Before Running" below) and use whatever they confirm. Print the final ratio used.
 
-   **Backend note for the even default:** all four buckets are filled by quota-free scripted backends
-   (`gh`, OpenAlex, and Firecrawl search via the helper - Firecrawl requires `FIRECRAWL_API_KEY` in the
-   environment), so the even split is normally achievable without cross-bucket pressure. When Firecrawl is
-   unavailable (no key, invalid key, or exhausted credits), the helper searches with Perplexity instead
-   (Search API fast preset, via `PERPLEXITY_API_KEY`). If both
-   are unavailable, `industry`/`web` fall back to WebSearch,
+   **Backend note for the even default:** `github` and `academia` are filled by quota-free scripted
+   backends (`gh` and OpenAlex via the helper). `industry`/`web` use WebSearch,
    which shares one hard session quota, and at large `--sources` the 25%/25% targets will usually be
    capped by the WebSearch budget (Wide-Pass Execution, <=8 queries/bucket). When that happens,
    **reallocate the shortfall to `github`/`academia`** so the run still reaches `--sources` (unless
@@ -49,9 +45,7 @@ Under `--depth exhaustive`, before launching the wide pass, confirm the bucket r
 unless they already passed an explicit `--ratio`:
 
 - Present the default `github=0.25, academia=0.25, industry=0.25, web=0.25` and the chosen `--sources`.
-- Note the fallback condition: if Firecrawl is unavailable, the helper switches to Perplexity; if both
-  are unavailable, `industry`/`web` fall back to WebSearch and
-  may be capped by its budget at high `--sources`, with the shortfall backfilling into `github`/`academia`.
+- Note that `industry`/`web` use WebSearch and may be capped by its budget at high `--sources`, with the shortfall backfilling into `github`/`academia`.
 - Let the user accept the default or give different weights. Wait for the answer before any backend call.
 - If `--ratio` was passed on the command line, skip the prompt and use it as given.
 - Re-normalize whatever the user provides to sum 1, then compute per-bucket targets.
@@ -87,19 +81,18 @@ If the run is itself a background subagent, it runs the whole wide pass inline: 
 ## Wide-Pass Execution (mandatory backend discipline)
 
 The wide pass is built from **batch backend calls that each return many items**, not per-item
-WebSearch/WebFetch. All four buckets are executed by a committed helper script so volume does not
-depend on the model improvising; only if the script reports Firecrawl unavailable does the model add
-the WebSearch-bound fallback itself.
+WebSearch/WebFetch. `academia` and `github` are executed by a committed helper script so volume does
+not depend on the model improvising; the model adds the WebSearch-bound `industry`/`web` rows itself.
 
 Backend assignment is fixed. A bucket must use its assigned backend; substituting WebSearch for a
-quota-free backend when Firecrawl is available is the specific bug that produced a 30-row ledger.
+quota-free backend is the specific bug that produced a 30-row ledger.
 
-### Step 1 - all four buckets via the helper (run this; do not hand-roll)
+### Step 1 - academia + github via the helper (run this; do not hand-roll)
 
 Run `scripts/wide_pass.py` (path relative to this skill's directory).
-It calls OpenAlex (academia), `gh search` (github), and Firecrawl search (industry, web - requires
-`FIRECRAWL_API_KEY` in the environment; each query falls back to Perplexity search when Firecrawl is unavailable), dedupes against the existing ledger, and writes candidate rows.
-It is safe to call repeatedly. Provide 2-4 diversified queries per bucket drawn from the sub-questions:
+It calls OpenAlex (academia) and `gh search` (github), dedupes against the existing ledger, and writes
+candidate rows. It is safe to call repeatedly. Provide 2-4 diversified queries per bucket drawn from the
+sub-questions:
 
 ```
 python <skill>/scripts/wide_pass.py \
@@ -107,35 +100,27 @@ python <skill>/scripts/wide_pass.py \
   --academia-target <N_academia> \
   --academia-query "<sub-question terms 1>" --academia-query "<terms 2>" \
   --github-target <N_github> \
-  --github-repo-query "<terms>" --github-code-query "<terms>" \
-  --industry-target <N_industry> \
-  --industry-query "<terms> report filetype:pdf" --industry-query "<terms> site:*.gov" \
-  --web-target <N_web> \
-  --web-query "<sub-question terms 1>" --web-query "<terms 2>"
+  --github-repo-query "<terms>" --github-code-query "<terms>"
 ```
 
-It prints a JSON summary (`new_rows`, `by_bucket`, `firecrawl`, `errors`). The `firecrawl` field is
-`"ok"`, `"skipped"` (no industry/web targets given), or `"unavailable: <reason>"`. The `perplexity` field is `"not needed"` (Firecrawl
-served every query), `"ok (direct)"`, `"skipped"`, or `"unavailable: <reason>"`;
-`rows_by_engine` counts rows per engine. If a bucket is short
-of target, call it again with broader/different queries - it will only add new, deduped rows. The
-academia/github buckets never use WebSearch and are not subject to the session search quota, so they
-carry the bulk of `--sources` even when Firecrawl is unavailable.
+It prints a JSON summary (`new_rows`, `by_bucket`, `errors`). If a bucket is short of target, call it
+again with broader/different queries - it will only add new, deduped rows. The academia/github buckets
+never use WebSearch and are not subject to the session search quota, so they carry the bulk of
+`--sources`.
 
 (Manual fallback for academia/github if the script is unavailable: `curl -s
 "https://api.openalex.org/works?search=<terms>&per-page=200&mailto=$OPENALEX_MAILTO"` parsing
 `results[]`, and `gh search repos|code ... --json ...`. Never use WebSearch for these two buckets.)
 
-### Step 2 - fallback: industry + web via WebSearch (only when the helper reports Firecrawl and Perplexity unavailable)
+### Step 2 - industry + web via WebSearch
 
-Trigger: the Step 1 summary's `firecrawl` and `perplexity` fields both start with `"unavailable"` (missing/invalid key or
-exhausted credits). When it does, `industry`/`web` become the ONLY WebSearch-bound buckets. They share
+`industry`/`web` are the ONLY WebSearch-bound buckets. They share
 one hard session quota, so they are deliberately small. **WebSearch budget: <= 8 queries per bucket (16
 total per run).** Append every result to the **same ledger** the helper wrote
 (`status:"candidate", bucket:"industry"|"web", pass:"wide"`). If the budget is hit before target, stop
 and record a deficit - do not borrow quota. Reallocate the deficit to github/academia (re-run the helper)
-unless `--strict-ratio`. Use `WebFetch` only in the deep pass. State the fallback reason (the `firecrawl`
-field's value) in the brief's coverage narrative so the degraded run is visible, not silent.
+unless `--strict-ratio`. Use `WebFetch` only in the deep pass. State any deficit in the brief's coverage
+narrative so a short bucket is visible, not silent.
 
 ### Step 3 - optional agentic pass: necro lanes
 
@@ -211,15 +196,11 @@ actually in the ledger for that bucket. If they disagree, the ledger wins.
   availability, relevance to the exact formulation.
 
 ### industry
-- Firecrawl search via the helper (`scripts/wide_pass.py --industry-target ... --industry-query ...`),
-  metadata-only, <=8 queries/bucket. Keep the query list **general** and let the lead derive the right
+- `WebSearch` (Wide-Pass Execution Step 2), metadata-only, <=8 queries/bucket. Keep the query list **general** and let the lead derive the right
   domains from the topic - e.g. national labs, government agencies, standards bodies, major operators,
   established consultancies, and credible trade organizations relevant to the field. Query patterns pass
   through as search terms: `"<topic>" report filetype:pdf`, `"<topic>" site:*.gov`, `"<topic>" site:*.org
   whitepaper`.
-- Perplexity search (fast preset) via the same helper when Firecrawl is unavailable, automatic per query.
-- Fallback (Firecrawl and Perplexity unavailable): `WebSearch` with the same domain-scoped query patterns, <=8
-  queries/bucket (Wide-Pass Execution Step 2).
 - `WebFetch` the report pages/PDFs that survive the wide pass (deep pass only, regardless of which
   backend found them).
 - Quality risk: this bucket attracts tier-inflation. Vendor marketing PDFs are tier 4-5, not tier 2.
@@ -227,12 +208,8 @@ actually in the ledger for that bucket. If they disagree, the ledger wins.
   to tier 2-3 only after checking that the publisher is a lab, agency, standards body, or operator.
 
 ### web
-- Firecrawl search via the helper (`scripts/wide_pass.py --web-target ... --web-query ...`),
-  metadata-only, <=8 queries/bucket, for practitioner write-ups, official docs, and evidence-bearing
-  forum/issue threads.
-- Perplexity search (fast preset) via the same helper when Firecrawl is unavailable, automatic per query.
-- Fallback (Firecrawl and Perplexity unavailable): general `WebSearch` for the same, <=8 queries/bucket (Wide-Pass
-  Execution Step 2).
+- General `WebSearch` (Wide-Pass Execution Step 2), metadata-only, <=8 queries/bucket, for practitioner
+  write-ups, official docs, and evidence-bearing forum/issue threads.
 - Lowest default tier; use it for coverage and to surface primary sources the other buckets missed,
   then promote those primaries into their proper bucket.
 
@@ -315,9 +292,7 @@ On top of the standard brief structure:
 
 - A down or rate-limited backend is not a run failure: the worker records the event in the ledger
   `note`, the bucket reports a shortfall, and the run completes degraded rather than aborting.
-- A missing/invalid `FIRECRAWL_API_KEY` or exhausted Firecrawl credits is not a run failure: the helper
-  moves the remaining queries to Perplexity. If Perplexity is unavailable too, it is still not a run failure: the helper
-  reports `firecrawl: unavailable: <reason>` in its summary, `industry`/`web` fall back to WebSearch per
-  Wide-Pass Execution Step 2, and the brief states the fallback reason next to the coverage table.
+- An exhausted WebSearch budget is not a run failure: `industry`/`web` record a deficit per Wide-Pass
+  Execution Step 2, and the brief states it next to the coverage table.
 - Parallel workers are the mitigation for wall-clock cost; `--max-workers` caps concurrency to respect
   backend rate limits.

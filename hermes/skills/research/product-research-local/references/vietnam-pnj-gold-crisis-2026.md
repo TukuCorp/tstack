@@ -1,6 +1,6 @@
 # Vietnam Diamond & Gold Crisis 2026: Research Brief
 
-Researched July 24, 2026 via direct HTTP fetch from VnExpress, Thanh Niên, CafeF (Firecrawl credits exhausted, search engines blocking).
+Researched July 24, 2026 via direct HTTP fetch from VnExpress, Thanh Niên, CafeF (web_search credits exhausted, search engines blocking).
 
 ## Part A: P-Lab / 28K Diamond Smuggling Scandal
 

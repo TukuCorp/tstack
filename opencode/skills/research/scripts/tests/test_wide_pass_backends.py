@@ -1,5 +1,5 @@
-"""wide_pass.py run as a process: --merge of lane rows from lane_rows.py (no network) and the
-live Perplexity fallback (real call; skipped when PERPLEXITY_API_KEY is not set).
+"""wide_pass.py run as a process: --merge of lane rows from lane_rows.py, and the removal of paid
+web-search engines (no network).
 
 Run from anywhere:  python -m unittest discover -s <skill>/scripts/tests -v
 """
@@ -73,31 +73,24 @@ class Merge(unittest.TestCase):
         self.assertEqual(summary["merged"][str(self.worker)]["added"], 0)
 
 
-class NoPerplexityKey(unittest.TestCase):
-    # Self-contained: without PERPLEXITY_API_KEY, Perplexity is skipped; no other agent's install is used.
-    def test_perplexity_unavailable_without_key(self):
-        env = {k: v for k, v in os.environ.items() if k not in ("FIRECRAWL_API_KEY", "PERPLEXITY_API_KEY")}
+class NoPaidSearchEngines(unittest.TestCase):
+    # Paid web-search engines were removed: industry/web are filled by the host's own search tool.
+    # Fake keys are set on purpose; the helper must neither accept industry/web queries nor call out.
+    def test_industry_web_flags_rejected(self):
+        env = dict(os.environ, FIRECRAWL_API_KEY="fc-fake", PERPLEXITY_API_KEY="pplx-fake")
         with tempfile.TemporaryDirectory() as d:
-            summary = run(["--ledger", str(pathlib.Path(d) / "l.jsonl"), "--web-target", "1",
-                           "--web-query", "Perplexity Photon retrieval engine"], env=env)
-            self.assertTrue(summary["perplexity"].startswith("unavailable"), summary)
-            self.assertEqual(summary["by_bucket"].get("web", 0), 0, summary)
+            for flag in ("--web-query", "--industry-query"):
+                p = subprocess.run([sys.executable, "-I", str(_SCRIPT), "--ledger",
+                                    str(pathlib.Path(d) / "l.jsonl"), flag, "x"],
+                                   capture_output=True, text=True, env=env, timeout=60)
+                self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
 
-
-@unittest.skipUnless(os.environ.get("PERPLEXITY_API_KEY"), "needs PERPLEXITY_API_KEY")
-class PerplexityFallback(unittest.TestCase):
-    def test_web_bucket_filled_by_perplexity_when_firecrawl_unavailable(self):
-        env = {k: v for k, v in os.environ.items() if k != "FIRECRAWL_API_KEY"}
+    def test_summary_names_no_engine(self):
         with tempfile.TemporaryDirectory() as d:
-            ledger = pathlib.Path(d) / "l.jsonl"
-            summary = run(["--ledger", str(ledger), "--web-target", "5",
-                           "--web-query", "Perplexity Photon retrieval engine"], env=env)
-            self.assertEqual(summary["firecrawl"], "unavailable: no key")
-            self.assertTrue(summary["perplexity"].startswith("ok"), summary)
-            self.assertGreaterEqual(summary["by_bucket"].get("web", 0), 1, summary)
-            got = rows(ledger)
-            self.assertTrue(all(r["discovered_via"].startswith("perplexity search=") for r in got))
-            self.assertTrue(any("perplexity.ai" in r["url"] for r in got), got)
+            summary = run(["--ledger", str(pathlib.Path(d) / "l.jsonl")])
+            dumped = json.dumps(summary).lower()
+            self.assertNotIn("perplexity", dumped, summary)
+            self.assertNotIn("firecrawl", dumped, summary)
 
 
 if __name__ == "__main__":
