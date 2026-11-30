@@ -15,3 +15,8 @@ The scheduled task `Herdr_Check_Watchdog` (`%LOCALAPPDATA%\herdr-watchdog`) kill
 ## Layouts
 
 A layout must only name mods that exist in `mods/`. If you remove a mod set, repoint any layout that used it first; otherwise its blocks render empty.
+
+## Colors in mods
+
+`herdr-glass` overrides `dim` to `#ffffff80`, an 8-digit color; Herdr accepts `#rgb`, `#rrggbb` and `#rrggbbaa` only. A mod that builds a color by appending alpha (`t.dim + "00"`, `t.blocked + "26"`) produces an invalid literal with an 8-digit source and the whole block shows "This view could not be re-rendered". Replace the alpha instead: `const alpha = (c, aa) => (/^#[0-9a-f]{8}$/i.test(c) ? c.slice(0, 7) : c) + aa;`. Fixed that way in `herdr-glass-agents` and `herdr-glass-pane` on 2026-11-30 (both hit it through sub-agents that report no status). Herdr's own `agents` and `pane` mods still append blindly; clones must carry the fix.
+

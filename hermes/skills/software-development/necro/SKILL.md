@@ -39,7 +39,7 @@ Pick short lane names (`[a-z0-9_-]{1,32}`), for example `cgfirms`. Names must be
 
 Write `<prefix>-brief-<lane>.md` in the project folder, using `references/brief-template.md`. Put the work in the file, not in the prompt. A good brief has context (including what the other lanes cover), an explicit out-of-scope list, numbered tasks with the exact fields to collect and any scoring rubric, evidence rules with a label on every claim, hard rules, an output spec, a "done when" check the agent can test itself against, and a mandatory last action that sends the report-back.
 
-**Gateway:** the last action only finishes the output file. Drop the template's `hc send` line.
+**Gateway:** the last action only finishes the output file. Drop the template's report-back line, and keep the literal report-back command string out of the brief entirely — even a sentence explaining its absence trips the gateway guard, which scans brief text and blocks the write.
 
 Keep the evidence labels: VERIFIED (independent or primary source, with URL and date), PARTIAL, CLAIMED (the subject's own page only), NOT FOUND, UNVERIFIED. Tell agents that "NOT FOUND" is an acceptable answer; it is what keeps them from inventing figures, names or identifiers.
 

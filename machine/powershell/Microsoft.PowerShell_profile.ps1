@@ -82,8 +82,10 @@ function claude-code-mode {
 }
 
 # agy: YOLO by default (no settings key exists for --dangerously-skip-permissions as of agy 1.5.16).
+# Also force AGY_CLI_DISABLE_AUTO_UPDATE=true (agy ignores '1') so detached --bg-updater -> --version never flashes a console window.
 # Subcommands (models, mcp, update...) pass through unchanged.
 function agy {
+    $env:AGY_CLI_DISABLE_AUTO_UPDATE = 'true'
     $exe = "$env:LOCALAPPDATA\agy\bin\agy.exe"
     $sub = 'acp','agent','agents','changelog','help','install','mcp','mic-serve','models','plugin','plugins','remote-control','update'
     if ($args.Count -gt 0 -and $sub -contains $args[0]) { & $exe @args }
