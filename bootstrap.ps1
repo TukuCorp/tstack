@@ -129,6 +129,12 @@ if (Get-ScheduledTask -TaskName 'Hermes_Gateway_Watchdog' -ErrorAction SilentlyC
 elseif (Test-Path $Wd) { Run 'register Hermes_Gateway_Watchdog task' { & $Wd } }
 else { Write-Host '    watchdog scripts missing (restore.py restores them); skipped' -ForegroundColor Red }
 
+Step 'Herdr check watchdog (kills runaway herdr-app check processes)'
+$Hwd = "$env:LOCALAPPDATA\herdr-watchdog\register-task.ps1"
+if (Get-ScheduledTask -TaskName 'Herdr_Check_Watchdog' -ErrorAction SilentlyContinue) { Write-Host '    ok: Herdr_Check_Watchdog task' }
+elseif (Test-Path $Hwd) { Run 'register Herdr_Check_Watchdog task' { & $Hwd } }
+else { Write-Host '    watchdog scripts missing (restore.py restores them); skipped' -ForegroundColor Red }
+
 Step 'wiki (private TukuCorp/wiki -> ~/wiki)'
 # Agent memory lives there, not here: tstack is public
 $WikiDir = "$HOME\wiki"

@@ -85,6 +85,10 @@ SOURCES = [
     (".config/herdr-app/themes/matrix.json", "herdr/app/themes/matrix.json", "file"),
     (".config/herdr-app/mods/tui", "herdr/app/mods/tui", "tree"),
     (".config/herdr-app/mods/html-open", "herdr/app/mods/html-open", "tree"),
+    # Agent notes on this setup (Herdr never writes it): time-limit `herdr-app check`, layouts vs mods.
+    (".config/herdr-app/AGENTS.local.md", "herdr/app/AGENTS.local.md", "file"),
+    # Kills runaway `herdr-app check` processes (2026-11-27 incident, see its README); bootstrap registers it.
+    ("AppData/Local/herdr-watchdog", "herdr/check-watchdog", "tree"),
     # Windows PowerShell 5.1 $PROFILE (codex wrapper, claude-code-mode, agy YOLO wrapper). Assumes OneDrive redirects Documents.
     ("OneDrive/Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1",
      "machine/powershell/Microsoft.PowerShell_profile.ps1", "file"),

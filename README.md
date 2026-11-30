@@ -14,7 +14,7 @@ and the noctty terminal config. `bootstrap.ps1` rebuilds the whole setup on a ne
 | `shared/` | cross-tool | `~/AGENTS.md` |
 | `noctty/` | noctty terminal | `%LOCALAPPDATA%/noctty/config.ghostty` + `~/.config/noctty` (`dotconfig/`: shaders, backgrounds) |
 | `ahk/` | AutoHotkey v2 | `~/.config/ahk/herdr-toggle.ahk`: Home hides/shows the Herdr app window (terminals keep running in herdr-core); bootstrap adds a Startup shortcut |
-| `herdr/` | Herdr app | `app/`: `~/.config/herdr-app/keys.json` + `settings.json` (the app regenerates its AGENTS.md, built-in mods and themes on start) |
+| `herdr/` | Herdr app | `app/`: `~/.config/herdr-app` keys, settings, `tui` layout, custom mods and `AGENTS.local.md` (the app regenerates its AGENTS.md, built-in mods and themes on start). `check-watchdog/`: `%LOCALAPPDATA%/herdr-watchdog`, a task that kills `herdr-app check` processes older than 10 min; its README has the 2026-11-27 runaway-check incident |
 | `machine/` | global CLIs, shell | `packages.json`: npm / bun / uv tools installed globally; `powershell/`: Windows PowerShell `$PROFILE` (`codex` proxy wrapper, `claude-code-mode` launcher for experimental Code Mode) |
 
 **Each harness is self-contained** (since 2026-11-24): it loads and runs only files in its own
