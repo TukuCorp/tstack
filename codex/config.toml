@@ -280,6 +280,7 @@ SKY_CUA_NATIVE_PIPE = "<REDACTED>"
 SKY_CUA_NATIVE_PIPE_DIRECTORY = "<REDACTED>"
 
 [mcp_servers.firecrawl]
+enabled = false
 command = "node"
 args = ['C:\Users\<USER>\AppData\Roaming\npm\node_modules\firecrawl-mcp\dist\index.js']
 
