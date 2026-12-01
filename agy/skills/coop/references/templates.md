@@ -9,6 +9,7 @@ Fill the `<...>` slots. `<run>` is the absolute path of `.coop/<slug>/`. `<you>`
 
 Driver: <you> (terminal <DRIVER>) · Peer: coop-<peer> · Started: <ISO date>
 Root: <root> · Branch: <branch or n/a> · Task type: code | non-code
+Mode: full | review | verify · Build: claude | agy | split · Labor: necro | none
 
 ## Goal
 <one or two sentences: the outcome, not the steps>
@@ -27,6 +28,7 @@ Root: <root> · Branch: <branch or n/a> · Task type: code | non-code
 
 ## Peer rules
 - You are the coop peer. The driver does the editing. Write only inside <run> (repro scripts in <run>/scratch/), except during Execute (split mode or prose slices owned by you), when you may also edit exactly the files 02-plan.md assigns to agy/claude (you), and nothing else. Ask for changes to shared files in your report instead.
+- Builder variant (use instead of the first bullet when Build names the peer): You are the coop peer and the builder. You are the only writer outside <run>, and only the files 02-plan.md assigns to you. Never commit, stage, or format other files. Ask for changes to shared files in your report instead.
 - Read the files each prompt names. Write the file it asks for, starting with the header line it gives.
 - Run commands freely to gather evidence, but change nothing outside <run>: no edits, commits, pushes, installs, or PR comments. Do not start subagents.
 - Your job is to make the result correct, not to agree. Back every finding with file:line, command output, or a source quote. Leave out what you did not check.
@@ -87,6 +89,15 @@ Last action: hc send <DRIVER> 'coop-<peer> done: checks r1 ok <run>/04-checks.md
 ```
 Build: read <run>/02-plan.md. Build only your slices (owner: <peer>) and edit only the files listed for you there; I am building mine in the same tree at the same time. Do not commit, stage, format, or touch any other file, including lockfiles and shared config: list needed changes to those in your report. Run each slice's check. Write <run>/04-build-<peer>.md starting with "# Build (<peer>)": slices done, files changed, check commands with output, requested shared-file changes.
 Last action: hc send <DRIVER> 'coop-<peer> done: build r1 <PASS|ISSUES|BLOCKED> <run>/04-build-<peer>.md'
+```
+
+When Build names the peer, send every slice in one Build prompt; the driver writes `04-checks.md`, so the report is the only output file you wait for.
+
+**Fix** (Build names the peer; the driver has already judged each finding)
+
+```
+Fix r<N>: read <run>/05-review-r<N>.md or <run>/07-verify-r<N>.md and the ledger rows marked `accepted` in <run>/ledger.tsv. Fix only those findings, with the smallest change, in your own files. Do not touch the declined or disputed ones. Run the check for each. Do not commit. Write <run>/06-fix-r<N>.md starting with "# Fix r<N>": per finding id, what changed (file:line) and the check output.
+Last action: hc send <DRIVER> 'coop-<peer> done: fix r<N> <PASS|ISSUES|BLOCKED> <run>/06-fix-r<N>.md'
 ```
 
 For prose slices, add to the Build prompt: `These slices are prose: write them with your unslop skill. If a fact-first draft exists at <file>, rewrite it in place and keep every number, date, name, link, quote, code span and footnote marker; add no facts. Audience: <...>. House voice: <...>.`
