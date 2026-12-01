@@ -1,7 +1,7 @@
 ---
 name: coop
-description: Run one task end to end as a pair of agents, Claude Code and agy (Antigravity CLI), each on its default model, side by side in two panes of the same Herdr tab. The harness you invoke drives and does the editing (or splits disjoint files with the peer when the plan says so); the other is the peer that brainstorms in parallel, critiques the plan, reviews, and verifies. They hand off through files in `.coop/<slug>/` and report back by `hc send`, without polling. Full send by default, for code and non-code tasks. Use for `/coop`, "coop this", "pair with agy/claude on this", or a request to have Claude and agy work a task together. Needs herdr-core (`hc`, HC_TERMINAL_ID set). Not for fanning out to many agents (use necro) or a single cross-model review of an existing diff.
-argument-hint: "<task>"
+description: Run one task end to end as a pair of agents, Claude Code and agy (Antigravity CLI), each on its default model, side by side in two panes of the same Herdr tab. The harness you invoke drives and does the editing (or splits disjoint files with the peer when the plan says so); the other is the peer that brainstorms in parallel, critiques the plan, reviews, and verifies. They hand off through files in `.coop/<slug>/` and report back by `hc send`, without polling. Full send by default, for code and non-code tasks. Three switches fit it to the quota left: depth (`--full|--review|--verify`), who builds (`--build claude|agy|split`), and whether bulk slices go to necro lanes (`--labor necro`). Use for `/coop`, "coop this", "pair with agy/claude on this", or a request to have Claude and agy work a task together. Needs herdr-core (`hc`, HC_TERMINAL_ID set). Not for fanning out to many agents (use necro) or a single cross-model review of an existing diff.
+argument-hint: "[--full|--review|--verify] [--build claude|agy|split] [--labor necro [--horde[=N]] [--goal]] <task>"
 ---
 
 # Coop
@@ -17,11 +17,35 @@ The run is **full send**: no approval stops. You own it from the request to a ve
 
 hc commands and gotchas: `references/hc.md` (next to this file). Brief, prompts, and report formats: `references/templates.md`. Read both before step 1.
 
+## Modes
+
+Three independent switches fit a run to the quota left on each side. Read them from the request; with none given the run is `--full`, built by the driver, with no labor lanes. Two roles: the **builder** is the side that edits during Execute and Fix (the driver unless `--build` says otherwise); the **checker** is the other side, which reviews and verifies. Nobody checks their own work.
+
+**Depth** (what the checker does):
+
+| Mode | Runs | Round caps |
+|---|---|---|
+| `--full` (default) | 1-8: brainstorm, plan, critique, execute, review, fix, verify, sign-off | critique 2, review 3, verify 2 |
+| `--review` | 2-8: no brainstorm, the driver plans alone | critique 1, review 2, verify 2 |
+| `--verify` | 2, 4, 7, 8: no brainstorm, critique or review round | verify 2 |
+
+In `--verify` the peer still writes `04-checks.md` at the start of Execute, and its Verify prompt adds one read of the diff (blockers only, as `R1 [blocker]` lines in the verify file). Security, auth, permissions, data loss, concurrency and deletion tasks never run `--verify`: use at least `--review` and say so. Verify runs in every mode.
+
+**Build** (`--build claude|agy|split`; default = the harness you are):
+- The side named does all the editing in Execute and Fix. `split` is the existing split Execute (disjoint files per owner). Naming the driver's own harness is the default.
+- When the builder is the peer: the driver still frames and plans, and `02-plan.md` assigns every repo file to the peer (`Execution: peer`). The peer is the only writer outside `.coop/<slug>/`; it gets the Build prompt for all slices. The driver writes `04-checks.md` from the plan alone, reviews read-only (Review), sends each accepted finding to the peer in the Fix prompt, and runs Verify. Brainstorm and Critique stay with the peer either way.
+- The builder never commits or stages. The checker reviews `git diff -- <builder files>`, runs the checks, and commits once (by file name, never `git add -A`), as in split Execute.
+- If the builder will not start or goes down, stop and report. No substitution.
+
+**Labor** (`--labor necro`): the plan may mark slices `owner: necro`: bulk, repeatable work such as collecting data over many items, auditing many files, or extracting from many sources. Not code edits or judgment calls. Necro lanes run on OpenCode Go, so they spend neither side's quota. Details in Execute.
+
+Record the choice as `Mode: <depth>; Build: <side>; Labor: necro|none` in `00-brief.md` and as one ledger row. Quota suggestions are in §0.3.
+
 ## 0. Preconditions
 
 1. `HC_TERMINAL_ID` must be set (for example `t5`). If not, say you are not in an hc terminal and stop. This address is where the peer reports back. Call it `DRIVER`.
 2. Read your space and tab ids from your own labels (`references/hc.md`, "Who and where you are"); the peer's pane goes beside you in that tab.
-3. Check quota for both sides: `quota-axi` (Claude) and `quota-axi --provider agy`. If either is under 15% with a reset after the run would end, say so in one line and continue only if the task is small. When the user caps a quota, cut Brainstorm and Critique first; never skip Verify, which runs on the peer's side.
+3. Check quota for both sides: `quota-axi` (Claude) and `quota-axi --provider agy`. A quota the user caps ("keep Claude under 30%") counts as the remaining quota. Flags the user gave win. Without them, run `--full` and print one line with a suggestion: a side projected to run out before its reset suggests `--review`; a side under 15% with a reset after the run would end uses `--verify` (and says so); one side with 25 or more points more left than the other suggests `--build` that side; bulk slices in the plan suggest `--labor necro`. OpenCode Go quota is not tracked, so labor has no quota check.
 4. Work root: the git top level if the cwd is in a repo, else the cwd. If on the default branch of a repo and the task changes code, create a branch `coop/<slug>` first.
 
 ## 1. Frame (driver)
@@ -39,7 +63,7 @@ Every prompt you send ends with the report-back line, so the peer sends to `DRIV
 
 ## 3. Phases
 
-Each phase names its owner and its output file. "Hand off" means: send the phase prompt, then keep working on your own share or end your turn; the report-back arrives as a new message from `coop-<peer> done: ...`. On every report-back, read the named file before you act on it. A report-back with no file, or a file without the required header, counts as a failure: re-prompt once, then log a gap.
+Each phase names its owner and its output file. The owners shown are for the default (the driver builds); `--build` moves Execute and Fix to the builder and Review and Verify to the checker (Modes), and the depth mode says which phases run. "Hand off" means: send the phase prompt, then keep working on your own share or end your turn; the report-back arrives as a new message from `coop-<peer> done: ...`. On every report-back, read the named file before you act on it. A report-back with no file, or a file without the required header, counts as a failure: re-prompt once, then log a gap.
 
 | # | Phase | Owner | Output |
 |---|---|---|---|
@@ -52,26 +76,29 @@ Each phase names its owner and its output file. "Hand off" means: send the phase
 | 7 | Verify | peer runs checks | `07-verify-r<N>.md` |
 | 8 | Sign-off | both | `08-summary.md` |
 
-**1. Brainstorm.** Hand off the brainstorm prompt, then write your own `01-ideas-<you>.md` **before** you open the peer's file, so the two stay independent. Then read both, note where they agree (a strong signal) and where they differ, and pick an approach. If they diverge wildly, the brief is under-specified: sharpen `00-brief.md` and rerun once.
+**1. Brainstorm.** Skipped in `--review` and `--verify`. Hand off the brainstorm prompt, then write your own `01-ideas-<you>.md` **before** you open the peer's file, so the two stay independent. Then read both, note where they agree (a strong signal) and where they differ, and pick an approach. If they diverge wildly, the brief is under-specified: sharpen `00-brief.md` and rerun once.
 
 **2. Plan.** Write `02-plan.md`: the chosen approach and the rejected ones in one line each, thin vertical slices (each with files or sections touched and its own check), the risks, and an `Execution: single | split` line (see Execute; split also names each slice's owner and file list). Keep it to the smallest change that meets the Goal. The critique checks the split too: overlapping files or a hidden dependency between halves is a blocker.
 
-**3. Critique.** Hand off the critique prompt. The peer tries to disprove the plan and returns `VERDICT: APPROVE|CHANGES` with findings `C1 [blocker|should|nit] ...`. Answer each finding in the ledger (`fixed`, `disagree` with evidence, or `declined` for nits and out-of-scope), update the plan, and rerun critique only while a blocker or should stays open. Limit: 2 rounds.
+**3. Critique.** Skipped in `--verify`. Hand off the critique prompt. The peer tries to disprove the plan and returns `VERDICT: APPROVE|CHANGES` with findings `C1 [blocker|should|nit] ...`. Answer each finding in the ledger (`fixed`, `disagree` with evidence, or `declined` for nits and out-of-scope), update the plan, and rerun critique only while a blocker or should stays open. Limit: 2 rounds (1 in `--review`).
 
-**4. Execute.** The plan's `Execution` line picks the mode; `single` is the default.
+**4. Execute.** The plan's `Execution` line picks the mode; `single` is the default, and `--build <peer>` sets `peer`.
 
 - **single** (default): hand off the checks prompt first: the peer reads the brief and plan and writes `04-checks.md`, the commands or source checks that would prove the Goal, without seeing your code. Meanwhile, build the plan slice by slice. After each slice, run its check; in a repo, commit each slice.
 - **split** (same tree): choose it only when the slices fall into groups with **disjoint files** that can be built and checked on their own, and the work is big enough that doing them in parallel saves real time (roughly 3+ slices). Docs plus code, frontend plus backend, separate modules, or sections of a document are typical. In `02-plan.md`, give every slice an owner (`claude` or `agy`) and list the exact files each owner may touch; files neither owner lists are yours. Shared files (lockfiles, package manifests, a shared index or config) stay yours: the peer asks for a change to them in its report instead of editing. Hand off the build prompt (templates), then build your own slices. Neither side commits during split: you review the peer's changes with `git diff -- <its files>`, run the full checks, and commit once both halves are in. If the peer touched a file outside its list, revert that hunk and log it. Then write `04-checks.md` yourself, or hand the checks prompt to the peer before review.
 
-Outside split mode, and outside its own listed files during split, the peer never edits outside `.coop/<slug>/`.
+- **peer** (`--build <peer>`): hand off the Build prompt for every slice, and write `04-checks.md` yourself from the brief and plan. Do not edit repo files while the peer builds; stay available for questions it raises in its report. When it reports, review its diff, run the checks, and commit once.
+- **labor** (`--labor necro`): slices marked `owner: necro` run as necro lanes, launched at the start of Execute so they work while the builder builds. Load the necro skill and follow it: one brief per lane (a bulk slice over about 40 items may use `--horde`, passing `--goal` or `--plain` through; a numberless `--horde` needs the user's N or a yes first, since a launch spends their machine). The driver launches the lanes, because its `HC_TERMINAL_ID` is where the reports arrive; add one ledger row per lane. Lane output is a lead, not a finding: keep every evidence label, never upgrade CLAIMED to VERIFIED, and send one fix round before filling gaps by hand. Merge the files into the deliverable only after necro's own checks; the checker then opens a sample of the rows in Review or Verify (source and quote), and `08-summary.md` says which parts the lanes produced and which were filled in by hand.
 
-**5. Review.** When every slice is in, run the repo's checks, then hand off the review prompt with the base (`git merge-base HEAD <default branch>` or, outside git, the file list). Stage files by name, never `git add -A`: generated files (bytecode, build output) slip in otherwise. Do not edit while the peer reviews. Findings use `R1 [blocker|should|nit] <file>:<line> <claim>. Fix: ...`.
+Outside split mode and peer-build, and outside its own listed files during split, the peer never edits outside `.coop/<slug>/`.
 
-**6. Fix.** For each finding, check it yourself: agree, make the smallest fix and log `fixed`; disagree, log `disagree` with file:line or command output; nit or out of scope, log `declined` in one line. Do not agree just to end the loop. If the fixes grew the diff, cut before the next round. Rerun review only while a blocker or should is open or behavior changed. Limit: 3 rounds (5 for security, auth, permissions, data loss, or concurrency).
+**5. Review.** Skipped in `--verify`. The checker reviews, read-only (the peer by default, the driver under `--build <peer>`). When every slice is in, run the repo's checks, then hand off the review prompt with the base (`git merge-base HEAD <default branch>` or, outside git, the file list). Stage files by name, never `git add -A`: generated files (bytecode, build output) slip in otherwise. Do not edit while the peer reviews. Findings use `R1 [blocker|should|nit] <file>:<line> <claim>. Fix: ...`.
 
-**7. Verify.** Hand off the verify prompt: the peer runs `04-checks.md` plus the repo's checks against the current tree and returns `PASS | ISSUES | BLOCKED`. A finding counts only with the exact command and its output (code) or the source and quote (non-code). On `ISSUES`, rerun each failing command yourself, fix the real ones, and verify again. Limit: 2 rounds; a check still failing after that goes in the report as open.
+**6. Fix.** The builder fixes. Under `--build <peer>` the driver judges each finding as below, then hands the accepted ones to the peer in the Fix prompt and checks the result itself. For each finding, check it yourself: agree, make the smallest fix and log `fixed`; disagree, log `disagree` with file:line or command output; nit or out of scope, log `declined` in one line. Do not agree just to end the loop. If the fixes grew the diff, cut before the next round. Rerun review only while a blocker or should is open or behavior changed. Limit: 3 rounds (5 for security, auth, permissions, data loss, or concurrency); 2 in `--review`.
 
-**8. Sign-off.** The peer's sign-off is the `SCORE` and `CONCERNS` lines of its last passing verify file; no extra round. Publish, push, share or send the deliverable only now, after a passing Verify; never during Execute. Rerun the main check yourself and give your own score. Write `08-summary.md`: what was done, proof (commands and outputs), per-round scores table, disputes, declined items as follow-ups, and anything unverified. If a PR exists, put the scores table in its description. Then, if you started the peer in this run, end it (`references/hc.md`, Clean up); leave a reused peer running. Give the user the final report.
+**7. Verify.** Runs in every mode, on the checker's side. By default hand off the verify prompt: the peer runs `04-checks.md` plus the repo's checks against the current tree and returns `PASS | ISSUES | BLOCKED` (in `--verify`, the prompt also asks for one blockers-only read of the diff). Under `--build <peer>` the driver is the checker: run the same checks yourself and write `07-verify-r<N>.md` in the same format. A finding counts only with the exact command and its output (code) or the source and quote (non-code). On `ISSUES`, rerun each failing command yourself and send the real ones to the builder to fix (you, by default), then verify again. Limit: 2 rounds; a check still failing after that goes in the report as open.
+
+**8. Sign-off.** The checker's sign-off is the `SCORE` and `CONCERNS` lines of its last passing verify file; no extra round. Publish, push, share or send the deliverable only now, after a passing Verify; never during Execute. Rerun the main check yourself and give your own score. Write `08-summary.md`: what was done, proof (commands and outputs), per-round scores table, disputes, declined items as follow-ups, and anything unverified. If a PR exists, put the scores table in its description. Then, if you started the peer in this run, end it (`references/hc.md`, Clean up); leave a reused peer running. Give the user the final report.
 
 ## Writing goes to agy
 
@@ -87,7 +114,7 @@ Research, docs, decks, memos: the same phases, with these swaps. The "slices" ar
 
 ## Rules
 
-- **One writer per file.** By default only you edit files outside `.coop/<slug>/`; in split mode, and for prose slices owned by agy, the peer also edits exactly the files the plan assigns it, during Execute only. Never both on one file. The peer may keep repro scripts in `.coop/<slug>/scratch/`. Review, fix, and verify always run with you as the only writer.
+- **One writer per file.** By default only you edit files outside `.coop/<slug>/`; in split mode, and for prose slices owned by agy, the peer also edits exactly the files the plan assigns it, during Execute only. Under `--build <peer>` the peer is the only writer, in Execute and Fix, and you edit nothing outside `.coop/<slug>/`. Necro lanes write only their own output files. Never both on one file. The peer may keep repro scripts in `.coop/<slug>/scratch/`. Review, fix, and verify always run with you as the only writer.
 - **Files carry content, prompts carry pointers.** Keep each prompt to a few lines naming the files to read and the file to write.
 - **No polling loops.** Hand off, then do your own share or end your turn. The report-back wakes you. If you need to check on the peer, one `hc get <peer>` plus `hc read <peer> --lines 0` is enough.
 - **Fight scope creep.** Hold every round to the Goal. A finding about a different path, a rare case, or a small cost is a nit.
@@ -97,10 +124,10 @@ Research, docs, decks, memos: the same phases, with these swaps. The "slices" ar
 
 ## Stop and ask
 
-Full send covers the task's own edits and checks. Stop and ask the user only for: production or shared-resource changes, data deletion, pushes to a default branch, spending money, sending messages to people, a peer that will not start, or a Goal that turns out to be contradictory.
+Full send covers the task's own edits and checks. Stop and ask the user only for: production or shared-resource changes, data deletion, pushes to a default branch, spending money, launching a numberless `--horde`, sending messages to people, a peer or builder that will not start, or a Goal that turns out to be contradictory.
 
 ## Final report
 
-Lead with the outcome, then: the run folder path, proof (command and output), the scores table, open disputes and follow-ups, and what stayed unverified. Keep it short.
+Lead with the outcome, then: the mode line (`Mode: …; Build: …; Labor: …`) and why, the run folder path, proof (command and output), the scores table, open disputes and follow-ups, and what stayed unverified. Keep it short.
 
 While the peer works, update the user in one line: who is doing what, and what comes next. Don't preview the deliverable. Describe its contents once, here; on a later round, report only what changed.
