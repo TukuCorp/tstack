@@ -39,7 +39,7 @@
 - If the same bug persists after two fix attempts: stop, summarize the current state and what was tried, and ask for direction. The next attempt starts from a fresh session with a rewritten prompt, not more patches.
 
 ## Core Principles
-- **Simplicity First:** Make every change as simple as possible. Impact minimal code.
+- **Simplicity First:** Treat every dependency, abstraction, and line of code as a scarce budget. Prefer native platform primitives, dependencies already in the repo, and minimal, strictly scoped solutions over new libraries or speculative boilerplate—without sacrificing readability, explicit error handling, or proven libraries for non-trivial domains (parsing, crypto, auth, office formats, math/stats).
 - **Root causes:** Fix the cause, not the symptom; no temporary fixes.
 
 ## Subagents
