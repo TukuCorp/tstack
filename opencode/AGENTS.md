@@ -24,7 +24,7 @@
 - **When uncertain:** Use the most conventional approach, follow existing patterns, leave a single inline comment documenting the assumption.
 - **File size:** Keep each code file at 1000 lines or fewer. In a new repo, add a lint rule for it before much code exists (ESLint `max-lines`, pylint `max-module-lines`, or a test that counts lines); unwinding big files later is costly. Split a file that nears the cap by responsibility.
 - **Ownership:** In a code repo, you own this codebase and will be working in it over time.
-- **Simplicity First:** Make every change as simple as possible. Impact minimal code.
+- **Simplicity First:** Treat every dependency, abstraction, and line of code as a scarce budget. Prefer native platform primitives, dependencies already in the repo, and minimal, strictly scoped solutions over new libraries or speculative boilerplate—without sacrificing readability, explicit error handling, or proven libraries for non-trivial domains (parsing, crypto, auth, office formats, math/stats).
 - **Root causes:** Fix the cause, not the symptom; no temporary fixes.
 
 ## Shell on Windows
