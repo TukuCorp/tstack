@@ -43,6 +43,35 @@ hc send <caller address> "<lane> finished: N rows, file <prefix>-<lane>.md"
 (replace N with the real row count; <caller address> is the literal address the caller gave you, such as t5, not a variable). If you could not finish, still send it with the true state, for example "<lane> finished: partial, file <prefix>-<lane>.md". If you receive a fix request later, send it again when the fixes are done.
 ```
 
+## Horde variant (`--horde`)
+
+One template for every shard lane; `scripts/shard.py` fills the `{{...}}` placeholders and writes `<prefix>-brief-sNN.md`. Same sections as above, with these differences:
+
+```markdown
+# Brief {{LANE}}: <the one job> on one shard
+
+Folder: this folder. Input: `{{SHARD_FILE}}` ({{N_ITEMS}} items, tab-separated, header row, first column `id`). Output: `{{OUT_FILE}}`. Throwaway files go in `_<prefix>/`. Today is <date> (<timezone>).
+Context: <who the work is for>. Other agents run the same job on the other shards; stay on your shard.
+Out of scope: every other shard, every other `<prefix>-sNN.tsv`, and anything not in your input file.
+
+## Task
+For each row of the input, <the job, with the exact fields to collect>.
+
+## Output format
+`{{OUT_FILE}}` is a UTF-8 TSV: header row, then one row per item, tab-separated, no tabs or newlines inside a field. Required columns, in this order: `id`, `label`, `url`, `date`, then the task's own fields. `label` is one of VERIFIED, PARTIAL, CLAIMED, NOT FOUND, UNVERIFIED (rules above). `url` and `date` are filled for every VERIFIED row. Never invent a value: NOT FOUND is a valid row.
+
+## Resume rule
+Append one row per item as soon as it is done. If `{{OUT_FILE}}` already exists, read its ids first and skip them; never rewrite or reorder finished rows. A relaunched lane picks up where the last one stopped.
+
+## Done when
+Every id in the input has exactly one row in the output, every label is valid, every VERIFIED row has a url and a date, and the file has no duplicate ids. Check it with a script before the last action.
+
+## Last action (mandatory)
+{{REPORT_BACK}}
+```
+
+The evidence rules and hard rules sections of the main template apply unchanged. In the caller's report-back, `N` is the real row count. `{{REPORT_BACK}}` is the `hc send` line, or in a chat-gateway run (`--no-report`) a sentence saying to finish the file and stop.
+
 Why each part exists:
 
 - **Context and the other lane's slice** keep lanes from overlapping and let the agent see the purpose behind the task.
