@@ -43,13 +43,15 @@ hc kill <lane>; hc rm <lane>            # end it, close its tab, drop its record
 
 ```bash
 MSYS_NO_PATHCONV=1 hc run --bg --name <lane> --cwd "C:/path/to/project" --label herdr.space=<space id> -- \
-  codex --no-daemon -C "C:/path/to/project" -m opencode-go/<model> "/goal Read the brief <file> ..."
+  codex --no-daemon -C "C:/path/to/project" -m opencode-go/<model> "Read the brief <file> ..."
 ```
 
+For `--goal` mode, start the prompt with `/goal ` (`"/goal Read the brief <file> ..."`). Plain mode has no prefix.
+
 - `--no-daemon` is required. Without it Codex runs its commands in the shared app-server daemon, outside hc: the lane's `hc send` arrives as if from another terminal (tested 2026-11-26, sender showed `t1`), closing the tab leaves the thread loaded, and the thread then needs `codex archive`.
-- `MSYS_NO_PATHCONV=1` stops Git Bash rewriting `/goal` into a Windows path. PowerShell needs nothing.
-- Keep the goal prompt free of the dollar sign.
-- Start lanes one by one from your own shell and check each with `hc get <lane>` before the next.
+- `MSYS_NO_PATHCONV=1` stops Git Bash rewriting `/goal` into a Windows path (and brief paths in plain prompts). PowerShell needs nothing.
+- Keep the prompt free of the dollar sign.
+- Start lanes one by one from your own shell and check each with `hc get <lane>` before the next. Horde runs go in waves of 3, about 20 seconds apart, with the header check before each wave: ten Codex agents booting at once race on MCP start-up and the proxy.
 - A new folder may show "Trust this folder?" (status `blocked`). Read the screen, confirm the folder, `hc keys <lane> enter`.
 - A "Hooks need review" menu: its default is "Review hooks", so send `down`, read the screen to confirm "Trust all and continue" is highlighted, then `enter`.
 - An "Update available" menu: `hc keys <lane> esc` (never "Update now" unasked), then read the screen again.
