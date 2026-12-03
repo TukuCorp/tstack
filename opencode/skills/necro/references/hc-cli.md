@@ -27,7 +27,7 @@ hc ls                                   # every live terminal (yours and the use
 hc get <lane>                           # .status: working | idle | done | blocked | error; .state: live | finished
 hc read <lane> --lines 0                # visible screen only
 hc read <lane> --lines 120              # screen plus history
-hc send <lane> "<text>"                 # paste + Enter; waits for a person's unfinished draft
+hc send <lane> "<text>"                 # paste + Enter; Codex can still leave it unsubmitted (below)
 hc keys <lane> enter                    # also: esc, down, up, ctrl+c
 hc wait <lane> --timeout 600            # until it stops working, blocks, errors or exits
 hc kill <lane>; hc rm <lane>            # end it, close its tab, drop its record
@@ -56,6 +56,7 @@ For `--goal` mode, start the prompt with `/goal ` (`"/goal Read the brief <file>
 - A "Hooks need review" menu: its default is "Review hooks", so send `down`, read the screen to confirm "Trust all and continue" is highlighted, then `enter`.
 - An "Update available" menu: `hc keys <lane> esc` (never "Update now" unasked), then read the screen again.
 - If the goal text is still sitting in the input box after startup (MCP servers were still loading), send `hc keys <lane> enter`. Never `ctrl+c`: it exits Codex.
+- The same happens to later sends (fix requests, `continue:`): after every `hc send <lane>`, run `hc get <lane>`; if it is not `working`, `hc read <lane> --lines 0`, and if your text sits in the box, `hc keys <lane> enter`. (2026-11-30 and 2026-12-02: fix prompts sat unsubmitted, once for about 70 minutes.)
 
 ## Report-back without polling
 

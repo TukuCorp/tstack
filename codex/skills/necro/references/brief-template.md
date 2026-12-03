@@ -8,6 +8,7 @@ Copy this to `<prefix>-brief-<lane>.md` in the project folder and fill the angle
 Folder: this folder. Output file: `<prefix>-<lane>.md`. Throwaway files go in `_<prefix>/`. Today is <date> (<timezone>).
 Context: <who the work is for, in two or three sentences>. Another agent (`<other-lane>`) covers <its slice>; stay on <this slice>.
 Out of scope: <what this lane must not research, edit or write, including the other lanes' output files>.
+Decided (do not re-open): <methods, choices and constraints the user or the project already settled, and the options already rejected; "none" if none>. If the evidence argues against one, report it under "Where sources conflict or are thin"; never recommend a rejected option.
 
 ## Task
 1. <Build the candidate list: what to include, target count, how many to keep after ranking.>
