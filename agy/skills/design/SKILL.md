@@ -12,7 +12,7 @@ A studio step that comes before building. One-shot agent UI tends to fall back o
 - Harness: **agy** (Antigravity CLI). Skill folder: `DESIGN=~/.gemini/config/skills/design`.
 - Default picker: **local** (`design.py serve`). Use `--picker static` over SSH or when no browser opens. `--picker artifact` is not available here; fall back to local and say so.
 - Default `--models self,claude,codex`: you make one option, and Claude Code and Codex each make one (`references/fanout.md`).
-- Local picker sends: you have no persistent monitor, so run `design.py serve <run> --detach` once, then `design.py wait <run> --after <last seq>` after each turn (exit 3 = wait again).
+- Local picker sends: you have no persistent monitor, so run `design.py serve <run> --port <port>` as a daemon (`IsDaemon: true` — on Windows, `--detach` gets killed when `run_command` exits), then immediately start `design.py wait <run> --after <last seq>` in the background (check `picks.jsonl` line count so you don't replay old sends; exit 3 = wait again).
 - Write files with `write_file`. Run Python as `python -X utf8`.
 - The shell is Windows PowerShell 5.1: launch headless models with `Start-Process -NoNewWindow -RedirectStandardOutput <log> -RedirectStandardError <log>.err`, never `&&` or `2>&1` on native programs.
 
