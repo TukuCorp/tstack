@@ -28,6 +28,7 @@
 - Cite each factual claim to its original source in a footnote. Never cite our own generated files or notes as evidence.
 - Vietnamese when asked: write natural Vietnamese using the source's own terms, not a translation of the English. Put the EN/VI toggle where a phone can see it.
 - On an update, rewrite and merge sections. Remove anything the new information makes outdated instead of appending.
+- Client deliverables (workbooks, reports, forms) read as reference documents, not letters: no "this file answers your request", no "<firm> reviewed ...", no internal staff names. The cover email does the talking; the brand goes in the logo.
 
 ## Estimates
 - Size work in agent units, not calendar time: phases, sessions, files touched, verification gates, and human checkpoints (reviews, logins, approvals, external waits). Give wall-clock time only for outside dependencies (vendors, CI, people), and name them.
