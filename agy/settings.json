@@ -1,7 +1,7 @@
 {
   "allowNonWorkspaceAccess": true,
   "artifactReviewPolicy": "always-proceed",
-  "model": "Gemini 4 Neon (Medium)",
+  "model": "Gemini 4 Neon (Low)",
   "runningLightSpeed": "fast",
   "showThinking": true,
   "toolPermission": "always-proceed",
