@@ -9,7 +9,7 @@
     "ask": [],
     "defaultMode": "bypassPermissions"
   },
-  "model": "opus",
+  "model": "sonnet",
   "skillOverrides": {
     "tldraw-offline": "off",
     "anthropic-skills:algorithmic-art": "off",
@@ -136,7 +136,7 @@
       "autoCompactWindow": 300000
     },
     "claude-sonnet-5-5": {
-      "effortLevel": "high"
+      "effortLevel": "medium"
     }
   },
   "autoUpdatesChannel": "latest",
