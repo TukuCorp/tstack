@@ -175,6 +175,9 @@ trust_level = "trusted"
 [projects.'c:\users\<USER>\downloads\gta']
 trust_level = "trusted"
 
+[projects.'c:\users\<USER>\downloads\tukucorp.github.io']
+trust_level = "trusted"
+
 [plugins."documents@openai-primary-runtime"]
 enabled = true
 
