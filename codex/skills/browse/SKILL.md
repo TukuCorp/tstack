@@ -1,6 +1,6 @@
 ---
 name: browse
-description: Drive the user's own logged-in browser (Helium, Chromium-based) with scripted Playwright through the browse extension and local relay (anomalyco/browse, successor of browser-control). Use when a task needs deterministic Playwright against their real authenticated browser - background agent tabs, session adopt of a lent tab, human handoff for 2FA/CAPTCHA/payment, site secrets, network HAR capture, recording. Inside Claude Code, prefer Claude in Chrome (mcp__claude-in-chrome__*) for interactive work and use browse for scripted or repeatable runs, or when Claude in Chrome fails. Not for headless or throwaway browsing; use agent-browser for that.
+description: Drive the user's own logged-in browser (Helium, Chromium-based) with scripted Playwright through the browse extension and local relay (anomalyco/browse, successor of browser-control). Use when a task needs deterministic Playwright against their real authenticated browser - background agent tabs, session adopt of a lent tab, human handoff for 2FA/CAPTCHA/payment, site secrets, network HAR capture, recording. Inside Claude Code, prefer Claude in Chrome (mcp__claude-in-chrome__*) for interactive work and use browse for scripted or repeatable runs, or when Claude in Chrome fails. This is the only browser tool on this machine: agent-browser was uninstalled 2026-12-04, so headless, throwaway, localhost and screenshot work all run here too.
 ---
 
 # browse
@@ -28,6 +28,8 @@ it is needed, so do not start `browse serve` first.
   `session_new { browser: "chrome-<TAILNET_MACHINE>-2" }`. CLI 0.1.5 installed. Helium's extension is an unpacked copy in
   `%LOCALAPPDATA%\imput\browse-ext` (no auto-update: recopy from Chrome's Extensions folder after a browse update).
   To open a local generated HTML file in Helium (since `browse` refuses `file://`), serve it via `lavish-axi <file>` and open the printed HTTP URL in Helium with `browse` MCP.
+- No headless browser on this machine (agent-browser by Vercel was uninstalled 2026-12-04 and must not come back): layout screenshots and axe checks come from `skills/verify/scripts/shot.py` and the `/design` gates, which serve local files over loopback and drive browse (`browse.emulate` viewport + touch + user agent, one tab per preset, closed after). When browse is not connected they say so; ask the user to open Helium/Chrome and reload the extension.
+- The installed CLI (0.1.5, checked 2026-12-04) has no `session`, `--rm` or `doctor` commands despite the sections below: pass `--tab <id>` between calls and close tabs with `page.close()` or `browse tabs close --tab <id>`.
 - CLI: `npm install --global @opencode/browse` (npm global root `%APPDATA%\npm\node_modules`).
   Installed 2026-11-07 to replace browser-control; `autoUpdate=notify`, so run
   `browse update` yourself when status says an update exists and the user agrees.

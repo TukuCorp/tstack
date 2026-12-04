@@ -1,9 +1,10 @@
 """Tests for design.py and gates.py. Run: python -X utf8 -m pytest -q scripts/test_design.py
 
-The gates e2e test drives a real browser through agent-browser and needs the network for axe-core;
-it skips (with the reason) when agent-browser is not installed.
+The gates e2e test drives the user's real browser through browse and needs the network for axe-core;
+it skips (with the reason) when browse is not installed or not connected.
 """
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -18,6 +19,17 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import design  # noqa: E402
 import gates  # noqa: E402
+
+
+def browse_ready():
+    if not shutil.which("browse"):
+        return False
+    r = subprocess.run(["browse", "status", "--json"], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", shell=(os.name == "nt"))
+    try:
+        return json.loads(r.stdout or "{}").get("connected") is True
+    except ValueError:
+        return False
 
 CLEAN = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Invoices</title>
@@ -140,7 +152,7 @@ def test_new_refuses_existing_run_and_bad_slug(tmp_path):
         design.main(["new", "--slug", "Bad Slug", "--brief", "x", "--root", str(tmp_path)])
 
 
-@pytest.mark.skipif(not shutil.which("agent-browser"), reason="agent-browser not installed")
+@pytest.mark.skipif(not browse_ready(), reason="browse not installed or not connected")
 def test_gates_e2e_clean_passes_sloppy_fails(tmp_path):
     run = make_run(tmp_path, {"clean": CLEAN, "sloppy": SLOPPY})
     t = time.time()
