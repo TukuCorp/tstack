@@ -25,7 +25,7 @@ FOREIGN = {
     "pool": re.compile(r"(~|tukum)[/\\]\.agents[/\\]skills"),
 }
 # Skills that orchestrate or analyze other agents by design (directory names under */skills/).
-ORCHESTRATORS = {"necro", "coop", "reflect", "herdr", "grill-with-ui", "dloop", "swarm",
+ORCHESTRATORS = {"necro", "coop", "reflect", "herdr", "dloop", "swarm",
                  ".archive", ".hub", "autonomous-ai-agents"}
 TEXT = {".md", ".py", ".sh", ".ps1", ".json", ".toml", ".yaml", ".yml", ".js", ".ts", ".txt"}
 

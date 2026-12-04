@@ -30,7 +30,7 @@ flowchart LR
 | `herdr/` | Herdr app | `~/.config/herdr-app` keys, settings, TUI layout, and `AGENTS.local.md` |
 | `machine/` | Global CLIs and shell | `packages.json` (npm, bun, uv tools) and Windows PowerShell profile |
 
-Each tool loads only files in its own folders (since 2026-11-24). The shared `~/.agents/skills` pool is retired, Opencode sets `OPENCODE_DISABLE_CLAUDE_CODE=1`, and `tests/test_self_contained.py` fails on any rule or skill that points into another tool's directory (orchestration skills such as `necro`, `coop`, and `reflect` are exempt by name). `grill-with-ui` is vendored as a git clone at `~/.claude/skills/grill-with-ui` and copied into the other tools.
+Each tool loads only files in its own folders (since 2026-11-24). The shared `~/.agents/skills` pool is retired, Opencode sets `OPENCODE_DISABLE_CLAUDE_CODE=1`, and `tests/test_self_contained.py` fails on any rule or skill that points into another tool's directory (orchestration skills such as `necro`, `coop`, and `reflect` are exempt by name).
 
 `agy/GEMINI.md` mirrors every Codex rule section plus the Claude Code workflow sections (enforced by tests). `agy/settings.json` sets the default model and `showThinking: true` without `trustedWorkspaces`.
 
