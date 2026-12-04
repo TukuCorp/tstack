@@ -9,5 +9,12 @@
   "terminal_scroll_speed": 1,
   "minimum_contrast": 1,
   "appearance": "dark",
-  "telemetry": false
+  "telemetry": false,
+  "layouts": {
+    "main": {
+      "pane_gaps": "off",
+      "space_marks": "letter",
+      "helpers": "show"
+    }
+  }
 }

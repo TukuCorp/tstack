@@ -11,7 +11,7 @@ description: Record a video walkthrough of a feature and add it to the PR descri
 <role>Developer Relations Engineer creating feature demo videos</role>
 
 This command creates professional video walkthroughs of features for PR documentation:
-- Records browser interactions using agent-browser CLI
+- Records browser interactions in my real browser with the browse CLI
 - Demonstrates the complete user flow
 - Uploads the video for easy sharing
 - Updates the PR description with an embedded video
@@ -20,26 +20,26 @@ This command creates professional video walkthroughs of features for PR document
 
 <requirements>
 - Local development server running (e.g., `bin/dev`, `rails server`)
-- agent-browser CLI installed
+- browse installed and connected to a browser (`browse status --json` shows `"connected": true`)
 - Git repository with a PR to document
-- `ffmpeg` installed (for video conversion)
+- `ffmpeg` installed (only for `.mp4`/`.webm` transcode and the GIF preview; `.mkv` needs none)
 - `rclone` configured (optional, for cloud upload - see rclone skill)
 - Public R2 base URL known (for example, `https://<public-domain>.r2.dev`)
 </requirements>
 
 ## Setup
 
-**Check installation:**
+**Check the connection:**
 ```bash
-command -v agent-browser >/dev/null 2>&1 && echo "Installed" || echo "NOT INSTALLED"
+browse status --json    # "connected": true, and a browser listed
 ```
 
 **Install if needed:**
 ```bash
-npm install -g agent-browser && agent-browser install
+npm install -g @opencode/browse && browse install
 ```
 
-See the `agent-browser` skill for detailed usage.
+See the `browse` skill for detailed usage. There is no headless browser on this machine; recordings come from browse's CDP screencast.
 
 ## Main Tasks
 
@@ -126,18 +126,17 @@ Does this look right?
 
 <setup_recording>
 
-**Create videos directory:**
+**Work in a scratch folder outside the repo, and open the tab you will record:**
 ```bash
-mkdir -p tmp/videos
+WORK="${TMPDIR:-${TEMP:-/tmp}}/feature-video-pr-[number]"    # nothing is written into the repo
+mkdir -p "$WORK"
+browse navigate "[base-url]/[start-route]"     # prints {"tab": N, ...}; keep N as $TAB
+browse recording $TAB start --path feature-demo.mp4 --frameRate 30 --maxDurationMs 120000
 ```
 
-**Recording approach: Use browser screenshots as frames**
+browse records the tab through the CDP screencast: nothing is shown in or added to the page, and the tab does not need focus. A relative `--path` lands in browse's private file root; `stop` returns the absolute `path` plus `width`, `height`, `durationMs` and `frameCount`. `.mkv` needs no ffmpeg; `.mp4`/`.webm` are transcoded when recording stops. Screenshots for the record go in `$WORK` too.
 
-agent-browser captures screenshots at key moments, then combine into video using ffmpeg:
-
-```bash
-ffmpeg -framerate 2 -pattern_type glob -i 'tmp/screenshots/*.png' -vf "scale=1280:-1" tmp/videos/feature-demo.gif
-```
+If you prefer still frames (no ffmpeg at record time), take `browse screenshot` shots per step and assemble them with the ffmpeg command below.
 
 </setup_recording>
 
@@ -145,59 +144,51 @@ ffmpeg -framerate 2 -pattern_type glob -i 'tmp/screenshots/*.png' -vf "scale=128
 
 <record_walkthrough>
 
-Execute the planned flow, capturing each step:
+Execute the planned flow in the recorded tab, keeping every call on `$TAB`:
 
-**Step 1: Navigate to starting point**
+**Step 1: Start state**
 ```bash
-agent-browser open "[base-url]/[start-route]"
-agent-browser wait 2000
-agent-browser screenshot tmp/screenshots/01-start.png
+browse navigate "[base-url]/[start-route]" --tab $TAB
+browse screenshot --tab $TAB --output "$WORK/01-start.png"
 ```
 
 **Step 2: Perform navigation/interactions**
 ```bash
-agent-browser snapshot -i  # Get refs
-agent-browser click @e1    # Click navigation element
-agent-browser wait 1000
-agent-browser screenshot tmp/screenshots/02-navigate.png
+browse snapshot --tab $TAB                 # get refs (e12, e13, ...)
+browse click e12 --tab $TAB                # click the navigation element
+browse screenshot --tab $TAB --output "$WORK/02-navigate.png"
 ```
 
 **Step 3: Demonstrate feature**
 ```bash
-agent-browser snapshot -i  # Get refs for feature elements
-agent-browser click @e2    # Click feature element
-agent-browser wait 1000
-agent-browser screenshot tmp/screenshots/03-feature.png
+browse snapshot --tab $TAB                 # refs for the feature elements
+browse click e7 --tab $TAB
+browse screenshot --tab $TAB --output "$WORK/03-feature.png"
 ```
 
-**Step 4: Capture result**
+**Step 4: Capture result and stop recording**
 ```bash
-agent-browser wait 2000
-agent-browser screenshot tmp/screenshots/04-result.png
+browse screenshot --tab $TAB --output "$WORK/04-result.png"
+mv "<path from stop>" "$WORK/feature-demo.mp4"
 ```
 
-**Create video/GIF from screenshots:**
+**GIF preview for the PR embed (from the recording, or from the screenshots):**
 
 ```bash
-# Create directories
-mkdir -p tmp/videos tmp/screenshots
+# Preferred: downscale the recording
+ffmpeg -y -i "$WORK/feature-demo.mp4" -vf "scale=640:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse" \
+  -loop 0 "$WORK/feature-demo-preview.gif"
 
-# Create MP4 video (RECOMMENDED - better quality, smaller size)
-# -framerate 0.5 = 2 seconds per frame (slower playback)
-# -framerate 1 = 1 second per frame
-ffmpeg -y -framerate 0.5 -pattern_type glob -i 'tmp/screenshots/*.png' \
-  -c:v libx264 -pix_fmt yuv420p -vf "scale=1280:-2" \
-  tmp/videos/feature-demo.mp4
-
-# Create low-quality GIF for preview (small file, for GitHub embed)
-ffmpeg -y -framerate 0.5 -pattern_type glob -i 'tmp/screenshots/*.png' \
-  -vf "scale=640:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse" \
-  -loop 0 tmp/videos/feature-demo-preview.gif
+# Fallback: still frames, 0.5 = 2 seconds per frame
+ffmpeg -y -framerate 0.5 -pattern_type glob -i "$WORK/*.png" \
+  -c:v libx264 -pix_fmt yuv420p -vf "scale=1280:-2" "$WORK/feature-demo.mp4"
 ```
 
 **Note:**
+- Keep every artifact in `$WORK`; the repo stays free of videos and screenshots
 - The `-2` in MP4 scale ensures height is divisible by 2 (required for H.264)
 - Preview GIF uses 640px width and 128 colors to keep file size small (~100-200KB)
+- Close the tab when the recording is done: `browse tabs close --tab $TAB`
 
 </record_walkthrough>
 
@@ -216,8 +207,9 @@ PUBLIC_BASE_URL="https://<your-public-r2-domain>.r2.dev"
 
 # Upload video, preview GIF, and screenshots to cloud storage
 # Use --s3-no-check-bucket to avoid permission errors
-rclone copy tmp/videos/ r2:kieran-claude/pr-videos/pr-[number]/ --s3-no-check-bucket --progress
-rclone copy tmp/screenshots/ r2:kieran-claude/pr-videos/pr-[number]/screenshots/ --s3-no-check-bucket --progress
+rclone copy "$WORK/feature-demo.mp4" r2:kieran-claude/pr-videos/pr-[number]/ --s3-no-check-bucket --progress
+rclone copy "$WORK/feature-demo-preview.gif" r2:kieran-claude/pr-videos/pr-[number]/ --s3-no-check-bucket --progress
+rclone copy "$WORK" r2:kieran-claude/pr-videos/pr-[number]/screenshots/ --include '*.png' --s3-no-check-bucket --progress
 
 # List uploaded files
 rclone ls r2:kieran-claude/pr-videos/pr-[number]/
@@ -285,11 +277,11 @@ _Automated walkthrough of the changes in this PR_"
 <cleanup>
 
 ```bash
-# Optional: Clean up screenshots
-rm -rf tmp/screenshots
+# Delete every local artifact once the URLs above returned 200
+rm -rf "$WORK"
 
-# Keep videos for reference
-echo "Video retained at: tmp/videos/feature-demo.gif"
+# Nothing is left in the repo: check before finishing
+git status --porcelain | grep -E '\.(mp4|mkv|webm|mov|gif|png)$' && echo "STOP: local media found"
 ```
 
 </cleanup>
@@ -304,7 +296,7 @@ Present completion summary:
 ## Feature Video Complete
 
 **PR:** #[number] - [title]
-**Video:** [url or local path]
+**Video:** [public URL]
 **Duration:** ~[X] seconds
 **Format:** [GIF/MP4]
 

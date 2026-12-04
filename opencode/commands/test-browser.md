@@ -4,15 +4,15 @@ description: Run browser tests on pages affected by current PR or branch
 
 # Browser Test Command
 
-<command_purpose>Run end-to-end browser tests on pages affected by a PR or branch changes using agent-browser CLI.</command_purpose>
+<command_purpose>Run end-to-end browser tests on pages affected by a PR or branch changes using the browse CLI.</command_purpose>
 
-## CRITICAL: Use agent-browser CLI Only
+## CRITICAL: Use browse Only
 
 **DO NOT use Chrome MCP tools (mcp__claude-in-chrome__*).**
 
-This command uses the `agent-browser` CLI exclusively. The agent-browser CLI is a Bash-based tool from Vercel that runs headless Chromium. It is NOT the same as Chrome browser automation via MCP.
+This command uses `browse` (`@opencode/browse`, github.com/anomalyco/browse) exclusively. browse drives my real, logged-in browser through the browse extension and a local relay: every tab is a real Chromium tab, in a background tab group, that I can watch and take over. There is no headless browser on this machine; `agent-browser` was uninstalled on 2026-12-04 and must not come back.
 
-If you find yourself calling `mcp__claude-in-chrome__*` tools, STOP. Use `agent-browser` Bash commands instead.
+If you find yourself calling `mcp__claude-in-chrome__*` tools, STOP. Use `browse` instead.
 
 ## Introduction
 
@@ -28,54 +28,38 @@ This command tests affected pages in a real browser, catching issues that unit t
 
 <requirements>
 - Local development server running (e.g., `bin/dev`, `rails server`, `npm run dev`)
-- agent-browser CLI installed (see Setup below)
+- browse installed and connected to a browser (see Setup below)
 - Git repository with changes to test
 </requirements>
 
 ## Setup
 
-**Check installation:**
+**Check the connection:**
 ```bash
-command -v agent-browser >/dev/null 2>&1 && echo "Installed" || echo "NOT INSTALLED"
+browse status --json    # "connected": true, and a browser listed
 ```
 
 **Install if needed:**
 ```bash
-npm install -g agent-browser
-agent-browser install  # Downloads Chromium (~160MB)
+npm install -g @opencode/browse
+browse install          # connects the extension and wires the MCP server
 ```
 
-See the `agent-browser` skill for detailed usage.
+If `connected` is false, ask me to open the browser that has the extension and reload it; browse reconnects by itself. See the `browse` skill for detailed usage.
 
 ## Main Tasks
 
-### 0. Verify agent-browser Installation
+### 0. Verify browse is connected
 
-Before starting ANY browser testing, verify agent-browser is installed:
+Before starting ANY browser testing:
 
 ```bash
-command -v agent-browser >/dev/null 2>&1 && echo "Ready" || (echo "Installing..." && npm install -g agent-browser && agent-browser install)
+browse status --json | grep -q '"connected": true' && echo "Ready" || echo "NOT CONNECTED: open the browser and reload the browse extension"
 ```
 
-If installation fails, inform the user and stop.
+If it is not connected, inform the user and stop.
 
-### 1. Ask Browser Mode
-
-<ask_browser_mode>
-
-Before starting tests, ask user if they want to watch the browser:
-
-Use AskUserQuestion with:
-- Question: "Do you want to watch the browser tests run?"
-- Options:
-  1. **Headed (watch)** - Opens visible browser window so you can see tests run
-  2. **Headless (faster)** - Runs in background, faster but invisible
-
-Store the choice and use `--headed` flag when user selects "Headed".
-
-</ask_browser_mode>
-
-### 2. Determine Test Scope
+### 1. Determine Test Scope
 
 <test_target> $ARGUMENTS </test_target>
 
@@ -98,7 +82,7 @@ git diff --name-only main...[branch]
 
 </determine_scope>
 
-### 3. Map Files to Routes
+### 2. Map Files to Routes
 
 <file_to_route_mapping>
 
@@ -120,18 +104,18 @@ Build a list of URLs to test based on the mapping.
 
 </file_to_route_mapping>
 
-### 4. Verify Server is Running
+### 3. Verify the server is running
 
 <check_server>
 
-Before testing, verify the local server is accessible:
+Before testing, open the site in a tab you own (browse opens background tabs, so this does not take my focus):
 
 ```bash
-agent-browser open http://localhost:3000
-agent-browser snapshot -i
+browse navigate http://localhost:3000     # prints {"tab": N, ...}; keep N
+browse snapshot --tab N
 ```
 
-If server is not running, inform user:
+If the server is not running, close the tab and tell me:
 ```markdown
 **Server not running**
 
@@ -144,46 +128,35 @@ Then run `/test-browser` again.
 
 </check_server>
 
-### 5. Test Each Affected Page
+### 4. Test each affected page
 
 <test_pages>
 
-For each affected route, use agent-browser CLI commands (NOT Chrome MCP):
+For each affected route, work in a tab you opened. One `browse execute` per route keeps transient state (menus, focus, in-progress forms) intact:
 
-**Step 1: Navigate and capture snapshot**
-```bash
-agent-browser open "http://localhost:3000/[route]"
-agent-browser snapshot -i
+```js
+await page.goto("http://localhost:3000/[route]", { waitUntil: "load" });
+await pageConsole.start();
+const outline = await snapshot();
+const heading = await page.getByRole("heading").first().innerText();
+// act on real controls: await ref("e12").click(); then await snapshot() again
+const png = files.path("page-name.png");
+await page.screenshot({ path: png, fullPage: true });
+return { title: await page.title(), heading, outline, png, dir: files.dir,
+         errors: await pageConsole.read() };
 ```
 
-**Step 2: For headed mode (visual debugging)**
-```bash
-agent-browser --headed open "http://localhost:3000/[route]"
-agent-browser --headed snapshot -i
-```
+Run it with `browse execute --file <script.js>` and read the returned JSON:
+- Tab title and heading present, primary content rendered
+- No visible error messages, no console errors or uncaught exceptions
+- Forms have the expected fields
+- `challenge` in the result means a bot check: stop and hand off to me, never solve it
 
-**Step 3: Verify key elements**
-- Use `agent-browser snapshot -i` to get interactive elements with refs
-- Page title/heading present
-- Primary content rendered
-- No error messages visible
-- Forms have expected fields
-
-**Step 4: Test critical interactions**
-```bash
-agent-browser click @e1  # Use ref from snapshot
-agent-browser snapshot -i
-```
-
-**Step 5: Take screenshots**
-```bash
-agent-browser screenshot page-name.png
-agent-browser screenshot --full page-name-full.png  # Full page
-```
+Copy the PNG out of `dir` into the repo when it is evidence for a failure.
 
 </test_pages>
 
-### 6. Human Verification (When Required)
+### 5. Human verification (when required)
 
 <human_verification>
 
@@ -197,30 +170,19 @@ Pause for human input when testing touches:
 | SMS | "Verify you received the SMS code" |
 | External APIs | "Confirm the [service] integration is working" |
 
-Use AskUserQuestion:
-```markdown
-**Human Verification Needed**
-
-This test touches the [flow type]. Please:
-1. [Action to take]
-2. [What to verify]
-
-Did it work correctly?
-1. Yes - continue testing
-2. No - describe the issue
-```
+Inside `browse execute`, call `handoff("Complete the [step], then continue", { timeoutMs: 600000 })` before triggering the prompt, then assert the expected URL or element afterwards: an acknowledgment is not a test result.
 
 </human_verification>
 
-### 7. Handle Failures
+### 6. Handle failures
 
 <failure_handling>
 
 When a test fails:
 
 1. **Document the failure:**
-   - Screenshot the error state: `agent-browser screenshot error.png`
-   - Note the exact reproduction steps
+   - Screenshot the error state: `await page.screenshot({ path: files.path("error.png") })`
+   - Note the exact reproduction steps and the console output
 
 2. **Ask user how to proceed:**
    ```markdown
@@ -235,27 +197,17 @@ When a test fails:
    3. Skip - Continue testing other pages
    ```
 
-3. **If "Fix now":**
-   - Investigate the issue
-   - Propose a fix
-   - Apply fix
-   - Re-run the failing test
-
-4. **If "Create todo":**
-   - Create `{id}-pending-p1-browser-test-{description}.md`
-   - Continue testing
-
-5. **If "Skip":**
-   - Log as skipped
-   - Continue testing
+3. **If "Fix now":** investigate, propose a fix, apply it, re-run the failing route.
+4. **If "Create todo":** create `{id}-pending-p1-browser-test-{description}.md` and continue.
+5. **If "Skip":** log as skipped and continue.
 
 </failure_handling>
 
-### 8. Test Summary
+### 7. Test summary
 
 <test_summary>
 
-After all tests complete, present summary:
+After all tests complete, close every tab you opened (`browse tabs close --tab N`, or `page.close()` in the script) and present the summary:
 
 ```markdown
 ## Browser Test Results
@@ -303,35 +255,31 @@ After all tests complete, present summary:
 /test-browser feature/new-dashboard
 ```
 
-## agent-browser CLI Reference
+## browse CLI Reference
 
-**ALWAYS use these Bash commands. NEVER use mcp__claude-in-chrome__* tools.**
+**ALWAYS use these commands. NEVER use mcp__claude-in-chrome__* tools.**
 
 ```bash
-# Navigation
-agent-browser open <url>           # Navigate to URL
-agent-browser back                 # Go back
-agent-browser close                # Close browser
+# Navigation (each call prints its tab id; pass it on)
+browse navigate <url>                        # open a background tab
+browse navigate <url> --tab <id>             # go to a URL in that tab
+browse tabs close --tab <id>                 # close a tab you opened
+browse tabs list                             # the tabs you opened or were lent
 
-# Snapshots (get element refs)
-agent-browser snapshot -i          # Interactive elements with refs (@e1, @e2, etc.)
-agent-browser snapshot -i --json   # JSON output
+# Reading the page
+browse snapshot --tab <id>                   # compact outline with refs (e12, ...)
+browse execute --file script.js              # Playwright-style page, snapshot(), ref(), handoff()
 
-# Interactions (use refs from snapshot)
-agent-browser click @e1            # Click element
-agent-browser fill @e1 "text"      # Fill input
-agent-browser type @e1 "text"      # Type without clearing
-agent-browser press Enter          # Press key
+# Interactions (refs from the latest snapshot)
+browse click e12 --tab <id>
+browse fill e5 "text" --tab <id>
+browse press Enter --tab <id>
 
 # Screenshots
-agent-browser screenshot out.png       # Viewport screenshot
-agent-browser screenshot --full out.png # Full page screenshot
+browse screenshot --tab <id> --output out.png            # viewport
+browse screenshot --tab <id> --fullPage --output out.png # whole page
 
-# Headed mode (visible browser)
-agent-browser --headed open <url>      # Open with visible browser
-agent-browser --headed click @e1       # Click in visible browser
-
-# Wait
-agent-browser wait @e1             # Wait for element
-agent-browser wait 2000            # Wait milliseconds
+# Console and visual checks (inside browse execute)
+await pageConsole.start()                    # then read it back with pageConsole.read()
+await browse.emulate({ viewport: { width: 393, height: 852, deviceScaleFactor: 3, mobile: true }, touch: true })
 ```

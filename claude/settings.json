@@ -9,7 +9,7 @@
     "ask": [],
     "defaultMode": "bypassPermissions"
   },
-  "model": "sonnet",
+  "model": "opus",
   "skillOverrides": {
     "tldraw-offline": "off",
     "anthropic-skills:algorithmic-art": "off",

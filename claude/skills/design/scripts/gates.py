@@ -4,16 +4,18 @@
 
 Writes <run>/gates.json ({option: {status, checks: {slop|layout|a11y: {status, detail}}}}) and
 <run>/shots/<option>/*.png. Exit 1 if any option fails. Statuses: pass, warn, fail, skipped.
-A check that cannot run (no agent-browser, no network for axe) is "skipped", never "pass".
+A check that cannot run (browse offline, no network for axe) is "skipped", never "pass".
 """
 import argparse
-import base64
 import json
-import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import quote
+
+import shot
 
 HERE = Path(__file__).resolve().parent
 AXE = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js"
@@ -68,6 +70,21 @@ const r=await axe.run(document,{resultTypes:['violations']});
 return JSON.stringify(r.violations.filter(v=>['serious','critical'].includes(v.impact))
   .map(v=>v.id+' ('+v.impact+', '+v.nodes.length+')'))})()""" % AXE
 
+# Runs inside browse's execute: set the viewport, reload so the page lays out for it, optionally
+# screenshot, then evaluate __JS__ (a JSON-string expression) and close the tab.
+PAGE_SCRIPT = """await page.goto(__URL__, { waitUntil: "load" });
+try {
+  await page.setViewportSize({ width: __W__, height: __H__ });
+  await page.reload({ waitUntil: "load" });
+  await page.waitForTimeout(__WAIT__);
+  const png = __PNG__ ? files.path(__PNG__) : null;
+  if (png) await page.screenshot({ path: png, fullPage: __FULL__ });
+  return { result: await page.evaluate(__JS__), dir: files.dir, png };
+} finally {
+  await page.close();
+}
+"""
+
 
 def slop(text):
     hits = []
@@ -95,37 +112,34 @@ def slop(text):
     return {"status": status, "detail": "; ".join(h for _, h in hits)}
 
 
-def ab(session, *args, timeout=90):
-    r = subprocess.run(["agent-browser", "--session", session, *args], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=timeout, shell=(os.name == "nt"))
-    if r.returncode != 0:
-        raise RuntimeError((r.stderr or r.stdout).strip()[:300])
-    return r.stdout
-
-
-def ab_eval(session, js):
-    out = ab(session, "--json", "eval", "-b", base64.b64encode(js.encode()).decode())
-    return json.loads(json.loads(out)["data"]["result"])
+def page_probe(html_file, js, *, width, height, out_png=None, full=False, wait=400):
+    """Open the file in browse at a set viewport, optionally screenshot it, and return __JS__'s JSON."""
+    with shot.serve(html_file.parent) as base:
+        url = f"{base}/{quote(html_file.name)}"
+        code = (PAGE_SCRIPT.replace("__URL__", json.dumps(url)).replace("__W__", str(width))
+                .replace("__H__", str(height)).replace("__WAIT__", str(wait))
+                .replace("__PNG__", json.dumps(out_png.name) if out_png else "null")
+                .replace("__FULL__", "true" if full else "false").replace("__JS__", json.dumps(js)))
+        res = shot.run_browse(code)
+    if out_png and res.get("png"):
+        shutil.copyfile(res["png"], out_png)
+    result = res["result"]
+    return json.loads(result) if isinstance(result, str) else result
 
 
 def layout(html_file, out, surface, retried=False):
     if surface != "web":
-        session = f"gates-{os.getpid()}-box"
         try:
-            ab(session, "set", "viewport", "2000", "1200")
-            ab(session, "open", html_file.resolve().as_uri())
-            ab(session, "wait", "400")
-            ab(session, "screenshot", str(out / "box.png"), "--full")
-            bad = ab_eval(session, BOX_PROBE)
+            bad = page_probe(html_file, BOX_PROBE, width=2000, height=1200, out_png=out / "box.png", full=True)
         except Exception as e:  # noqa: BLE001 - report, never pass silently
-            return {"status": "skipped", "detail": f"agent-browser: {e}"}
-        finally:
-            subprocess.run(["agent-browser", "--session", session, "close"], capture_output=True, shell=(os.name == "nt"))
+            if retried:  # one retry: a cold relay or first-tab attach can time out
+                return {"status": "skipped", "detail": f"browse: {str(e)[:300]}"}
+            return layout(html_file, out, surface, retried=True)
         return {"status": "fail" if bad else "pass", "detail": "; ".join(bad[:6])}
     r = subprocess.run([sys.executable, "-X", "utf8", str(HERE / "shot.py"), str(html_file), "--out", str(out),
                         "--presets", "phone,desktop"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     lines = [ln for ln in r.stdout.splitlines() if "->" in ln]
-    if (r.returncode not in (0, 1) or not lines) and not retried:  # daemon cold-start timeout: retry once
+    if (r.returncode not in (0, 1) or not lines) and not retried:  # first-tab attach can time out: retry once
         return layout(html_file, out, surface, retried=True)
     if r.returncode not in (0, 1) or not lines:
         return {"status": "skipped", "detail": (r.stderr or r.stdout).strip()[-300:]}
@@ -140,15 +154,10 @@ def a11y(html_file):
 
 
 def _a11y(html_file):
-    session = f"gates-{os.getpid()}-axe"
     try:
-        ab(session, "open", html_file.resolve().as_uri())
-        ab(session, "wait", "300")
-        bad = ab_eval(session, AXE_PROBE)
+        bad = page_probe(html_file, AXE_PROBE, width=1280, height=900, wait=300)
     except Exception as e:  # noqa: BLE001
-        return {"status": "skipped", "detail": f"axe: {e}"}
-    finally:
-        subprocess.run(["agent-browser", "--session", session, "close"], capture_output=True, shell=(os.name == "nt"))
+        return {"status": "skipped", "detail": f"axe: {str(e)[:300]}"}
     return {"status": "fail" if bad else "pass", "detail": "; ".join(bad[:8])}
 
 

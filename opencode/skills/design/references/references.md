@@ -5,7 +5,7 @@ References show which parts of an existing design to borrow: a density, a header
 ## Capturing a reference (`/design refs <urls|files>`)
 
 For each URL:
-1. `agent-browser` (headless; run `agent-browser skills get core` once per session): open the URL, then screenshot it at phone and desktop size into `.design/<slug>/refs/<host>-<n>-{phone,desktop}.png`. Run `agent-browser close` when done.
+1. `python -X utf8 <verify skill>/scripts/shot.py <url> --presets phone,desktop --out <dir>` (it drives browse; local files are served for you), then rename the PNGs to `.design/<slug>/refs/<host>-<n>-{phone,desktop}.png`.
 2. From the page, note the layout skeleton, the type scale, the spacing rhythm, 3-6 colour roles and one or two signature moves. Write these to `refs/<host>-<n>.md`.
 3. Add one line to the contract saying what this reference contributes and what to leave behind.
 

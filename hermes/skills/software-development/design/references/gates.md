@@ -5,8 +5,8 @@
 | Gate | What fails it | How it runs |
 |---|---|---|
 | slop | The AI-default patterns in the table below | Static scan of the HTML and CSS, no browser |
-| layout | Horizontal overflow, or visible controls off-screen, on phone (iPhone 15) or desktop (1440) | Bundled `shot.py` with agent-browser device emulation |
-| a11y | axe-core violations of impact `serious` or `critical` | agent-browser loads axe-core 4.10.2 from cdnjs. If the network or agent-browser is missing, the result is `skipped`, never `pass` |
+| layout | Horizontal overflow, or visible controls off-screen, on phone (iPhone 15) or desktop (1440) | Bundled `shot.py` driving browse with device emulation |
+| a11y | axe-core violations of impact `serious` or `critical` | browse loads axe-core 4.10.2 from cdnjs. If the network is down or browse is not connected, the result is `skipped`, never `pass` |
 
 Use `--skip layout,a11y` for a quick slop-only pass while drafting. Run the full gates before the picker.
 
