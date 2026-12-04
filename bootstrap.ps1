@@ -113,15 +113,6 @@ else { Run 'set OPENCODE_DISABLE_CLAUDE_CODE=1' { [Environment]::SetEnvironmentV
 # Raise agy's automatic compaction threshold to 400k tokens
 if ([Environment]::GetEnvironmentVariable('AGY_CLI_AUTO_COMPACT_OVERRIDE', 'User') -eq '400000') { Write-Host '    ok: AGY_CLI_AUTO_COMPACT_OVERRIDE' }
 else { Run 'set AGY_CLI_AUTO_COMPACT_OVERRIDE=400000' { [Environment]::SetEnvironmentVariable('AGY_CLI_AUTO_COMPACT_OVERRIDE', '400000', 'User') } }
-# grill-with-ui is vendored (sync skips it): git clone for Claude, plain copies for the others
-$Gwu = "$HOME\.claude\skills\grill-with-ui"
-if (Test-Path "$Gwu\.git") { Write-Host '    ok: grill-with-ui clone' }
-elseif (Have git) { Run 'clone grill-with-ui' { git clone https://github.com/jasonku09/grill-with-ui $Gwu } }
-foreach ($dst in "$HOME\.codex\skills", "$HOME\.config\opencode\skills", "$HOME\.gemini\config\skills", "$env:LOCALAPPDATA\hermes\skills\software-development") {
-    if ((Test-Path "$Gwu\SKILL.md") -and (Test-Path $dst) -and -not (Test-Path "$dst\grill-with-ui")) {
-        Run "copy grill-with-ui -> $dst" { robocopy $Gwu "$dst\grill-with-ui" /E /XD .git node_modules /NFL /NDL /NJH /NJS /NP | Out-Null }
-    }
-}
 
 Step 'Hermes gateway watchdog (auto-restart after exit 75 / crash)'
 $Wd = "$env:LOCALAPPDATA\hermes-watchdog\register-task.ps1"
