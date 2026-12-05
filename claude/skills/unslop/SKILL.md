@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Use whenever the user says "unslop" (or typos like "unslip"), "unslop text", "de-slop", or "in my own voice" for any draft, including emails, slide text and decks built in the same task. Cuts AI tells from prose meant for human readers (docs, reports, emails, slides, chat replies). Skip code, identifiers, quoted or reviewer text, and a skill's or domain's defined vocabulary.
+description: Use whenever the user says "unslop" (or typos like "unslip"), "unslop text", "de-slop", or "in my own voice" for any draft, including emails, slide text and decks built in the same task. Cuts AI tells from prose meant for human readers (docs, reports, emails, slides, chat replies) and AI-default design from HTML pages and artifacts. Skip code, identifiers, quoted or reviewer text, and a skill's or domain's defined vocabulary.
 ---
 
 # Unslop
@@ -40,6 +40,8 @@ grep -niE 'all systems operational|ai[- ]powered|10x faster|most popular|now liv
 ```
 
 Then run the lexicon scan from this skill's folder: `python -X utf8 scripts/lexicon_scan.py draft.md`. It matches the draft against `references/ai-tells-lexicon.csv` (about 290 phrases and templates with a suggested fix each) and skips code. Fix every `FIX` hit unless a glossary, the house style or quoted text covers it, and judge each `JUDGE` hit in context. The lexicon cannot see rhythm, so rule 43 still needs a read.
+
+For an HTML page, artifact or component (`.html`, `.css`, `.jsx`, `.tsx`), also run `python -X utf8 scripts/design_scan.py <file>` and work through rule 46.
 
 For text that isn't in a file, write it to a temp file first or run the same check by eye, word by word.
 
@@ -144,12 +146,18 @@ Calibrate this to the audience. Opinions, first person and deliberate mess suit 
 
 ### Page chrome
 
-44. **Chrome copy on pages and artifacts.** The small text around the content of an HTML page, artifact, dashboard or landing page: status labels with nothing behind them ("All Systems Operational", "AI Engine Active", a "live" dot), hype badges and pills ("AI-POWERED", "10X FASTER", "MOST POPULAR", "BETA", "Introducing v2.0, Now Live"), stock callout labels ("AI Insight:", "Pro Tip:", "Deployment Ready:", a ✨ before each subheading), stock placeholders and buttons ("Ask AI anything...", "Generate with AI", "Book a Demo"), and social proof or stats with no source ("Trusted by innovative teams at the world's leading companies", "14.8M+ users", "99.99% uptime", testimonials from people nobody can check). Rule 35 checks that figures agree with each other; this rule checks that a source exists at all. Cite the source in a footnote, state the plain fact the label stands for, or cut it. Visual tells on the same pages (gradient text, coloured left-border stripes, blurred orbs, count-up stats) are layout, not prose, and the design skill's slop lint checks them.
+44. **Chrome copy on pages and artifacts.** The small text around the content of an HTML page, artifact, dashboard or landing page: status labels with nothing behind them ("All Systems Operational", "AI Engine Active", a "live" dot), hype badges and pills ("AI-POWERED", "10X FASTER", "MOST POPULAR", "BETA", "Introducing v2.0, Now Live"), stock callout labels ("AI Insight:", "Pro Tip:", "Deployment Ready:", a ✨ before each subheading), stock placeholders and buttons ("Ask AI anything...", "Generate with AI", "Book a Demo"), and social proof or stats with no source ("Trusted by innovative teams at the world's leading companies", "14.8M+ users", "99.99% uptime", testimonials from people nobody can check). Rule 35 checks that figures agree with each other; this rule checks that a source exists at all. Cite the source in a footnote, state the plain fact the label stands for, or cut it. Visual tells on the same pages are rule 46.
 
 45. **Letter voice in a deliverable.** A client workbook, guide, form or report that talks like a cover email: "This workbook answers your request of 2 Dec", "Tệp này trả lời đề nghị ngày ... của Ban", "<firm> reviewed the 108 rows", "the Department can ...", "attached to the email of ...". The email carries the conversation; the file is a reference document that outlives it. Write document voice instead: "Scope: ...", "Results: ...", "Record comments in column I". Put the brand in the logo or footer, not the title or body, and leave out internal staff names. A user called this amateurish on a bank client data list (2026-12-04).
+
+### Page design
+
+46. **Design tells on pages and artifacts.** The look of a generated page gives it away as fast as its words: a purple gradient, a coloured stripe bent around the rounded corner of a callout, cream background, Inter or Space Grotesk, a small tracked uppercase label above every heading, 01/02/03 section markers, neon glows, the same fade-up on every section, one word of the headline in an accent colour, an arrow on every button. Run `scripts/design_scan.py` on the file and fix each hit with a choice taken from the brief, the house style or the content. Swapping one default for the next (indigo to teal, Inter to Geist) is the same tell. Then look at a screenshot for what a regex cannot see: the stock hero over three cards, icon tiles over card headings, nested cards, filler sparklines. `references/design-tells.md` lists every rule and its fix. Where the brand really asks for a flagged pattern, keep it and waive it in the file with `<!-- unslop-disable <rule>: reason -->`.
 
 Rules 36 to 40 and the additions to rules 1 to 12, 19 to 25 and 27 to 30 draw on Wikipedia, "Signs of AI writing" (en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing, CC BY-SA 4.0), read 2026-10-21.
 
 `references/overcompletion.md`, rules 41 and 42, and the additions to rules 10, 24, 25 and 33 and to "Adding soul" are adapted from EveryInc/compound-writing (github.com/EveryInc/compound-writing, MIT), skill cw-ai-check at commit 8fd0ec8, read 2026-11-11. `references/ai-tells-lexicon.csv` is copied from the same repo's cw-ai-check, except the "Page chrome" rows at the end, and rule 43 and the redundant pairs in rule 23 draw on its lexicon and cw-hemingway, at commit 90f043c, read 2026-11-21. `scripts/lexicon_scan.py` is written for this skill.
 
 Rule 44 and the lexicon's "Page chrome" rows draw on Slopstrap (slopstrap.mikelacher.com), a parody CSS framework that ships each "vibecoded" page tell as a component, read 2026-11-28.
+
+Rule 46, `scripts/design_scan.py` and the lexicon's "Marketing buzzword" rows draw on pbakaus/impeccable (Apache-2.0), anthropics frontend-design (Apache-2.0), emilkowalski/skills and addyosmani/agent-skills (MIT), read 2026-12-05. Commits and files are listed in `references/design-tells.md`; no code was copied.

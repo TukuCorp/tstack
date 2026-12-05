@@ -9,3 +9,5 @@ Pro Tip: Ask AI anything about your pipes, then click Generate with AI.
 Our Pro plan is Most Popular. Introducing v2.0, Now Live.
 
 A plain line about copper pipe sizes: 15 mm and 22 mm cover most homes.
+
+Supercharge your plumbing with enterprise-grade fittings that drive results.

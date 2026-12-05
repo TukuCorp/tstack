@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flowly</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #f4f1ea; --accent: #d97757; }
+body { font-family: "Space Grotesk", system-ui, sans-serif; font-size: 16px; background: var(--bg); }
+h1 { font-size: 7rem; letter-spacing: -0.08em; }
+h2 { font-size: 18px; }
+h3 { font-size: 17px; }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.14em; }
+.hero { background: linear-gradient(135deg, #6366f1, #8b5cf6); padding: 24px; margin: 24px; }
+.glow { box-shadow: 0 0 40px #22d3ee; }
+.halo { background: radial-gradient(circle, rgba(168, 85, 247, 0.45), transparent 70%); }
+.card { border: 1px solid #e5e7eb; box-shadow: 0 24px 48px rgba(0, 0, 0, 0.08); padding: 24px; margin: 24px; gap: 24px; }
+.brutal { box-shadow: 6px 6px 0 #111; padding: 24px; margin: 24px; }
+.stripes { background: repeating-linear-gradient(45deg, #eee 0 4px, #fff 4px 8px); padding: 24px; }
+.reveal { opacity: 0; transform: translateY(24px); transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pop { transform: scale(0); transition: all 0.3s; padding: 8px; margin: 24px; gap: 24px; }
+.panel { backdrop-filter: blur(12px); padding: 24px; }
+.callout { border-left: 4px solid #e06c6c; border-radius: 12px; background: #1c1c1c; }
+</style>
+</head>
+<body>
+<section class="hero">
+<span class="eyebrow">Introducing Flowly</span>
+<h1>Ship work <span class="accent">faster</span></h1>
+<p>Supercharge your team with enterprise-grade workflows.</p>
+<a href="/start">Get started →</a> <a href="/tour">Take the tour →</a>
+</section>
+<section class="reveal"><span>01</span><h2>Plan</h2><p>Boards for every team.</p></section>
+<section class="reveal"><span>02</span><h2>Track</h2><p>Status at a glance.</p></section>
+<section class="reveal"><span>03</span><h2>Ship</h2><p>Deploy on merge.</p></section>
+<div class="callout">Note: prices exclude VAT.</div>
+<section class="reveal card glow halo"><h3>Pricing</h3><p class="brutal stripes pop panel">From $8 a seat.</p></section>
+</body>
+</html>

@@ -1,0 +1,22 @@
+6 WARN overused-font fix: a face chosen for the subject or the house style, not a template default
+8 WARN cream-background fix: the page colour from the brief or house palette, not default cream
+10 WARN oversized-display fix: a headline that fits the content; display type under 6rem
+10 WARN tight-tracking fix: letter-spacing no tighter than -0.04em
+11 WARN flat-type-scale fix: headings at least 1.25x the body size, with clear steps
+14 WARN monotonous-spacing fix: tight spacing inside groups, more between them
+14 FAIL purple-gradient fix: one brand hue, flat fill
+15 WARN neon-glow fix: neutral elevation shadows; no coloured glow
+16 WARN radial-halo fix: a solid ground; no coloured radial wash behind content
+17 WARN border-plus-wide-shadow fix: an edge or a shadow, not a hairline plus a wide diffuse shadow
+18 WARN hard-offset-shadow fix: a soft neutral shadow, unless the brief asks for neobrutalism
+19 WARN repeating-stripes fix: a plain surface; no decorative stripe gradient
+20 WARN bounce-easing fix: ease-out curves; no overshoot or bounce
+20 WARN transition-all fix: transition only the properties that change
+21 WARN scale-from-zero fix: enter from scale(0.95) with opacity, not scale(0)
+22 WARN glass-panels fix: solid surfaces; blur only for overlays
+23 FAIL curved-accent-stripe fix: no stripe on a rounded box; use a full hairline border, a heading or nothing
+28 WARN eyebrow fix: delete the small tracked uppercase label above the heading
+29 WARN headline-accent-word fix: set the whole headline in one style
+31 WARN arrow-chrome fix: plain verb labels; no arrow glyph on every link and button
+33 WARN numbered-section-labels fix: drop 01/02/03 markers unless the content is a real sequence
+33 WARN uniform-reveal fix: one load moment; motion only in response to an action, not a fade-up on every section
