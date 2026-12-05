@@ -66,7 +66,9 @@ if (-not $SkipInstall) {
 
     Step 'global packages (machine/packages.json)'
     $pk = Get-Content "$Root\machine\packages.json" -Raw | ConvertFrom-Json
-    $npmMissing = @($pk.npm | Where-Object { -not (Test-Path "$env:APPDATA\npm\node_modules\$_") })
+    # Entries are pinned (name@1.2.3, name==1.2.3) so a fresh, possibly compromised release is never pulled
+    function PkgName($spec) { ($spec -replace '==.*$', '') -replace '(?<=.)@[^@/]+$', '' }
+    $npmMissing = @($pk.npm | Where-Object { -not (Test-Path "$env:APPDATA\npm\node_modules\$(PkgName $_)") })
     if ($npmMissing) { Run "npm install -g $($npmMissing -join ' ')" { npm install -g @npmMissing } } else { Write-Host '    ok: npm' }
     # npm 11 skips agent-desktop's postinstall, which swaps the Node launcher for the native binary
     $ad = "$env:APPDATA\npm\node_modules\agent-desktop"
@@ -74,12 +76,12 @@ if (-not $SkipInstall) {
         Run 'agent-desktop: link native binary' { node "$ad\scripts\postinstall.js" }
     }
     foreach ($p in $pk.bun) {
-        if (Test-Path "$HOME\.bun\install\global\node_modules\$p") { Write-Host "    ok: $p"; continue }
+        if (Test-Path "$HOME\.bun\install\global\node_modules\$(PkgName $p)") { Write-Host "    ok: $p"; continue }
         Run "bun add -g $p" { bun add -g $p }
     }
     $uvHave = if (Have uv) { (uv tool list 2>$null) -join "`n" } else { '' }
     foreach ($p in $pk.uv) {
-        if ($uvHave -match "(?m)^$([regex]::Escape($p)) ") { Write-Host "    ok: $p"; continue }
+        if ($uvHave -match "(?m)^$([regex]::Escape((PkgName $p))) ") { Write-Host "    ok: $p"; continue }
         Run "uv tool install $p" { uv tool install $p }
     }
 }

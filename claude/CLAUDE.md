@@ -16,7 +16,7 @@
 ## Shell on Windows
 - Write any script longer than a few lines to a scratch file (Write tool) and run the file. Long programs inlined in `bash -c`, heredocs or PowerShell strings break on quotes.
 - Give native Windows programs (python, gws, PIL) `C:/...` paths, not Git Bash `/c/...` paths.
-- Run Python as `python -X utf8`, or Unicode output crashes on cp1252. Add `-I` only for scripts that read untrusted downloads: it ignores `PYTHONUTF8` and drops the script's own folder from imports (`No module named ...`).
+- `PYTHONUTF8=1` is set for my user, so plain `python` runs in UTF-8. Add `-I` only for scripts that read untrusted downloads, and then add `-X utf8` too: `-I` ignores `PYTHONUTF8` and drops the script's own folder from imports.
 
 ## Verification
 - End each task with a runnable check (test, build, script, screenshot) and show the command and its output as proof; "looks done" is not done.
@@ -63,9 +63,8 @@
 
 ## Browser Use
 - My daily browser is Helium (Chromium-based; Chrome stays installed but may be closed). Use Claude in Chrome (`mcp__claude-in-chrome__*`) first for interactive tasks in my logged-in Helium; if Chrome is also connected, `select_browser` Helium's deviceId `7fca79aa-4f01-4e87-9ff2-6ecca6621b95`. It works in its own tab group. Use browse for scripted or repeatable Playwright work, and when Claude in Chrome fails after 2-3 attempts, say why.
-- Logged-in Helium (my real profile, which I am using at the same time): use `browse` (MCP server or CLI), and load the browse skill first. Create sessions with MCP `session_new { browser: "chrome-<TAILNET_MACHINE>-2" }` (Helium); the CLI can't pick a browser and uses whichever connected first. Work only in sessions and tabs you created or that I lent you with the toolbar button; never navigate, click, type or close in my other tabs. Don't leave tabs behind: close the one you opened (`page.close()`, or `browse tabs close --tab <id>`) when you are done.
-- Opening generated HTML/artifacts in Helium: do not rely on `Start-Process` or `explorer.exe` alone (Windows shell openers often miss Helium). Serve with `lavish-axi <file>` (giving a local HTTP URL, since `browse` blocks `file://`), then open that URL in Helium via `browse` MCP (`session_new { browser: "chrome-<TAILNET_MACHINE>-2" }` → `page.goto(url)`).
-- Everything browser-side goes through `browse` (anomalyco), the only browser tool on this machine: logged-in tabs, localhost, scraping, screenshots and downloads alike. There is no headless browser to fall back on. Serve local pages first (`lavish-axi <file>` prints an HTTP URL) because browse refuses `file://`; work in a tab you opened, then close it (`page.close()`, or `browse tabs close --tab <id>`).
+- Everything browser-side goes through `browse` (anomalyco), the only browser tool here: logged-in tabs, localhost, scraping, screenshots and downloads. Load the browse skill first. Helium is my real profile and I use it at the same time: open sessions with MCP `session_new { browser: "chrome-<TAILNET_MACHINE>-2" }` (the CLI takes whichever browser connected first), work only in tabs you opened or I lent you with the toolbar button, and close yours when done (`page.close()`).
+- Local pages and artifacts: serve with `lavish-axi <file>` and open that URL through browse. browse refuses `file://`, and `Start-Process` or `explorer.exe` often miss Helium.
 - Downloads: prefer routes that need no browser (`gws` for Google files, `curl -L -o <path> <url>` for direct links); when a page must be clicked, drive it with browse and save the bytes through the page (`files.write`), because Playwright downloads do not work through extension-backed tabs.
 - For Google files, add `authuser=<EMAIL>` (the work account is not the default).
 

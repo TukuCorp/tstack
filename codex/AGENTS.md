@@ -13,7 +13,7 @@
 - Write any script or file longer than a few lines with `apply_patch` (`*** Add File: <path>`, every content line prefixed `+`), then run the file. Long programs inlined in `python -c`, `node -e`, heredocs or PowerShell strings break on quotes and backticks.
 - The shell is Windows PowerShell 5.1: chain with `;` or `if ($?) { ... }`, never `&&`; write `Remove-Item -Recurse -Force`, never `-rf` or `-f`.
 - Give native Windows programs (python, gws, PIL) `C:/...` paths, not Git Bash `/c/...` paths.
-- Run Python as `python -X utf8`, or Unicode output crashes on cp1252. Add `-I` only for scripts that read untrusted downloads: it ignores `PYTHONUTF8` and drops the script's own folder from imports (`No module named ...`).
+- `PYTHONUTF8=1` is set for my user, so plain `python` runs in UTF-8. Add `-I` only for scripts that read untrusted downloads, and then add `-X utf8` too: `-I` ignores `PYTHONUTF8` and drops the script's own folder from imports.
 
 ## Verification
 - End each task with a runnable check (test, build, script, screenshot) and show the command and its output as proof; "looks done" is not done.
@@ -43,9 +43,8 @@
 - In scripts, call the native `C:/Users/<USER>/AppData/Roaming/npm/node_modules/@googleworkspace/cli/bin/gws.exe` with an argument list, never `gws`/`gws.cmd` (`shutil.which` finds the shim, which breaks quoted queries and `--json`). Other syntax, accounts and Windows quirks: `~/wiki/wiki/gws-cli.md`.
 
 ## Browser Use
-- Logged-in Helium (my daily browser; my real profile, which I am using at the same time): use `browse` (MCP server or CLI), and load the browse skill first. Create sessions with MCP `session_new { browser: "chrome-<TAILNET_MACHINE>-2" }` (Helium); the CLI can't pick a browser and uses whichever connected first. Work only in sessions and tabs you created or that I lent you with the toolbar button; never navigate, click, type or close in my other tabs. Don't leave tabs behind: close the one you opened (`page.close()`, or `browse tabs close --tab <id>`) when you are done.
-- Opening generated HTML/artifacts in Helium: do not rely on `Start-Process` or `explorer.exe` alone (Windows shell openers often miss Helium). Serve with `lavish-axi <file>` (giving a local HTTP URL, since `browse` blocks `file://`), then open that URL in Helium via `browse` MCP (`session_new { browser: "chrome-<TAILNET_MACHINE>-2" }` → `page.goto(url)`).
-- Everything browser-side goes through `browse` (anomalyco), the only browser tool on this machine: logged-in tabs, localhost, scraping, screenshots and downloads alike. There is no headless browser to fall back on. Serve local pages first (`lavish-axi <file>` prints an HTTP URL) because browse refuses `file://`; work in a tab you opened, then close it (`page.close()`, or `browse tabs close --tab <id>`).
+- Everything browser-side goes through `browse` (anomalyco), the only browser tool here: logged-in tabs, localhost, scraping, screenshots and downloads. Load the browse skill first. Helium is my real profile and I use it at the same time: open sessions with MCP `session_new { browser: "chrome-<TAILNET_MACHINE>-2" }` (the CLI takes whichever browser connected first), work only in tabs you opened or I lent you with the toolbar button, and close yours when done (`page.close()`).
+- Local pages and artifacts: serve with `lavish-axi <file>` and open that URL through browse. browse refuses `file://`, and `Start-Process` or `explorer.exe` often miss Helium.
 - Downloads: prefer routes that need no browser (`gws` for Google files, `curl -L -o <path> <url>` for direct links); when a page must be clicked, drive it with browse and save the bytes through the page (`files.write`), because Playwright downloads do not work through extension-backed tabs.
 - For Google files, add `authuser=<EMAIL>` (the work account is not the default).
 

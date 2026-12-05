@@ -1,0 +1,3 @@
+[install]
+# Supply-chain delay: skip versions published in the last 7 days (seconds).
+minimumReleaseAge = 604800

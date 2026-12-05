@@ -97,6 +97,9 @@ SOURCES = [
     # UTF-8 stdio even under `python -I`; path assumes winget's per-user Python 3.14 install.
     ("AppData/Local/Programs/Python/Python314/Lib/site-packages/sitecustomize.py",
      "machine/python/sitecustomize.py", "file"),
+    # Supply-chain delay: uv and bun skip releases younger than 7 days (npm 11.6 has no relative option).
+    ("AppData/Roaming/uv/uv.toml", "machine/uv/uv.toml", "file"),
+    (".bunfig.toml", "machine/bun/.bunfig.toml", "file"),
 ]
 TOOL_DIRS = ["claude", "codex", "opencode", "hermes", "agy", "shared", "noctty", "ahk", "herdr", "machine"]
 
@@ -254,17 +257,36 @@ def unmask_home(text, user):
     return re.sub(rf"{_USER_PREFIX}<USER>", lambda m: m.group(1) + user, text)
 
 
+def _js_pin(name, pkg_dir):
+    # Exact installed version, so bootstrap cannot pull a newer (possibly compromised) release.
+    manifest = pkg_dir / "package.json"
+    version = json.loads(manifest.read_text(encoding="utf-8")).get("version") if manifest.exists() else None
+    return f"{name}@{version}" if version else name
+
+
+def _uv_pin(name, tool_dir):
+    norm = re.sub(r"[-_.]+", "_", name).lower()
+    for info in (tool_dir / "Lib" / "site-packages").glob("*.dist-info"):
+        dist, _, version = info.name[:-len(".dist-info")].rpartition("-")
+        if dist.lower() == norm:
+            return f"{name}=={version}"
+    return name
+
+
 def global_packages(home):
-    npm = []
-    for d in sorted((home / NPM_GLOBAL).glob("*")):
+    npm_root = home / NPM_GLOBAL
+    names = []
+    for d in sorted(npm_root.glob("*")):
         if d.name.startswith("@"):
-            npm += [f"{d.name}/{s.name}" for s in sorted(d.iterdir()) if s.is_dir()]
+            names += [f"{d.name}/{s.name}" for s in sorted(d.iterdir()) if s.is_dir() and not s.name.startswith(".")]
         elif d.is_dir() and not d.name.startswith("."):
-            npm.append(d.name)
+            names.append(d.name)
+    npm = [_js_pin(n, npm_root / n) for n in names]
     bun_manifest = home / BUN_GLOBAL
-    bun = sorted(json.loads(bun_manifest.read_text(encoding="utf-8")).get("dependencies", {})) \
-        if bun_manifest.exists() else []
-    uv = sorted(tomllib.loads(r.read_text(encoding="utf-8"))["tool"]["requirements"][0]["name"]
+    bun_deps = json.loads(bun_manifest.read_text(encoding="utf-8")).get("dependencies", {}) \
+        if bun_manifest.exists() else {}
+    bun = [_js_pin(n, bun_manifest.parent / "node_modules" / n) for n in sorted(bun_deps)]
+    uv = sorted(_uv_pin(tomllib.loads(r.read_text(encoding="utf-8"))["tool"]["requirements"][0]["name"], r.parent)
                 for r in (home / UV_TOOLS).glob("*/uv-receipt.toml"))
     return {"npm": npm, "bun": bun, "uv": uv}
 
