@@ -9,3 +9,6 @@
 7:55 JUDGE Medium "Generate with AI" (Stock CTA) fix: Name the output the button produces.
 9:17 JUDGE Medium "Most Popular" (Hype badge) fix: Cut unless sales data supports it.
 9:49 JUDGE Medium "Now Live" (Hype badge) fix: State the change and the date.
+13:1 JUDGE Medium "Supercharge your" (Marketing buzzword) fix: Name what the product does with a specific verb and object.
+13:32 JUDGE Medium "enterprise-grade" (Marketing buzzword) fix: State the certification or measured figure behind it; otherwise cut.
+13:63 JUDGE Medium "drive results" (Marketing buzzword) fix: Name the metric and the size of the change.

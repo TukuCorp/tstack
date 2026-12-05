@@ -303,3 +303,7 @@ Page chrome,Hype badge,Now Live,Medium,Launch pill; announces instead of informi
 Page chrome,Vanity stat,99.99% uptime,Medium,Stock uptime figure; usually unsourced.,Cite the status page and period or cut.
 Page chrome,Stock placeholder,Ask AI anything,High,Stock AI-input placeholder.,Name what the box actually answers.
 Page chrome,Stock CTA,Generate with AI,Medium,Stock AI CTA.,Name the output the button produces.
+Page chrome,Marketing buzzword,Supercharge your / Streamline your,Medium,Landing-page verb that promises without saying what changes.,Name what the product does with a specific verb and object.
+Page chrome,Marketing buzzword,enterprise-grade / industry-leading / next-generation,Medium,Unprovable rank or class claim.,State the certification or measured figure behind it; otherwise cut.
+Page chrome,Marketing buzzword,game-changer / future-proof,Medium,Stock hype claim.,Name the specific change and who it helps.
+Page chrome,Marketing buzzword,drive growth / drive engagement / drive results,Medium,Generic outcome with no metric.,Name the metric and the size of the change.

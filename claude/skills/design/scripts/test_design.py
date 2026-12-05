@@ -67,7 +67,7 @@ def test_slop_lint_flags_ai_defaults_and_passes_clean_html():
 
 
 def test_slop_lint_ignores_pill_radius_and_google_fonts():
-    html = CLEAN.replace("<style>", '<link href="https://fonts.googleapis.com/css2?family=Inter" rel="stylesheet"><style>'
+    html = CLEAN.replace("<style>", '<link href="https://fonts.googleapis.com/css2?family=Literata" rel="stylesheet"><style>'
                          ".p{border-radius:9999px}.q{border-radius:999px}.r{border-radius:50%}")
     assert gates.slop(html)["status"] == "pass"
 

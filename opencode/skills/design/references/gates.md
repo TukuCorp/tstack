@@ -4,39 +4,17 @@
 
 | Gate | What fails it | How it runs |
 |---|---|---|
-| slop | The AI-default patterns in the table below | Static scan of the HTML and CSS, no browser |
+| slop | The AI-default patterns in unslop's design scan | Static scan of the HTML and CSS, no browser |
 | layout | Horizontal overflow, or visible controls off-screen, on phone (iPhone 15) or desktop (1440) | Bundled `shot.py` driving browse with device emulation |
 | a11y | axe-core violations of impact `serious` or `critical` | browse loads axe-core 4.10.2 from cdnjs. If the network is down or browse is not connected, the result is `skipped`, never `pass` |
 
 Use `--skip layout,a11y` for a quick slop-only pass while drafting. Run the full gates before the picker.
 
-## Slop patterns (the lint's list, with the fix)
+## Slop patterns
 
-| Pattern | Instead |
-|---|---|
-| Purple or indigo gradient (`#6366f1`, `#8b5cf6`, `indigo-*`/`violet-*`/`purple-*` in a `gradient`) | One brand hue from the contract. Use a flat fill, or a gradient only where the contract asks for one |
-| `rounded-2xl`/`rounded-3xl`, or `border-radius` of 16px or more on most elements | One radius scale (e.g. 4/8), applied by role |
-| Lorem ipsum, "Acme", "John Doe", or `placeholder.com`/`via.placeholder` images | Real content from the brief, repo or files |
-| The stock hero plus three-card feature grid | A layout that follows the content's own order |
-| Emoji used as icons in headings or buttons | Inline SVG icons or plain text |
-| `box-shadow` on everything (5 or more distinct shadow rules) | Elevation only where layering is real |
-| Glassmorphism (`backdrop-filter: blur`) on content panels | Solid surfaces. Blur is for overlays only |
-| Gradient-clipped headline text (`background-clip: text`) | Solid text colour. The accent hue goes on one element, not on letters |
-| A coloured 3 to 6px left border on 3 or more cards or callouts | A heading, or a full hairline border |
-| One italic serif word in a sans headline, or Instrument Serif at all | One heading family. Emphasis comes from weight or size |
-| Inter, a display serif and JetBrains Mono loaded together | The fonts the contract names |
-| Blurred colour orbs (`filter: blur` of 40px or more) | A flat background |
-| A 1px grid-line background pattern | A plain background, unless the content is a grid |
-| A rotating `conic-gradient` "beam" border (fails) | A plain 1px border |
-| A logo marquee (keyframes sliding `translateX` negative) | A static list of real, sourced customers, or nothing |
-| Pulsing or blinking status dots (`@keyframes pulse/ping/blink`) | Show live status only when it reads a real source |
-| Stat counters that count up on scroll | The number as text, with its source |
-| Fake terminal window dots (`#ff5f56`, `#ffbd2e`, `#27c93f`) | A plain code block |
-| Hype badges and pills ("AI-POWERED", "MOST POPULAR", "Now Live", "All Systems Operational") | Cut the badge, or state the sourced fact it stands for |
+The slop gate runs the unslop skill's `scripts/design_scan.py`, the same scan unslop's rule 46 uses on any page. Its rules and fixes are in unslop's `references/design-tells.md`: the AI-default look (purple gradients, cream backgrounds, template fonts, eyebrow labels, glows, big radii, glass panels, fade-up on every section and more). `python -X utf8 <unslop>/scripts/design_scan.py --rules` prints the list. FAIL rules fail the option; the rest warn. The gate adds two mockup-only checks: `external-assets` (fail: anything loaded from outside the file except Google Fonts) and the missing state toggle (warn). Copy-level chrome ("AI Insight:" callouts, "Trusted by" lines) is unslop rule 44.
 
-Rows from gradient-clipped text down come from Slopstrap, a parody framework that ships each "vibecoded" tell as a component (slopstrap.mikelacher.com, read 2026-11-28). Copy-level chrome (the same badges, "AI Insight:" callouts, "Trusted by" lines) is unslop rule 44.
-
-The lint is a smoke test. An option can pass it and still be generic, and the rubric and the user's eye handle that. When the user rejects something the lint missed in two separate runs, add the pattern to `gates.py` (`SLOP`) and to this table.
+The lint is a smoke test. An option can pass it and still be generic, and the rubric and the user's eye handle that. When the user rejects something the lint missed in two separate runs, add a rule to unslop's `design_scan.py` (`RULES`), a case to its golden fixture, and a row to `design-tells.md`.
 
 ## State toggle (in every option)
 
