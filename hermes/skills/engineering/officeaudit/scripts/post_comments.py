@@ -464,7 +464,7 @@ def post_docx(spec: dict, emit_js: Path | None = None) -> dict:
     with tempfile.TemporaryDirectory() as td:
         jsp = Path(td) / "post_docx.js"
         jsp.write_text(js, encoding="utf-8")
-        p = subprocess.run([browse_bin, "execute", "--rm", "--file", str(jsp)],
+        p = subprocess.run([browse_bin, "execute", "--file", str(jsp)],
                            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240)
         if p.returncode != 0:
             raise RuntimeError(f"browse execute failed: {p.stderr.strip() or p.stdout.strip()}")
