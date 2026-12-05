@@ -27,7 +27,7 @@ hc ls                                   # every live terminal (yours and the use
 hc get <lane>                           # .status: working | idle | done | blocked | error; .state: live | finished
 hc read <lane> --lines 0                # visible screen only
 hc read <lane> --lines 120              # screen plus history
-hc send <lane> "<text>"                 # paste + Enter; Codex can still leave it unsubmitted (below)
+hc send <lane> "<text>"                 # paste + Enter; wait for idle on OpenCode, check submission on Codex
 hc keys <lane> enter                    # also: esc, down, up, ctrl+c
 hc wait <lane> --timeout 600            # until it stops working, blocks, errors or exits
 hc kill <lane>; hc rm <lane>            # end it, close its tab, drop its record
@@ -39,7 +39,28 @@ hc kill <lane>; hc rm <lane>            # end it, close its tab, drop its record
 - Exit codes: 3 not_found, 9 blocked, 10 status_mismatch, 11 finished. Errors are JSON on stderr.
 - Never `hc server stop` or `restart`: that hits every terminal. Never kill or send to terminals you didn't start.
 
-## Starting a Codex lane
+## Starting an OpenCode lane (default)
+
+```bash
+MSYS_NO_PATHCONV=1 hc run --bg --name <lane> --cwd "C:/path/to/project" --label herdr.space=<space id> -- \
+  python -X utf8 "<skill dir>/scripts/launch_opencode.py" --model opencode-go/<model> \
+  --prompt "Read the brief <file> ..."
+```
+
+For `--goal` mode, start `--prompt` with `/goal ` (`"/goal Read the brief <file> ..."`). Plain mode has no prefix.
+
+- **Always use `launch_opencode.py`** (do not run `opencode -m` or `opencode mini`):
+  - Full `opencode` v2 has no `-m`/`--model` flag (`Unrecognized flag: -m`) and reads its startup model from `$XDG_STATE_HOME/opencode/model.json` (`recent[0]`), ignoring `OPENCODE_CONFIG_CONTENT`. The wrapper creates a temp `XDG_STATE_HOME` with the requested `opencode-go/<model>` pinned (preserving your `variant` map) without touching your real `model.json`, and calls `opencode.exe --standalone --auto -p <prompt>`.
+  - Do not use `opencode mini`: it accepts `-m`, but never emits `hc` status OSC sequences (`"reported": false`, `"status": null`), which breaks `hc get`, `hc wait --children all`, and the stall watcher.
+- `--standalone` is required (passed by the wrapper). Without it OpenCode connects to the shared background service (`opencode service`), so shell commands lose the lane's `HC_TERMINAL_ID`. With `--standalone`, `HC_TERMINAL_ID` is the lane's own address and `hc kill <lane>` cleanly terminates both `opencode.exe` processes (client + private server).
+- `--auto` is required (passed by the wrapper) so unattended lanes auto-approve permissions.
+- `MSYS_NO_PATHCONV=1` stops Git Bash rewriting `/goal` into a Windows path. PowerShell needs nothing.
+- Keep the prompt free of the dollar sign.
+- Check `hc read <lane> --lines 0` after ~5-6 seconds: confirm the bottom bar shows `Build auto · <Model> OpenCode Go` (and in `--goal` mode, `◎ Goal: ...` at the top) and `hc get <lane>` shows `status.state: "working"`. (An unrelated MCP toast such as `MCP server failed: powerpoint` does not block the lane.)
+- **Follow-up sends (`fix:`, `continue:`):** wait until `hc get <lane>` shows `idle` before calling `hc send <lane> "..."`. On an idle OpenCode TUI, `hc send` submits immediately and starts the next turn; sending while `working` can be dropped or ignored during an active goal.
+- Start lanes one by one (or in waves of 3, ~20 seconds apart in `--horde`), checking `hc get <lane>` before the next wave.
+
+## Starting a Codex lane (`--codex`)
 
 ```bash
 MSYS_NO_PATHCONV=1 hc run --bg --name <lane> --cwd "C:/path/to/project" --label herdr.space=<space id> -- \

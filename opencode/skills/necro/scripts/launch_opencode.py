@@ -1,0 +1,91 @@
+"""Launch an interactive OpenCode v2 lane pinned to a specific opencode-go model.
+
+Full `opencode` TUI reports status to hc (`working`/`idle`) and supports `/goal`,
+but has no `--model` flag and reads its startup model from `$XDG_STATE_HOME/opencode/model.json`
+(`recent[0]`). This wrapper creates an isolated temporary state dir with that model pinned
+(preserving the user's `variant` map), then runs `opencode --standalone --auto -p <prompt>`.
+
+Usage:
+    python -X utf8 launch_opencode.py --model opencode-go/deepseek-v4.1-flash --prompt "..."
+"""
+import argparse
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+def resolve_opencode_exe():
+    if os.name == "nt":
+        npm_bin = (
+            pathlib.Path.home()
+            / "AppData" / "Roaming" / "npm" / "node_modules"
+            / "@opencode" / "cli" / "bin" / "opencode.exe"
+        )
+        if npm_bin.is_file():
+            return str(npm_bin)
+    found = shutil.which("opencode")
+    if not found:
+        print("launch_opencode.py: opencode executable not found on PATH", file=sys.stderr)
+        sys.exit(2)
+    return found
+
+
+def build_model_state(model_slug, user_model_json=None):
+    if "/" not in model_slug:
+        raise ValueError(f"model must be provider/model, got {model_slug!r}")
+    provider, model_id = model_slug.split("/", 1)
+    if provider != "opencode-go":
+        raise ValueError(f"only opencode-go/* models are allowed, got {model_slug!r}")
+    variant = {}
+    src = user_model_json or (pathlib.Path.home() / ".local" / "state" / "opencode" / "model.json")
+    if src.is_file():
+        try:
+            data = json.loads(src.read_text(encoding="utf-8"))
+            if isinstance(data.get("variant"), dict):
+                variant = data["variant"]
+        except (OSError, json.JSONDecodeError):
+            pass
+    return {
+        "recent": [{"providerID": provider, "modelID": model_id}],
+        "variant": variant,
+    }
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Launch an interactive OpenCode necro lane.")
+    ap.add_argument("--model", default="opencode-go/deepseek-v4.1-flash",
+                    help="OpenCode Go model slug (default: opencode-go/deepseek-v4.1-flash)")
+    ap.add_argument("--prompt", required=True, help="Initial prompt (prefix with '/goal ' for goal mode)")
+    ap.add_argument("--dry-run", action="store_true", help="Print resolved command and state JSON, then exit")
+    a = ap.parse_args(argv)
+
+    try:
+        state = build_model_state(a.model)
+    except ValueError as exc:
+        print(f"launch_opencode.py: {exc}", file=sys.stderr)
+        return 2
+
+    exe = resolve_opencode_exe()
+    cmd = [exe, "--standalone", "--auto", "-p", a.prompt]
+    if a.dry_run:
+        print(json.dumps({"cmd": cmd, "model_state": state}, indent=2))
+        return 0
+
+    tmp = tempfile.mkdtemp(prefix="necro-oc-")
+    try:
+        oc_state = pathlib.Path(tmp) / "opencode"
+        oc_state.mkdir(parents=True, exist_ok=True)
+        (oc_state / "model.json").write_text(json.dumps(state), encoding="utf-8")
+        env = os.environ.copy()
+        env["XDG_STATE_HOME"] = tmp
+        return subprocess.call(cmd, env=env)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

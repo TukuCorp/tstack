@@ -1,0 +1,58 @@
+"""Tests for launch_opencode.py (model pinning, opencode-go guard, dry-run)."""
+import json
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPTS = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SCRIPTS))
+import launch_opencode  # noqa: E402
+
+
+class LaunchOpencodeTests(unittest.TestCase):
+    def test_pins_requested_model_and_preserves_variants(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = pathlib.Path(tmp) / "model.json"
+            src.write_text(json.dumps({
+                "recent": [{"providerID": "opencode-go", "modelID": "other"}],
+                "variant": {"opencode-go/deepseek-v4.1-flash": "high"},
+            }), encoding="utf-8")
+            state = launch_opencode.build_model_state("opencode-go/glm-5.3-flash", user_model_json=src)
+            self.assertEqual(state["recent"], [{"providerID": "opencode-go", "modelID": "glm-5.3-flash"}])
+            self.assertEqual(state["variant"], {"opencode-go/deepseek-v4.1-flash": "high"})
+
+    def test_rejects_non_opencode_go_models(self):
+        with self.assertRaises(ValueError):
+            launch_opencode.build_model_state("anthropic/claude-opus-4")
+        with self.assertRaises(ValueError):
+            launch_opencode.build_model_state("deepseek-v4.1-flash")
+
+    def test_dry_run_prints_standalone_auto_and_goal_prompt(self):
+        p = subprocess.run(
+            [sys.executable, "-X", "utf8", str(SCRIPTS / "launch_opencode.py"),
+             "--model", "opencode-go/glm-5.3-flash",
+             "--prompt", "/goal Read brief.md",
+             "--dry-run"],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        self.assertEqual(p.returncode, 0, p.stderr)
+        out = json.loads(p.stdout)
+        self.assertIn("--standalone", out["cmd"])
+        self.assertIn("--auto", out["cmd"])
+        self.assertEqual(out["cmd"][-2:], ["-p", "/goal Read brief.md"])
+        self.assertEqual(out["model_state"]["recent"][0]["modelID"], "glm-5.3-flash")
+
+    def test_cli_exits_2_on_disallowed_provider(self):
+        p = subprocess.run(
+            [sys.executable, "-X", "utf8", str(SCRIPTS / "launch_opencode.py"),
+             "--model", "openai/gpt-5", "--prompt", "hi", "--dry-run"],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("opencode-go", p.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
