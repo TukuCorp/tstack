@@ -69,7 +69,7 @@ powershell -ExecutionPolicy Bypass -File bootstrap.ps1
 `bootstrap.ps1` skips tools that are already installed, so it is safe to re-run:
 
 1. **winget packages.** Git, GitHub CLI, Node LTS, Python, uv, Bun, noctty, AutoHotkey v2, JetBrainsMono Nerd Font, and Helium (daily browser; Chrome remains as fallback).
-2. **Agent CLIs.** Official installers for Claude Code, Codex, Herdr (`herdr-app` and `herdr-core`), Hermes, and `agy`.
+2. **Agent CLIs.** Official installers for Claude Code, Codex, Herdr (`herdr-app` and `herdr-core`), Hermes, `agy`, and `browse`.
 3. **Global tools.** Packages listed in `machine/packages.json` (npm, bun, uv).
 4. **Configs.** Restored via `restore.py`, backing up any changed live file as `*.bak-tstack-<timestamp>`.
 5. **Startup shortcut.** AutoHotkey `Home` toggle for Herdr.
