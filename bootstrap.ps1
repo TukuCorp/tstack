@@ -46,6 +46,8 @@ $Installers = [ordered]@{
     'hermes' = 'iex (irm https://hermes-agent.nousresearch.com/install.ps1)'
     # Antigravity CLI: full peer (rules, skills, MCP restored from agy/)
     'agy'    = 'irm https://antigravity.google/cli/install.ps1 | iex'
+    # browse: standalone exe (~/.local/bin/browse.exe); --no-setup avoids clobbering restored agent configs
+    'browse' = '& ([scriptblock]::Create((irm https://opencode.ai/browse/install.ps1))) --no-setup'
 }
 
 if (-not $SkipInstall) {
@@ -156,8 +158,6 @@ Write-Host @'
       delete _metadata, then helium://extensions > Developer mode > Load unpacked (the key keeps the ID).
     - Pair browse: run browse pair, then open in Helium
       chrome-extension://mfnicocicmmlkpjnaffgihfjhdgjkdjg/onboarding.html#code=<CODE>&port=19988
-      Windows: if pair fails with "spawnSync browse ENOENT", set "entry" in
-      ~/.config/browse/settings.json to %APPDATA%\npm\node_modules\@opencode\browse\dist\cli.mjs
     - The rule files name Helium's browse browser id and Claude in Chrome deviceId; a new machine gets
       new ones: update them from browse status and list_connected_browsers.
 '@
