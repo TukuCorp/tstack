@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Turn a feature, refactor, bug fix, migration, or project idea into a detailed multi-phase markdown plan saved under `plans/` — self-contained and executable by any coding agent or engineer with zero shared context, using relevant repo context and `research/` briefs when available.
+description: Turn a feature, refactor, bug fix, migration, or project idea into a detailed multi-phase plan, saved as a visual HTML page (Markdown with `--md`) under `plans/` — self-contained and executable by any coding agent or engineer with zero shared context, using relevant repo context and `research/` briefs when available.
 argument-hint: "[feature, refactor, bug, or project goal]"
 disable-model-invocation: true
 allowed-tools:
@@ -31,15 +31,16 @@ file itself. Everything the executor needs lives in the plan.
 - Treat `$ARGUMENTS` as the planning brief.
 - If `$ARGUMENTS` is empty, infer the subject from the immediately preceding user request only when it is obvious.
 - Otherwise, ask for the missing planning subject and stop.
+- `--md` in the request: save Markdown only and skip the HTML render; drop the flag from the brief.
 - Never leave open questions in the plan. Resolve unknowns from the repo and `research/` first; anything genuinely unresolvable becomes a binding-default assumption (`ASM-xxx`) the executor applies (see `## Binding Defaults`).
 
 ## Output Contract
 
-- Save one markdown plan in the active workspace.
+- Save one plan file in the active workspace.
 - Use `plans/` if it already exists.
 - Otherwise use `docs/plans/` if that directory already exists.
 - Otherwise create `plans/`.
-- Use filename `YYYY-MM-DD-<slug>-plan.md`.
+- Use filename `YYYY-MM-DD-<slug>-plan.html` (`-plan.md` with `--md`). Save one or the other, never both.
 - Derive `<slug>` as a 2-6 word ASCII kebab-case noun phrase from the request.
 - If the same-day filename already exists, append `-2`, `-3`, and so on.
 - Print the saved filepath after writing the plan.
@@ -105,7 +106,7 @@ file itself. Everything the executor needs lives in the plan.
 8. Read the template at `assets/plan-template.md` (relative to this skill's directory) and use it as the exact output skeleton. If the template file is missing, stop and report the missing path — do not reconstruct it from memory.
 9. Fill every section with request-specific and repo-specific detail at hand-off precision (see `## Phase Rules`).
 10. Run the `## Portability Audit`; fix violations and re-check until clean.
-11. Save the final markdown plan file and print its path.
+11. Save the plan as described in `## HTML Page` (Markdown only with `--md`) and print its path.
 
 ## Required Plan Structure
 
@@ -113,6 +114,7 @@ file itself. Everything the executor needs lives in the plan.
 - Keep the top-level sections and subsection names exactly.
 - Fill every placeholder; remove instructional placeholder comments from the final output.
 - `## Specification` is conditional: include it only when real formulas or cross-phase decision logic exist; delete it otherwise.
+- `## System Sketch` and the per-phase **Diagram** are conditional: include them when a picture explains structure or flow better than prose (see `## HTML Page`); delete them otherwise.
 - Per-phase **Function Signatures** and **Test Specs** may state `None — no code interfaces change in this phase.` / `None — no testable behavior changes in this phase.` only when genuinely inapplicable.
 
 ## Phase Rules
@@ -129,6 +131,22 @@ file itself. Everything the executor needs lives in the plan.
 - Add phase-specific risks when they materially change execution.
 - Collect cross-cutting implementation traps (off-by-one risks, unit/currency/timezone confusions, naming traps, non-obvious project decisions) in the global `## Gotchas` section.
 
+## HTML Page
+
+The default output is one self-contained HTML page. The Markdown plan stays the source of truth: the page embeds it verbatim in `<script type="text/markdown" id="plan-source">` (the only escapes are `<\/script` and `<\!--`), so an executor reading the raw file still gets the whole plan, while people get a visual view of it: stat tiles, a phase dependency graph, a files-by-phase grid, test-level badges, collapsible phase cards with tickable tasks, and Mermaid diagrams.
+
+1. Write the finished Markdown plan (after the Portability Audit) to a draft file in the system temp directory, not in the plan folder.
+2. Render it with this skill's own script: `python -X utf8 ~/.claude/skills/plan/scripts/render_plan.py <draft.md> -o <plan-folder>/YYYY-MM-DD-<slug>-plan.html`
+3. Exit 1 means unfilled `{{placeholders}}` remain (stderr lists them): fix the draft and render again. Never hand-edit the HTML; change the Markdown and re-render.
+4. Delete the draft, so the plan folder holds only the `.html`.
+
+Diagrams and generated visuals:
+- Add `## System Sketch` when the work changes how parts connect, and a per-phase **Diagram** when a call flow or data path reads faster as a picture. Use Mermaid `flowchart` or `sequenceDiagram` with at most about 12 nodes. If a diagram needs a paragraph to be understood, redraw it.
+- The phase graph, files grid, badges and stat tiles are generated from the Phase Summary table, File Changes bullets (`` `path` (create|modify) ``), the Test Specs `**Level:**` line, `TASK-` ids and the `ASM-`/`RISK-`/`TEST-` prefixes. Keep those formats exact or the visuals come out empty.
+- Mermaid loads from a CDN when the page opens; offline, the diagram source shows as text. Everything else works offline.
+
+To get Markdown back from a page, use its "Download .md" button or copy the `plan-source` block.
+
 ## Portability Audit
 
 Hard gate: run this checklist on the drafted plan BEFORE writing the file. Fix every violation and re-check until all six pass.
@@ -138,7 +156,7 @@ Hard gate: run this checklist on the drafted plan BEFORE writing the file. Fix e
 3. Every command is copy-paste runnable in a shell.
 4. Every file path named in File Changes exists in the repo, or is explicitly marked `create`.
 5. Every unknown is backed by a binding-default `ASM-xxx`.
-6. Every template section is present and filled, or carries its documented empty state (`## Specification` deleted when not applicable).
+6. Every template section is present and filled, or carries its documented empty state (`## Specification`, `## System Sketch` and **Diagram** deleted when not applicable).
 
 ## Verification Rules
 
@@ -148,7 +166,7 @@ Hard gate: run this checklist on the drafted plan BEFORE writing the file. Fix e
 
 ## Quality Bar
 
-- Consider the plan complete only when: the saved file exists; the phases are concrete, sequenced, and at hand-off precision (File Changes, Function Signatures, Test Specs); research findings are inlined or explicitly absent; Environment & Conventions is verified against the repo; the Portability Audit passed; and a foreign agent with only the repo and the plan could execute the work without any extra conversation.
+- Consider the plan complete only when: the saved file exists (an `.html` page the renderer accepted with exit 0, or `.md` with `--md`); the phases are concrete, sequenced, and at hand-off precision (File Changes, Function Signatures, Test Specs); research findings are inlined or explicitly absent; Environment & Conventions is verified against the repo; the Portability Audit passed; and a foreign agent with only the repo and the plan could execute the work without any extra conversation.
 
 ## Examples
 
