@@ -181,6 +181,9 @@ trust_level = "trusted"
 [projects.'c:\users\<USER>\downloads\viet-stonk']
 trust_level = "trusted"
 
+[projects.'c:\users\<USER>\downloads\vida-map']
+trust_level = "trusted"
+
 [plugins."documents@openai-primary-runtime"]
 enabled = true
 
