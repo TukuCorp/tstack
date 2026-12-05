@@ -1,0 +1,2 @@
+# Supply-chain delay: ignore package files uploaded in the last 7 days (override per call: --exclude-newer false).
+exclude-newer = "7 days"
