@@ -1,19 +1,20 @@
 ---
 name: reflect
-description: Audit how well your installed skills perform by scoring recent local agent conversations (Claude Code, Codex, Hermes, agy) for efficiency, code quality, procedure compliance and verbosity, then draft skill edits and an HTML report. With `--session`, review only the current session with three parallel reviewers and route its learnings into skill edits. Use when the user says "reflect" or "/reflect", asks which skills are working, or wants to learn from this session ("/reflect --session").
-argument-hint: "[--session] [--all | --repo PATH] [--days N] [focus]"
+description: Audit how well your installed skills perform by scoring recent local agent conversations (Claude Code, Codex, Hermes, agy) for efficiency, code quality, procedure compliance and verbosity, then draft skill edits and an HTML report. With `--session`, review only the current session with three parallel reviewers and route its learnings into skill edits. With `--social`, ranks setup tips from new X bookmarks and GitHub stars by evidence in your own sessions. Use when the user says "reflect" or "/reflect", asks which skills are working, or wants to learn from this session ("/reflect --session").
+argument-hint: "[--session | --social] [--all | --repo PATH] [--days N] [focus]"
 ---
 
 # Reflect
 
-Two modes. Both end in proposed edits (skills, rule files, checks) that the user approves before anything changes.
+Three modes. All end in proposed edits (skills, rule files, checks) that the user approves before anything changes.
 
 | Mode | Trigger | Looks at | Output |
 |---|---|---|---|
 | Audit (default) | `/reflect`, "how are my skills doing" | Recent conversations across the chosen repos and harnesses | Letter-graded HTML report, drafted skill diffs |
 | Session | `/reflect --session`, "reflect on this session" | The current session only | Accepted / Rejected / Backlog table, skill edits |
+| Social | `/reflect --social` | New X bookmarks and GitHub stars since the last run | Ranked adopt table, edits for tips your sessions back |
 
-Without `--session`, run audit mode. Skip either mode when the work is trivial or already covered by an existing skill the agent followed correctly. One-offs are not learnings.
+Without `--session` or `--social`, run audit mode. Skip any mode when the work is trivial or already covered by an existing skill the agent followed correctly. One-offs are not learnings.
 
 ## Audit mode
 
@@ -66,9 +67,13 @@ Sanity-check the Accepted list. Any item that a lint rule, script, hook, test or
 
 Show the synthesizer's full Accepted / Rejected / Backlog output and wait for explicit approval. The user picks which rows to apply and may redirect routings. Then continue at "Applying approved edits".
 
+## Social mode
+
+Read `references/social-mode.md` and follow it. It collects new X bookmarks and GitHub stars with `scripts/social_collect.py`, checks each relevant tip against the live setup, and proposes edits only for tips the user's own sessions back. Then continue at "Applying approved edits" below.
+
 ## Applying approved edits
 
-Used by both modes. Skill edits change every future session, so never auto-apply: show the proposals and wait for the user to pick which to apply.
+Used by every mode. Skill edits change every future session, so never auto-apply: show the proposals and wait for the user to pick which to apply.
 
 Append Backlog items to the project's `lessons.md` under `## Backlog (from reflect)`, creating the file if needed. Each item names the pattern, what was hit, and the suggested mechanism.
 
