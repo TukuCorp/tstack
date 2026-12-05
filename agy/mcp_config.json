@@ -2,10 +2,9 @@
   "mcpServers": {
     "browse": {
       "args": [
-        "C:/Users/<USER>/AppData/Roaming/npm/node_modules/@opencode/browse/dist/cli.mjs",
         "mcp"
       ],
-      "command": "node",
+      "command": "C:\\Users\\<USER>\\.local\\bin\\browse.exe",
       "disabled": false
     },
     "officecli": {

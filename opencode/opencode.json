@@ -91,8 +91,7 @@
     "browse": {
       "type": "local",
       "command": [
-        "node",
-        "C:\\Users\\<USER>\\AppData\\Roaming\\npm\\node_modules\\@opencode\\browse\\dist\\cli.mjs",
+        "C:\\Users\\<USER>\\.local\\bin\\browse.exe",
         "mcp"
       ],
       "environment": {

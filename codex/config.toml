@@ -334,5 +334,5 @@ trusted_hash = "sha256:e94b9798467b2370ee073f557721a5c18d571098e9622e826b9b577ec
 hide_rate_limit_model_nudge = true
 
 [mcp_servers.browse]
-command = "node"
-args = ['C:\Users\<USER>\AppData\Roaming\npm\node_modules\@opencode\browse\dist\cli.mjs', "mcp"]
+command = 'C:\Users\<USER>\.local\bin\browse.exe'
+args = ["mcp"]

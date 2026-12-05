@@ -16,7 +16,7 @@
     },
     "browse": {
       "type": "stdio",
-      "command": "browse",
+      "command": "C:\\Users\\<USER>\\.local\\bin\\browse.exe",
       "args": [
         "mcp"
       ]

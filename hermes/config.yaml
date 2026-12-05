@@ -1,7 +1,7 @@
 _config_version: 33
 mcp_servers:
   browse:
-    command: browse
+    command: C:\Users\<USER>\.local\bin\browse.exe
     args:
     - mcp
 platform_toolsets:
