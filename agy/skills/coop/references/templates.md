@@ -70,7 +70,7 @@ Last action: hc send <DRIVER> 'coop-<peer> done: brainstorm r1 ok <run>/01-ideas
 **Critique**
 
 ```
-Critique r<N>: read <run>/00-brief.md and <run>/02-plan.md (and <run>/ledger.tsv for earlier rounds). Try to disprove the plan: wrong assumptions, missed callers or constraints, a simpler way, steps that do not meet the Check. Write <run>/03-critique-r<N>.md:
+Critique r<N>: read <run>/00-brief.md and <run>/02-plan.md (and <run>/ledger.tsv for earlier rounds). Try to disprove the plan: wrong assumptions, missed callers or constraints, a simpler way, steps that do not meet the Check, and rules, guards, caveats, fallbacks or limits the brief never asked for (a should). Write <run>/03-critique-r<N>.md:
 VERDICT: APPROVE or CHANGES
 C1 [blocker|should|nit] <claim>. Evidence: <file:line / output / source>. Fix: <suggestion>
 blocker = the Goal fails as planned. should = a real problem the Goal will hit. nit = the rest. For r2+, check only open ids and the changed plan.
@@ -107,7 +107,7 @@ For slices with rendered output (deck slides, HTML pages, charts), add: `Render 
 **Review**
 
 ```
-Review r<N> (read-only): base <sha or file list>. See git diff <base> plus untracked files (or the listed files), <run>/02-plan.md, <run>/ledger.tsv. Find bugs, broken callers, mismatch with the Goal, and code the Goal does not need. Skip style unless it hides a bug. Repo checks: <results>. Write <run>/05-review-r<N>.md:
+Review r<N> (read-only): base <sha or file list>. See git diff <base> plus untracked files (or the listed files), <run>/02-plan.md, <run>/ledger.tsv. Find bugs, broken callers, mismatch with the Goal, and code the Goal does not need, including rules, guards, caveats, fallbacks or limits the brief never asked for (a should). Skip style unless it hides a bug. Repo checks: <results>. Write <run>/05-review-r<N>.md:
 VERDICT: APPROVE or CHANGES · SCORE: <n>/10
 R1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion>
 For r2+: the ledger shows fixed/disagree/declined; check open ids and code changed since r<N-1> only.

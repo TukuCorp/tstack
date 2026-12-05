@@ -1,12 +1,12 @@
 ---
 name: coop
-description: Run one task end to end as a pair of agents, Claude Code and agy (Antigravity CLI), each on its default model, side by side in two panes of the same Herdr tab. The harness you invoke drives and does the editing (or splits disjoint files with the peer when the plan says so); the other is the peer that brainstorms in parallel, critiques the plan, reviews, and verifies. They hand off through files in `.coop/<slug>/` and report back by `hc send`, without polling. Full send by default, for code and non-code tasks. Three switches fit it to the quota left: depth (`--full|--review|--verify`), who builds (`--build claude|agy|split`), and whether bulk slices go to necro lanes (`--labor necro`). Use for `/coop`, "coop this", "pair with agy/claude on this", or a request to have Claude and agy work a task together. Needs herdr-core (`hc`, HC_TERMINAL_ID set). Not for fanning out to many agents (use necro) or a single cross-model review of an existing diff.
+description: Run one task end to end as a pair of agents, Claude Code and agy (Antigravity CLI), on matched effort tiers, side by side in two panes of the same Herdr tab. The harness you invoke drives and does the editing (or splits disjoint files with the peer when the plan says so); the other is the peer that brainstorms in parallel, critiques the plan, reviews, and verifies. They hand off through files in `.coop/<slug>/` and report back by `hc send`, without polling. Full send by default, for code and non-code tasks. Three switches fit it to the quota left: depth (`--full|--review|--verify`), who builds (`--build claude|agy|split`), and whether bulk slices go to necro lanes (`--labor necro`). Use for `/coop`, "coop this", "pair with agy/claude on this", or a request to have Claude and agy work a task together. Needs herdr-core (`hc`, HC_TERMINAL_ID set). Not for fanning out to many agents (use necro) or a single cross-model review of an existing diff.
 argument-hint: "[--full|--review|--verify] [--build claude|agy|split] [--labor necro [--horde[=N]] [--goal]] <task>"
 ---
 
 # Coop
 
-Two agents finish one task together. You (the harness the user invoked) are the **driver**: you frame, plan, edit, fix, and report. The other harness is the **peer**: it works from files you name, writes inside the run folder (plus its own assigned files when the plan splits execution), and challenges your work. Each runs on its own default model; never pass a model flag.
+Two agents finish one task together. You (the harness the user invoked) are the **driver**: you frame, plan, edit, fix, and report. The other harness is the **peer**: it works from files you name, writes inside the run folder (plus its own assigned files when the plan splits execution), and challenges your work. The peer runs at the tier that matches yours ("Strengths and tiers"); each side also takes the work it is stronger at.
 
 | You are | Peer kind | Peer name | Your name in the ledger |
 |---|---|---|---|
@@ -57,7 +57,7 @@ Pick a short kebab-case `<slug>`. Create `<root>/.coop/<slug>/`, add `.coop/` to
 
 ## 2. Start the peer
 
-Reuse a live agent named after the peer (`hc get coop-agy` or `coop-claude`) if it sits in your tab. If it does, send it the **kickoff** prompt (templates). Otherwise start the peer as your child in a split beside you, with `--cwd <root>` and the kickoff prompt in the launch command (exact commands in `references/hc.md`). The kickoff says who it is, the run folder, the Peer rules, and the report-back command. Confirm the model in its header line with `hc read <peer> --lines 0`. If the peer will not start after the fixes listed in `references/hc.md`, stop and report; never substitute a different agent or model.
+Reuse a live agent named after the peer (`hc get coop-agy` or `coop-claude`) if it sits in your tab. If it does, send it the **kickoff** prompt (templates). Otherwise start the peer as your child in a split beside you, with `--cwd <root>` and the kickoff prompt in the launch command (exact commands in `references/hc.md`). The kickoff says who it is, the run folder, the Peer rules, and the report-back command. Confirm the model and tier in its header line with `hc read <peer> --lines 0`: they must match the Tier match table. If the peer will not start after the fixes listed in `references/hc.md`, stop and report; never substitute a different agent or model.
 
 Every prompt you send ends with the report-back line, so the peer sends to `DRIVER` when it finishes, even when it fails.
 
@@ -100,9 +100,36 @@ Outside split mode and peer-build, and outside its own listed files during split
 
 **8. Sign-off.** The checker's sign-off is the `SCORE` and `CONCERNS` lines of its last passing verify file; no extra round. Publish, push, share or send the deliverable only now, after a passing Verify; never during Execute. Any edit after that pass, even a fix you are sure of and even after the peer is gone, reopens Verify: send the checker one more verify round on the changed files, or list each such edit under Unverified in `08-summary.md` and the final report. Rerun the main check yourself and give your own score. Write `08-summary.md`: what was done, proof (commands and outputs), per-round scores table, disputes, declined items as follow-ups, and anything unverified. If a PR exists, put the scores table in its description. Then, if you started the peer in this run, end it (`references/hc.md`, Clean up); leave a reused peer running. Give the user the final report.
 
-## Writing goes to agy
+## Strengths and tiers
 
-agy's default model (Gemini 4 Neon) is the better writer, so agy writes the words of every prose deliverable: emails and comms, docs and READMEs, reports and memos, artifact and slide copy, PR descriptions. Claude owns facts, structure, and code.
+### Tier match
+
+The peer runs at the tier that matches the driver, so neither side out-thinks or out-spends the other. Read your own tier first: Claude from its model id and session effort (`/effort`, else `modelSettings.<model>.effortLevel`, else `effortLevel` in `~/.claude/settings.json`); agy from its header line or `model` in `~/.gemini/antigravity-cli/settings.json`. A model or tier the user names wins.
+
+| Claude side | agy side |
+|---|---|
+| Sonnet 5.5, any effort | Gemini 4 Neon Low (`gemini-4-neon-low`) |
+| Opus 5.5 low | Neon Low |
+| Opus 5.5 medium | Neon Medium (`gemini-4-neon-medium`) |
+| Opus 5.5 high | Neon High (`gemini-4-neon-high`) |
+| Opus 5.5 xhigh or max | Neon XHigh (`gemini-4-neon-xhigh`) |
+
+Read the table from your side to the peer's. When agy drives at Neon Low, start Claude on Sonnet 5.5 at its default effort. The Opus low and xhigh/max rows extend the rule by the nearest tier. Launch flags are in `references/hc.md`.
+
+### Who does what
+
+| | Claude (Opus/Sonnet) | agy (Neon) |
+|---|---|---|
+| Stronger at | design and frontend (UI, layout, visual polish), facts, structure, code | prose, and ambitious, inventive problem solving |
+| Watch for | over-caution: rules, guards, caveats, fallbacks and limits nobody asked for | ambition that outgrows the Goal |
+
+- **Design and frontend go to Claude.** Pages, components, styling, charts, slide and artifact layout: Claude builds them. When agy drives, mark those slices `owner: claude` in `02-plan.md` (files listed, as in split mode).
+- **Ideas lean on agy.** In Brainstorm, when agy's approach is bolder than Claude's, Claude must name the concrete risk before choosing the safer one. "More conservative" is not a reason. Scope still stays inside the Goal.
+- **agy checks Claude for over-caution.** In Critique and Review of Claude's work, agy flags any rule, guard, caveat, fallback, config option or limit the brief never asked for, as `should`. Claude removes it or cites the line of the brief, a constraint, or a real failure that needs it. Claude checks agy's work the other way: anything past the Goal is scope creep.
+
+### Writing goes to agy
+
+agy is the better writer, so agy writes the words of every prose deliverable: emails and comms, docs and READMEs, reports and memos, artifact and slide copy, PR descriptions. Claude owns facts, structure, design and code.
 
 - **agy drives:** it writes the prose itself; Claude reviews it for facts and gaps.
 - **Claude drives:** mark each prose slice `owner: agy` in `02-plan.md` (files listed, as in split mode; this is allowed even with `Execution: single`). Send the build prompt for those slices. Before that, you may write a fact-first draft: an outline with every number, source, and decision. If you do, agy rewrites it with its unslop skill instead of starting from nothing. Either way, run `fact_guard.py` from your unslop skill (`scripts/fact_guard.py <draft> <final>`) on the result, and fix any dropped or added facts yourself.
@@ -110,7 +137,7 @@ agy's default model (Gemini 4 Neon) is the better writer, so agy writes the word
 
 ## Non-code tasks
 
-Research, docs, decks, memos: the same phases, with these swaps. The "slices" are sections. The Check is the reader's question answered with every factual claim cited to an original source. Review looks for unsupported claims, wrong numbers, missing counterpoints, and AI-sounding prose. `04-checks.md` lists claims to trace and numbers to recompute; Verify opens each source and quotes the line that supports or contradicts the claim. The prose itself is agy's, per "Writing goes to agy"; the final text still gets the mechanical check from the unslop skill.
+Research, docs, decks, memos: the same phases, with these swaps. The "slices" are sections. The Check is the reader's question answered with every factual claim cited to an original source. Review looks for unsupported claims, wrong numbers, missing counterpoints, and AI-sounding prose. `04-checks.md` lists claims to trace and numbers to recompute; Verify opens each source and quotes the line that supports or contradicts the claim. The prose itself is agy's, per "Writing goes to agy" in "Strengths and tiers"; the final text still gets the mechanical check from the unslop skill.
 
 ## Rules
 
