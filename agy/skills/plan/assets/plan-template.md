@@ -19,6 +19,17 @@ research_inputs:
 - **Key repo surfaces:** {{Relevant files, modules, routes, jobs, tables, services, or docs}}
 - **Out of scope:** {{Explicit exclusions}}
 
+## System Sketch
+<!-- CONDITIONAL: include when the work changes how parts connect (modules, services, data flow); DELETE this section otherwise.
+     One sentence, then one ```mermaid block (flowchart or sequenceDiagram) showing the desired state; label the edges that change.
+     If the diagram needs a paragraph to be understood, redraw the diagram. -->
+{{One sentence: what changes in the structure}}
+
+```mermaid
+flowchart LR
+  {{A[existing part]}} --> {{B[new or changed part]}}
+```
+
 ## Environment & Conventions
 <!-- Everything the executor needs that is NOT in the repo's obvious view. Verify every command against the repo (scripts blocks, CI config); never guess. -->
 - **Stack:** {{Language, framework, package manager, and the pinned versions that matter (e.g. "Python 3.12, FastAPI, uv — not pip")}}
@@ -69,6 +80,9 @@ research_inputs:
 **File Changes**
 - `path/to/file` ({{create|modify}}): {{What specifically to add or change — and what to leave alone}}
 - `path/to/other` ({{create|modify}}): {{Specific change}}
+
+**Diagram**
+<!-- OPTIONAL: a ```mermaid sequenceDiagram or flowchart when a call flow, state change or data path in this phase is easier to see than to read. DELETE this block (label included) otherwise. -->
 
 **Function Signatures**
 <!-- Complete interfaces: parameter names, types, return types. Write `None — no code interfaces change in this phase.` when genuinely inapplicable. -->
