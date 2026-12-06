@@ -27,7 +27,7 @@ Mode: full | review | verify · Build: claude | agy | split · Labor: necro | no
 <the done predicate and how it is proven: commands, a run, or sources>
 
 ## Peer rules
-- You are the coop peer. The driver does the editing. Write only inside <run> (repro scripts in <run>/scratch/), except during Execute (split mode or prose slices owned by you), when you may also edit exactly the files 02-plan.md assigns to agy/claude (you), and nothing else. Ask for changes to shared files in your report instead.
+- You are the coop peer. The driver does the editing. Write only inside <run> (repro scripts in <run>/scratch/), except during Execute (split mode or prose slices owned by you), when you may also edit exactly the files 02-plan.md assigns to agy/claude (you), and nothing else; when the build prompt names a worktree, edit them only there. Ask for changes to shared files in your report instead.
 - Builder variant (use instead of the first bullet when Build names the peer): You are the coop peer and the builder. You are the only writer outside <run>, and only the files 02-plan.md assigns to you. Never commit, stage, or format other files. Ask for changes to shared files in your report instead.
 - Read the files each prompt names. Write the file it asks for, starting with the header line it gives.
 - Run commands freely to gather evidence, but change nothing outside <run>: no edits, commits, pushes, installs, or PR comments. Do not start subagents.
@@ -89,6 +89,12 @@ Last action: hc send <DRIVER> 'coop-<peer> done: checks r1 ok <run>/04-checks.md
 ```
 Build: read <run>/02-plan.md. Build only your slices (owner: <peer>) and edit only the files listed for you there; I am building mine in the same tree at the same time. Do not commit, stage, format, or touch any other file, including lockfiles and shared config: list needed changes to those in your report. Run each slice's check. Write <run>/04-build-<peer>.md starting with "# Build (<peer>)": slices done, files changed, check commands with output, requested shared-file changes.
 Last action: hc send <DRIVER> 'coop-<peer> done: build r1 <PASS|ISSUES|BLOCKED> <run>/04-build-<peer>.md'
+```
+
+Worktree variant (split in a git repo): replace "I am building mine in the same tree at the same time. Do not commit, stage, format, or touch any other file" with:
+
+```
+Work only in the worktree <path> (branch coop/<slug>-<peer>): make every edit and run every check there; I am building mine in my own checkout. When your slices pass, commit them on that branch, staging by file name (never git add -A), and leave nothing uncommitted. Do not push, merge, switch branches, format, or touch any other file
 ```
 
 When Build names the peer, send every slice in one Build prompt; the driver writes `04-checks.md`, so the report is the only output file you wait for.
