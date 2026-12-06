@@ -29,6 +29,25 @@ class LaunchOpencodeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             launch_opencode.build_model_state("deepseek-v4.1-flash")
 
+    def test_opencode_zen_model_needs_explicit_allow(self):
+        with self.assertRaises(ValueError) as ctx:
+            launch_opencode.build_model_state("opencode/tinsel-alpha-free")
+        self.assertIn("--allow-opencode", str(ctx.exception))
+        state = launch_opencode.build_model_state("opencode/tinsel-alpha-free", allow_opencode=True)
+        self.assertEqual(state["recent"], [{"providerID": "opencode", "modelID": "tinsel-alpha-free"}])
+        with self.assertRaises(ValueError):
+            launch_opencode.build_model_state("openai/gpt-5", allow_opencode=True)
+
+    def test_cli_allow_opencode_flag_pins_zen_model(self):
+        p = subprocess.run(
+            [sys.executable, "-X", "utf8", str(SCRIPTS / "launch_opencode.py"),
+             "--model", "opencode/tinsel-alpha-free", "--allow-opencode",
+             "--prompt", "hi", "--dry-run"],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(json.loads(p.stdout)["model_state"]["recent"][0]["providerID"], "opencode")
+
     def test_dry_run_prints_standalone_auto_and_goal_prompt(self):
         p = subprocess.run(
             [sys.executable, "-X", "utf8", str(SCRIPTS / "launch_opencode.py"),

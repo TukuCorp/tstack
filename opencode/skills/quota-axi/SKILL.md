@@ -27,7 +27,8 @@ description: Check how much subscription quota is left on Claude, Codex, Antigra
 ## How to use it
 
 - Before a run that will burn quota fast (several agents, a loop, an overnight job), check the lanes you plan to use. If a lane shows `projected_exhaustion` within the run's expected length, tell the user and suggest another lane or a smaller run before launching.
-- Mid-run, re-check with `--max-age 5m` rather than on every step.
+- When the user sets a burn cap ("stay under 3% weekly"): take a baseline before launching, pilot about 3 items, re-check with `--max-age 5m` after each batch, and size the next batch so the projected burn stays under the cap. Stop and report before crossing it, not after.
+- Otherwise, mid-run, re-check with `--max-age 5m` rather than on every step.
 - Report what you read in plain terms: percent left, the binding window, reset time, and runway.
 - Do not pass `--allow-keychain-prompt` without asking the user; it reads OS credential stores.
 
