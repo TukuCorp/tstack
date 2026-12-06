@@ -1,20 +1,24 @@
-"""/plan writes a visual HTML page by default (2026-12-05) in all five harnesses: renderer, page assets,
-template and golden tests are byte-identical; each SKILL.md documents the HTML default and its own render path."""
-import re
+"""/plan writes a lean standalone HTML page directly in all five harnesses (2026-12-06):
+no Markdown output mode, no render_plan.py, no duplicate embedded Markdown source.
+The HTML template is byte-identical across harnesses and stays compact for token efficiency."""
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DIRS = {  # harness -> (skill dir, template folder, self path in SKILL.md)
-    "claude": (ROOT / "claude/skills/plan", "assets", "~/.claude/skills/plan/scripts/render_plan.py"),
-    "codex": (ROOT / "codex/skills/plan", "assets", "~/.codex/skills/plan/scripts/render_plan.py"),
-    "opencode": (ROOT / "opencode/skills/plan", "assets", "~/.config/opencode/skills/plan/scripts/render_plan.py"),
-    "agy": (ROOT / "agy/skills/plan", "assets", "~/.gemini/config/skills/plan/scripts/render_plan.py"),
-    "hermes": (ROOT / "hermes/skills/software-development/plan", "templates", "<skill-dir>/scripts/render_plan.py"),
+DIRS = {  # harness -> (skill dir, template relpath)
+    "claude": (ROOT / "claude/skills/plan", "assets/plan-template.html"),
+    "codex": (ROOT / "codex/skills/plan", "assets/plan-template.html"),
+    "opencode": (ROOT / "opencode/skills/plan", "assets/plan-template.html"),
+    "agy": (ROOT / "agy/skills/plan", "assets/plan-template.html"),
+    "hermes": (ROOT / "hermes/skills/software-development/plan", "templates/plan-template.html"),
 }
-SHARED = ("assets/plan-page.css", "assets/plan-page.js", "scripts/render_plan.py",
-          "scripts/tests/test_render_plan.py", "scripts/tests/fixtures/sample-plan.md",
-          "scripts/tests/fixtures/sample-plan.expected.html")
+REMOVED = (
+    "assets/plan-template.md",
+    "templates/plan-template.md",
+    "assets/plan-page.css",
+    "assets/plan-page.js",
+    "scripts/render_plan.py",
+)
 
 
 def read(p):
@@ -22,31 +26,29 @@ def read(p):
 
 
 class PlanMirrorTests(unittest.TestCase):
-    def test_shared_files_identical(self):
-        master = DIRS["claude"][0]
-        for name, (d, tdir, _) in DIRS.items():
-            for rel in SHARED:
-                self.assertTrue((d / rel).is_file(), f"{name}: {rel} missing")
-                self.assertEqual(read(d / rel), read(master / rel), f"{name}: {rel} drifted")
-            self.assertEqual(read(d / tdir / "plan-template.md"), read(master / "assets/plan-template.md"),
-                             f"{name}: plan-template.md drifted")
+    def test_html_template_identical_and_lean(self):
+        master_dir, master_tpl = DIRS["claude"]
+        master_text = read(master_dir / master_tpl)
+        self.assertLess(len(master_text.encode("utf-8")), 8000, "plan-template.html should stay lean (<8 KB)")
+        self.assertNotIn('type="text/markdown"', master_text, "no duplicate embedded Markdown source")
+        self.assertIn('class="stats"', master_text)
+        self.assertIn('details open class="phase"', master_text)
+        self.assertIn('class="tasks"', master_text)
 
-    def test_skill_documents_html_default_and_own_path(self):
-        for name, (d, _, self_path) in DIRS.items():
+        for name, (d, tpl) in DIRS.items():
+            self.assertTrue((d / tpl).is_file(), f"{name}: {tpl} missing")
+            self.assertEqual(read(d / tpl), master_text, f"{name}: {tpl} drifted")
+            for rel in REMOVED:
+                self.assertFalse((d / rel).exists(), f"{name}: obsolete {rel} still exists")
+
+    def test_skill_is_html_only_and_concise(self):
+        for name, (d, tpl) in DIRS.items():
             text = read(d / "SKILL.md")
-            self.assertIn("## HTML Page", text, f"{name}: no HTML Page section")
-            self.assertIn("-plan.html", text, f"{name}: filename still .md only")
-            self.assertIn("`--md`", text, f"{name}: no --md escape hatch")
-            self.assertIn(self_path, text, f"{name}: render command does not use its own path")
-            others = [p for n, (_, _, p) in DIRS.items() if n != name and p.startswith("~")]
-            for other in others:
-                self.assertNotIn(other, text, f"{name}: points at another harness's renderer")
-
-    def test_template_has_diagram_slots(self):
-        text = read(DIRS["claude"][0] / "assets/plan-template.md")
-        self.assertIn("## System Sketch", text)
-        self.assertRegex(text, r"\*\*Diagram\*\*\n<!-- OPTIONAL")
-        self.assertTrue(re.search(r"```mermaid", text))
+            self.assertIn("-plan.html", text, f"{name}: missing -plan.html filename")
+            self.assertIn(tpl, text, f"{name}: does not reference its own {tpl}")
+            self.assertNotIn("--md", text, f"{name}: still references removed --md flag")
+            self.assertNotIn("render_plan.py", text, f"{name}: still references removed render_plan.py")
+            self.assertLess(len(text.encode("utf-8")), 6500, f"{name}: SKILL.md should stay concise (<6.5 KB)")
 
 
 if __name__ == "__main__":
