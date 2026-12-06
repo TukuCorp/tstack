@@ -20,6 +20,14 @@
       "args": [
         "mcp"
       ]
+    },
+    "hex": {
+      "type": "stdio",
+      "command": "hex",
+      "args": [
+        "mcp"
+      ],
+      "env": {}
     }
   }
 }
