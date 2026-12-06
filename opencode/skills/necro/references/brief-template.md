@@ -73,6 +73,17 @@ Every id in the input has exactly one row in the output, every label is valid, e
 
 The evidence rules and hard rules sections of the main template apply unchanged. In the caller's report-back, `N` is the real row count. `{{REPORT_BACK}}` is the `hc send` line, or in a chat-gateway run (`--no-report`) a sentence saying to finish the file and stop.
 
+## Code-lane variant (`--code`)
+
+For a lane that edits code in its own worktree (SKILL.md §3b). Same sections as the main template, with these changes:
+
+- **Header:** `Worktree: <path> (branch necro/<prefix>-<lane>, cut from <your branch>). Work, edit and run every command there. Notes file: <abs path in your checkout>/<prefix>-<lane>.md.` Use absolute paths: the worktree does not contain the brief.
+- **Task:** the slice, the exact files or modules the lane may change, and the files it must not touch (other lanes' slices, lockfiles, manifests, shared config: ask for changes to those in the notes file instead). Add the setup command if the checks need dependencies (`uv sync`, `npm ci`).
+- **Hard rules, added:** commit on the lane branch only, staging files by name (never `git add -A`); never push, merge, rebase or switch branches; write tests before the fix where the repo has tests; leave nothing uncommitted except throwaway files.
+- **Done when:** the repo's checks (name the commands) pass in the worktree, and `git status --porcelain` is empty.
+- **Notes file:** files changed, commits (`git log --oneline <your branch>..`), check commands with their output, requested shared-file changes, anything unfinished.
+- **Last action:** `hc send <caller address> "<lane> finished: <N> commits on necro/<prefix>-<lane>, checks <PASS|FAIL>, notes <prefix>-<lane>.md"`.
+
 Why each part exists:
 
 - **Context and the other lane's slice** keep lanes from overlapping and let the agent see the purpose behind the task.
