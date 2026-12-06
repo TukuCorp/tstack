@@ -34,12 +34,14 @@ def resolve_opencode_exe():
     return found
 
 
-def build_model_state(model_slug, user_model_json=None):
+def build_model_state(model_slug, user_model_json=None, allow_opencode=False):
     if "/" not in model_slug:
         raise ValueError(f"model must be provider/model, got {model_slug!r}")
     provider, model_id = model_slug.split("/", 1)
-    if provider != "opencode-go":
-        raise ValueError(f"only opencode-go/* models are allowed, got {model_slug!r}")
+    if provider == "opencode" and not allow_opencode:
+        raise ValueError(f"opencode/* (Zen) models need --allow-opencode, passed only when the user named the model; got {model_slug!r}")
+    if provider not in ("opencode-go", "opencode"):
+        raise ValueError(f"only opencode-go/* models (or a user-named opencode/* model) are allowed, got {model_slug!r}")
     variant = {}
     src = user_model_json or (pathlib.Path.home() / ".local" / "state" / "opencode" / "model.json")
     if src.is_file():
@@ -59,12 +61,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Launch an interactive OpenCode necro lane.")
     ap.add_argument("--model", default="opencode-go/deepseek-v4.1-flash",
                     help="OpenCode Go model slug (default: opencode-go/deepseek-v4.1-flash)")
+    ap.add_argument("--allow-opencode", action="store_true",
+                    help="Also accept an opencode/* (OpenCode Zen) model; only when the user named it")
     ap.add_argument("--prompt", required=True, help="Initial prompt (prefix with '/goal ' for goal mode)")
     ap.add_argument("--dry-run", action="store_true", help="Print resolved command and state JSON, then exit")
     a = ap.parse_args(argv)
 
     try:
-        state = build_model_state(a.model)
+        state = build_model_state(a.model, allow_opencode=a.allow_opencode)
     except ValueError as exc:
         print(f"launch_opencode.py: {exc}", file=sys.stderr)
         return 2
