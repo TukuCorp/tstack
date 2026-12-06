@@ -7,6 +7,13 @@
       "command": "C:\\Users\\<USER>\\.local\\bin\\browse.exe",
       "disabled": false
     },
+    "hex": {
+      "args": [
+        "mcp"
+      ],
+      "command": "C:\\Users\\<USER>\\AppData\\Roaming\\hex\\bin\\hex.com",
+      "disabled": false
+    },
     "officecli": {
       "args": [
         "mcp"

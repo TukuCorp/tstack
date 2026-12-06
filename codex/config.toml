@@ -289,9 +289,9 @@ SKY_CUA_NATIVE_PIPE = "<REDACTED>"
 SKY_CUA_NATIVE_PIPE_DIRECTORY = "<REDACTED>"
 
 [mcp_servers.firecrawl]
-enabled = false
 command = "node"
 args = ['C:\Users\<USER>\AppData\Roaming\npm\node_modules\firecrawl-mcp\dist\index.js']
+enabled = false
 
 [mcp_servers.firecrawl.env]
 FIRECRAWL_API_KEY = "<REDACTED>"
@@ -302,6 +302,14 @@ args = ["mcp"]
 
 [mcp_servers.powerpoint]
 command = 'C:\Users\<USER>\.local\bin\ppt-mcp.exe'
+
+[mcp_servers.browse]
+command = 'C:\Users\<USER>\.local\bin\browse.exe'
+args = ["mcp"]
+
+[mcp_servers.hex]
+command = 'C:\Users\<USER>\AppData\Roaming\hex\bin\hex.com'
+args = ["mcp"]
 
 [tui]
 screen_reader_detection_done = true
@@ -335,7 +343,3 @@ trusted_hash = "sha256:e94b9798467b2370ee073f557721a5c18d571098e9622e826b9b577ec
 
 [notice]
 hide_rate_limit_model_nudge = true
-
-[mcp_servers.browse]
-command = 'C:\Users\<USER>\.local\bin\browse.exe'
-args = ["mcp"]

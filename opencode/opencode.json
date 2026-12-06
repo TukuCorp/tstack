@@ -98,6 +98,15 @@
         "OPENCODE_BROWSER_RUNTIME": "<REDACTED>"
       },
       "enabled": true
+    },
+    "servers": {
+      "hex": {
+        "type": "local",
+        "command": [
+          "hex",
+          "mcp"
+        ]
+      }
     }
   },
   "experimental": {
