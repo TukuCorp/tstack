@@ -21,6 +21,7 @@
 - For rendered output (HTML pages, artifacts, decks, anything "mobile friendly"), run `python -X utf8 C:/Users/<USER>/.codex/skills/verify/scripts/shot.py <url-or-file>` (add `--artifact` for an artifact's local source) and look at the PNGs. It emulates real phones, not a narrow window, and flags overflow and off-screen controls.
 - When a result falls short, escalate in order: add or tighten that check, then raise effort one level, then move up a model.
 - Briefs (my prompts, subagent and swarm lanes, scheduled jobs) state Goal, Why, Constraints, Out of scope and Check. Leave out what the agent can read from the repo.
+- To hand coding or build work to another model (Claude quota low, or a long build), use OpenCode `opencode/tinsel-alpha-free` (`opencode run -m opencode/tinsel-alpha-free --auto "<brief>"`), not Codex gpt-6-sol, whose quota is very limited. Check the model still exists first (`opencode models | grep tinsel`); keep verification and publishing with the delegating agent.
 - Unattended runs (loops, swarms, scheduled jobs) also set a turn or spend limit and say where output lands for my approval. Pilot on about 3 items before running the rest.
 - Review in a fresh context for correctness, not style. Cap review at 3 rounds, then review only the new diff. A finding that keeps recurring goes into a lint rule, the repo's `REVIEW.md`, or the skill that caused it.
 
