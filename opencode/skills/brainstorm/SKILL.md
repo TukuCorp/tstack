@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: This skill should be used when the user explicitly invokes `/brainstorm` to shape an open idea or feature before any plan exists, through an interview grounded in the current repo, one question per turn with a recommended answer each, saved as a brainstorm markdown in `research/`. Not for stress-testing a plan or decision already held.
+description: This skill should be used when the user explicitly invokes `/brainstorm` to shape an open idea or feature before any plan exists, through a repo-grounded interview in 1 to 3 focused question batches (by depth) with a recommended answer each, saved as a brainstorm markdown in `research/`. Not for stress-testing a plan or decision already held.
 argument-hint: "[idea, problem, or feature] [--depth quick|standard|deep] [--auto]"
 disable-model-invocation: true
 allowed-tools:
@@ -22,8 +22,8 @@ file to `research/`.
 Do not write implementation code or edit product files.
 
 This skill combines two patterns: Socratic *divergence* (understand the real problem and
-explore approaches first) and exhaustive *convergence* (walk the design tree one
-question at a time, attaching a recommended answer to every question).
+explore approaches first) and batched *convergence* (walk the design tree in 1 to 3
+focused batches depending on depth, attaching a recommended answer to every question).
 
 ## Trigger
 
@@ -36,12 +36,17 @@ question at a time, attaching a recommended answer to every question).
 
 Parse an optional `--depth` flag from `$ARGUMENTS`. Default to `standard`.
 
-- `quick`: ~5-8 questions. One framing question, then the highest-leverage decisions only.
-- `standard`: ~12-18 questions. Full framing plus the main design-tree branches.
-- `deep`: 30-50 questions. Exhaustively walk every branch and resolve every dependency.
+- `quick`: **1 batch** (3–5 questions). Combine framing and the highest-leverage
+  decisions into one batch, then write the brainstorm file directly (skip Step 5).
+- `standard`: **2 batches** (4–6 questions each). Batch 1 covers framing and top-level
+  direction; Batch 2 resolves the main design-tree branches steered by Batch 1.
+- `deep`: **up to 3 batches** (5–8 questions each). Batch 1 frames problem, success, and
+  approaches; Batch 2 resolves core architecture and behavior branches; Batch 3 closes
+  edge cases, rollout, and acceptance criteria.
 
-Treat counts as targets, not quotas. Stop early when the design is genuinely resolved;
-do not invent questions to hit a number.
+Treat counts as targets, not quotas, and **never exceed 3 batches**. Stop early (after
+1 or 2 batches) when the design is genuinely resolved; do not invent questions or extra
+batches to hit a number.
 
 ## Unattended Mode (`--auto`)
 
@@ -95,7 +100,7 @@ unattended (no human to answer questions):
 - Use the findings to make questions concrete ("you already have `X` — reuse it or
   replace it?") instead of generic.
 
-### 3. Frame (Socratic divergence)
+### 3. Frame — Batch 1 (Socratic divergence)
 
 Before grilling on solutions, establish what the user actually wants, which is often
 not what they literally asked for ("a dashboard" may really mean "a list").
@@ -103,39 +108,59 @@ not what they literally asked for ("a dashboard" may really mean "a list").
 - Open with a one-sentence hypothesis of the real intent and an honest confidence
   number, e.g. `HYPOTHESIS: ... CONFIDENCE: ~30% — missing: who it's for, what success is`.
   Below ~70%, always name what is still missing.
-- Then ask 2-4 questions, one at a time, covering:
+- Deliver **Batch 1** in a single turn (3–5 questions for `quick`, 4–6 for `standard`,
+  5–8 for `deep`), covering:
   - The real problem and who has it; why solve it now.
   - What success looks like; how you would know it worked.
   - The candidate approaches worth considering at all.
-- Restate the updated hypothesis and confidence after each answer so progress is visible.
+  - For `quick`, include the highest-leverage design decisions in this same batch.
+- After the user answers Batch 1, restate the updated hypothesis and confidence so
+  progress is visible, and record each resolved answer as a decision (`DEC-001`, ...).
 - Listen for "should want" answers: best-practice talk without specifics ("scalable",
   "clean", "modern"), deference to convention ("the standard way"), or "I should
-  probably...". When you hear one, ask: "If you didn't have to justify this to anyone,
-  what would you actually want?"
+  probably...". When you hear one, challenge it in the next batch (or note the risk if
+  already on the final batch): "If you didn't have to justify this to anyone, what would
+  you actually want?"
+- For `quick`, skip Steps 4 and 5 and go straight to Step 6 (Synthesize and save) once
+  Batch 1 is answered.
 
-Surface root causes here. For bug/diagnosis subjects, this stage often resolves the
-issue before any design questions are needed.
+Surface root causes here. For bug/diagnosis subjects, Batch 1 often resolves the issue
+before any follow-up batch is needed.
 
-### 4. Grill (exhaustive convergence)
+### 4. Grill — Batches 2–3 (batched convergence)
 
-Walk the design tree, resolving dependencies branch by branch.
+Skip this step for `quick`, or if Batch 1 already resolved the design.
 
-- Ask ONE primary question per turn. Use a structured question tool when the harness
-  offers one; otherwise ask directly in chat. (In `--auto` mode: answer it yourself per Unattended Mode instead of asking.)
-- Make the recommended option the FIRST option and append "(Recommended)" to its label.
-- Let each answer steer the next question — only ask what the previous answers make relevant.
-- Group a tightly-coupled follow-up into the same question ONLY when it does not depend on
-  the answer to the primary question.
-- Record each resolved answer as a decision (`DEC-001`, `DEC-002`, ...).
-- Keep going until the tier's target is met or the design is genuinely resolved.
-- Stop test: you are done when you can predict the user's answer to the next three
-  questions you would ask. If several rounds pass and confidence is not rising, stop and
-  say something foundational is missing, then reframe rather than grinding on.
+Walk the remaining design tree in **1–2 follow-up batches** (Batch 2 for `standard`;
+Batch 2 and, if needed, Batch 3 for `deep` — never more than 3 batches total including
+Batch 1).
+
+- Let the previous batch's answers steer the next batch — only ask what prior answers
+  make relevant.
+- Within a batch, group only independent questions that do not depend on each other's
+  answers; save dependent follow-ups for the next batch.
+- **Presentation:** Use a structured question tool when the harness offers one and the
+  batch fits its per-call cap (typically `<=4` questions). When a batch is larger (or no
+  structured tool is available), present a numbered markdown list in chat with labeled
+  options (`A`, `B`, `C`, ...) and invite a compact reply (e.g. `"1A, 2B, 3: custom..."`
+  or `"all recommended except 2B"`). (In `--auto` mode: answer every question internally
+  per Unattended Mode instead of asking.)
+- Make the recommended option the FIRST option on every question and append
+  `"(Recommended)"` to its label.
+- Record each resolved answer as a decision (`DEC-001`, `DEC-002`, ...), and restate
+  the updated hypothesis and confidence after each batch.
+- Stop test: stop early (after Batch 1 or Batch 2) when you can predict the user's
+  answer to the next three questions you would ask. If confidence is not rising after a
+  batch, say something foundational is missing and use the next batch to reframe rather
+  than grinding on.
 - Track any question only the user can answer that stays unresolved; these become the
   brainstorm's `## Open Questions`, each with a recommended default so the work stays
   executable without the author.
 
 ### 5. Restate and confirm intent
+
+Run this step for `standard` and `deep`. Skip it for `quick` (go straight to Step 6
+after Batch 1 and fill `## Statement of Intent` from Batch 1's answers).
 
 Before writing anything, restate the intent in the user's own words, one line each:
 
@@ -214,7 +239,14 @@ slug: "{{SLUG}}"
 
 ## Interview Rules
 
-- One question per turn; never dump a wall of questions.
+- Batch questions into 1 to 3 turns max (1 for `quick`, 2 for `standard`, up to 3 for
+  `deep`); never drip-feed one question per turn with agent thinking in between, and
+  never exceed 3 batches.
+- Keep each batch independent: within a batch, ask only questions that do not depend on
+  each other's answers; save dependent follow-ups for the next batch.
+- Use a structured question picker when the batch fits its per-call cap (`<=4`
+  questions); otherwise present a numbered markdown list in chat so the user can answer
+  in one compact reply.
 - Every question carries a recommended answer, listed first and marked "(Recommended)".
 - The user can always pick "Other" — treat that as the real answer and adapt.
 - Guard against polite agreement: now and then recommend something you expect the user
@@ -226,8 +258,8 @@ slug: "{{SLUG}}"
 
 ## Quality Bar
 
-Consider the brainstorm complete only when: the intent restate got an explicit yes
-(or is marked auto-confirmed), the problem is framed, the high-leverage
+Consider the brainstorm complete only when: for `standard`/`deep` the intent restate got
+an explicit yes (or is marked auto-confirmed), the problem is framed, the high-leverage
 decisions are resolved and recorded as `DEC-*`, repo grounding is reflected (or its
 absence stated), `## Open Questions` holds only what truly needs the user, and the file
 exists under `research/`.
