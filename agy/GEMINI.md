@@ -33,6 +33,7 @@
 
 ## Artifacts and HTML Pages
 - Default style: fewer words, more visuals (charts, diagrams, stat tiles). Run unslop on all prose before publishing.
+- Do not open or poll Lavish (`lavish-axi`) unless explicitly asked; write the local HTML file, verify with `shot.py`, and link the file.
 - Cite each factual claim to its original source in a footnote. Never cite our own generated files or notes as evidence.
 - Vietnamese when asked: write natural Vietnamese using the source's own terms, not a translation of the English. Put the EN/VI toggle where a phone can see it.
 - On an update, rewrite and merge sections. Remove anything the new information makes outdated instead of appending.
