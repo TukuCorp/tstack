@@ -8,7 +8,7 @@
     "@googleworkspace/cli@0.22.5",
     "@officecli/officecli@1.0.135",
     "@openai/codex@0.154.0",
-    "@opencode/cli@2.4.5",
+    "@opencode/cli@2.4.6",
     "agent-desktop@1.2.0",
     "firebase-tools@15.2.1",
     "firecrawl-cli@1.26.24",
