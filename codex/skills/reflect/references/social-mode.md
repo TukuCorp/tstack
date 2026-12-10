@@ -22,7 +22,7 @@ If it prints `new=0`, say there is nothing new since the last run and stop.
 
 ## 2. Triage
 
-Read `$WORK/social-digest.txt` (one line per item). Mark each item `relevant` or `skip` and give it a theme, such as hooks, evals, supply chain, rule files, browser automation, or a skill to borrow. Keep only tips about the user's agent setup: harnesses, skills, hooks, rule files, tools, workflows. For a batch over about 100 items, give each chunk to a cheaper subagent and spot-check its verdicts against the digest. Open linked posts, repos or READMEs only for relevant items whose line is too thin to judge.
+Read `$WORK/social-digest.txt` (one line per item). Mark each item `relevant` or `skip` and give it a theme, such as hooks, evals, supply chain, rule files, browser automation, or a skill to borrow. Keep only tips about the user's agent setup: harnesses, skills, hooks, rule files, tools, workflows. For a batch over about 100 items, give each chunk to a cheaper subagent and spot-check its verdicts against the digest. Open linked posts, repos or READMEs only for relevant items whose line is too thin to judge. Always open items marked `X-ARTICLE`: the bookmark list shows only an Article's teaser (often "Must read." or nothing), so the line says nothing about its body.
 
 ## 3. Status against the live setup
 

@@ -15,6 +15,22 @@ INLINE = [
     re.compile(INTERP + r"[^\n|;&]*\s-[ce]\s"),               # python -c "...", node -e "..."
     re.compile(r"['\"]@\s*\|\s*(?:&\s*)?" + INTERP),           # @' ... '@ | python -
 ]
+# PowerShell 5.1 mangles quotes in native-exe arguments, so any multi-line or \"-escaped python -c / node -e
+# breaks whatever its length (/reflect 2026-12-10: 4 agy sessions), and so does gws --params '{...}' (2 sessions).
+GWS_SQ_JSON = re.compile(r"\bgws(?:\.exe|\.cmd)?\b[^\n]*--(?:params|json)\s+'\{")
+
+
+def reason_for(cmd):
+    if INLINE[1].search(cmd) and ("\n" in cmd or '\\"' in cmd):
+        return ("Blocked: python -c / node -e with a newline or \\\" breaks in PowerShell 5.1. Per GEMINI.md (Shell on "
+                "Windows), write it with write_file and run the file (python -X utf8 C:/.../script.py).")
+    if cmd.count("\n") + 1 > MAX_LINES and any(p.search(cmd) for p in INLINE):
+        return (f"Blocked: inline interpreter script over {MAX_LINES} lines. Per GEMINI.md (Shell on Windows), write it to a "
+                "scratch file with write_file and run that file (python -X utf8 C:/.../script.py).")
+    if GWS_SQ_JSON.search(cmd):
+        return ("Blocked: PowerShell 5.1 strips the double quotes inside '{...}' passed to gws.exe. Write a Python script "
+                "that calls the native gws.exe with an argument list and json.dumps (GEMINI.md, Google Workspace).")
+    return None
 
 
 def main():
@@ -24,11 +40,10 @@ def main():
         data = {}
     call = data.get("toolCall") or {}
     cmd = (call.get("args") or {}).get("CommandLine") or ""
-    if not isinstance(cmd, str) or cmd.count("\n") + 1 <= MAX_LINES or not any(p.search(cmd) for p in INLINE):
+    reason = reason_for(cmd) if isinstance(cmd, str) else None
+    if not reason:
         return 0  # no output = no decision; agy reads "{}" as deny
-    print(json.dumps({"decision": "deny", "reason": (
-        f"Blocked: inline interpreter script over {MAX_LINES} lines. Per GEMINI.md (Shell on Windows), write it to a "
-        "scratch file with write_file and run that file (python -X utf8 C:/.../script.py).")}))
+    print(json.dumps({"decision": "deny", "reason": reason}))
     return 0
 
 

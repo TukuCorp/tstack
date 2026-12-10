@@ -19,7 +19,7 @@ Decided (do not re-open): <methods, choices and constraints the user or the proj
 ## Evidence rules
 - Allowed, by weight: <official documents, primary sources, dated news from named outlets, ...>.
 - Excluded as evidence: <forums, social media, anonymous testimonials, SEO list sites that copy each other, ...>.
-- If the output carries verbatim quotes, check each one appears on the fetched page by script (normalise whitespace and diacritics) before writing it; a quote not found on the page is dropped and the claim's label lowered. (2026-11-17 PDP8 run: a verifier found invented quotes behind two VERIFIED rows.)
+- If the output carries verbatim quotes, check each one appears on the fetched page by script (normalise whitespace and diacritics) before writing it; a quote not found on the page is dropped and the claim's label lowered. Fetch with Scrapling (`from scrapling.fetchers import Fetcher; Fetcher.get(url, stealthy_headers=True).html_content`), not urllib: some sites (suckhoedoisong.vn) serve urllib a stub page with no article text. A page that still has no article text is NOT FETCHED, not a failed quote. (2026-11-17 PDP8 run: a verifier found invented quotes behind two VERIFIED rows.)
 - Behind every number and key claim, keep the exact sentence from the page and its URL next to the row, so the caller can check it in seconds.
 - Label every claim: VERIFIED (independent or primary source seen; URL and date), PARTIAL, CLAIMED (the subject's own page only), NOT FOUND, UNVERIFIED. Never invent figures, names, licence numbers or contact details. NOT FOUND is an acceptable answer.
 
