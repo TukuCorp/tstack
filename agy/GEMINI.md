@@ -16,6 +16,10 @@
 ## When Uncertain
 - Use the most conventional approach, follow existing patterns, leave a single inline comment documenting the assumption.
 
+## Replies
+- Final message: lead with the deliverable (link or path, then the verdict), then at most five short bullets. Don't restate what the file, page or report already holds.
+- Don't send turns that only say you are waiting on a lane, a render or a watcher; end the turn instead.
+
 ## Shell on Windows
 - Write any script or file longer than a few lines with `write_file`, then run the file. Long programs inlined in `python -c`, `node -e`, heredocs or PowerShell strings break on quotes and backticks.
 - The shell is Windows PowerShell 5.1: chain with `;` or `if ($?) { ... }`, never `&&`; write `Remove-Item -Recurse -Force`, never `-rf` or `-f`.

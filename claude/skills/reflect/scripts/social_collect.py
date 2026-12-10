@@ -6,7 +6,7 @@ GitHub user's public star lists and recent stars, read through `gh api` (--gh-us
 Items already in the seen-state file are skipped, so each run handles only what is new.
 
 Writes to --out:
-  social-new.jsonl   one item per line: id, source, url, author, date, text, links, card
+  social-new.jsonl   one item per line: id, source, url, author, date, text, links, card, article (X only)
   social-digest.txt  one compact line per item, for triage
 """
 
@@ -50,7 +50,8 @@ def from_x(path):
         links = [link.split("?")[0] for link in r.get("links") or [] if "t.co/" not in link]
         items.append({"id": f"x:{m.group(1)}", "source": "x", "url": url, "author": author,
                       "date": (r.get("time") or "")[:10], "text": clean(r.get("text")),
-                      "links": list(dict.fromkeys(links)), "card": clean(r.get("card"))})
+                      "links": list(dict.fromkeys(links)), "card": clean(r.get("card")),
+                      "article": bool(r.get("article"))})
     return items
 
 
@@ -110,6 +111,8 @@ def digest_line(i):
         line += " | L: " + " ".join(i["links"])
     if i["card"]:
         line += f" | C: {i['card'][:120]}"
+    if i.get("article"):
+        line += " | X-ARTICLE: body not captured, open the post"
     return line
 
 

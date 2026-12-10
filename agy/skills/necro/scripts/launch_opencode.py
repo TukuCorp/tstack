@@ -86,6 +86,7 @@ def main(argv=None):
         (oc_state / "model.json").write_text(json.dumps(state), encoding="utf-8")
         env = os.environ.copy()
         env["XDG_STATE_HOME"] = tmp
+        env["WIKI_NO_NOTE"] = "lane"  # lanes don't log to the wiki timeline; note.py honours this
         return subprocess.call(cmd, env=env)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

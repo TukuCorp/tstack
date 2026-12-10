@@ -61,6 +61,9 @@ class SocialCollectTests(unittest.TestCase):
         self.assertEqual(len(digest), 2)
         self.assertTrue(digest[0].startswith("x:111 @alice 2026-12-04 | Ask a second model"))
         self.assertIn("C: Supply chain notes", digest[1])
+        # An X Article shows only its teaser in the bookmark list, so triage must know to open it.
+        self.assertIn("X-ARTICLE", digest[1])
+        self.assertNotIn("X-ARTICLE", digest[0])
         saved = set(json.loads(self.state.read_text(encoding="utf-8"))["seen"])
         self.assertEqual(saved, {"x:111", "x:222", "x:333"})
 
