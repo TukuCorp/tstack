@@ -26,7 +26,6 @@ flowchart LR
 | `agy/` | Antigravity CLI | `~/.gemini/GEMINI.md`, `~/.gemini/config/skills`, `mcp_config.json`, `settings.json` |
 | `shared/` | Cross-tool | `~/AGENTS.md` |
 | `noctty/` | noctty terminal | `%LOCALAPPDATA%/noctty/config.ghostty` and `~/.config/noctty` |
-| `ahk/` | AutoHotkey v2 | `~/.config/ahk/herdr-toggle.ahk` (Home key toggles Herdr window) |
 | `herdr/` | Herdr app | `~/.config/herdr-app` keys, settings, TUI layout, and `AGENTS.local.md` |
 | `machine/` | Global CLIs and shell | `packages.json` (npm, bun, uv tools) and Windows PowerShell profile |
 
