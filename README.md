@@ -4,16 +4,11 @@ Personal agent configuration mirror for coding agents on Windows: skills, agents
 
 This repository is a mirror, not the source of truth. `sync.py` rebuilds each folder from live local files, so edit skills where each tool reads them and run the sync.
 
-```mermaid
-flowchart LR
-    Live["Live Windows Configs (~/.claude, ~/.codex, ~/.gemini, ...)"]
-    Sync["sync.py (redact secrets + paths)"]
-    Repo["TukuCorp/tstack mirror"]
-    Boot["bootstrap.ps1 + restore.py"]
-    NewPC["New Windows Machine"]
-
-    Live --> Sync --> Repo --> Boot --> NewPC
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/architecture-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/architecture-light.svg">
+  <img alt="Architecture diagram" src=".github/assets/architecture-light.svg">
+</picture>
 
 ## Mirrored folders
 
