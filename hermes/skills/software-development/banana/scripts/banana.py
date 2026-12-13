@@ -9,6 +9,7 @@
   banana.py sprites sheet.png --grid 4x2 --out-dir dir [--name walk] [--fps 10]
   banana.py trim   in.wav out.wav --start 5 --length 60 [--lufs -14]
   banana.py check  FILE ...
+  banana.py review FILE ... [--album NAME]          (to the user's phone, through Google Photos)
   banana.py ledger
 
 P and L are text, or @file. Every command prints one JSON line. Exit 0 done, 2 stopped and needs a decision.
@@ -24,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import assets  # noqa: E402
 import flow  # noqa: E402
+import review  # noqa: E402
 from flow import Stop  # noqa: E402
 
 FLOW = "https://flow.google.com/u/{}/"
@@ -223,6 +225,8 @@ def main(argv=None):
     p.set_defaults(fn=lambda a: assets.trim_audio(a.src, a.dst, a.start, a.length, a.lufs))
     p = sub.add_parser("check"); p.add_argument("files", nargs="+")
     p.set_defaults(fn=lambda a: {"files": [assets.check(f) for f in a.files]})
+    p = sub.add_parser("review"); p.add_argument("files", nargs="+"); p.set_defaults(fn=review.review)
+    p.add_argument("--album", help="default: '<project> review'"); p.add_argument("--project", default=Path.cwd().name)
     a = ap.parse_args(argv)
     try:
         print(json.dumps(a.fn(a), ensure_ascii=False))
