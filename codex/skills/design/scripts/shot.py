@@ -9,7 +9,8 @@ file:// URLs.
 Per preset it saves <out>/<preset>.png and prints one line: OK, or the problems found
 (horizontal overflow, visible controls outside the screen). Exit 1 if any preset has problems.
 Look at the PNGs too: the report catches overflow, not ugliness.
-Needs browse connected to a browser (`browse status`); one tab is opened per preset and closed after.
+Uses browse's connected browser, one tab per preset, closed after. If browse fails (disconnected, busy, or a
+full-page capture it can't stitch), the shot is retaken in headless Chrome, which has no logins.
 For a claude.ai artifact, pass the local source file with --artifact (the live URL needs a login,
 and the source lacks the doctype/viewport skeleton the publisher adds).
 """
@@ -72,7 +73,7 @@ try {
   await page.screenshot({ path: png, fullPage: __FULL__ });
   return { dir: files.dir, file: png, probe: JSON.parse(await page.evaluate(__PROBE__)) };
 } finally {
-  await page.close();
+  await page.close().catch(() => {});  // a tab that won't close must not lose the shot
 }
 """
 
@@ -119,6 +120,23 @@ def run_browse(code, timeout=180):
         raise RuntimeError(f"browse execute returned unreadable result: {text.strip()[:400]}") from e
 
 
+def headless_shot(url, preset, png, full):
+    """Same shot and probe in headless Chrome. channel="chrome" because Playwright's own Chromium is often stale."""
+    from playwright.sync_api import sync_playwright
+    width, height, dpr, mobile, ua, touch = PRESETS[preset]
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel="chrome")
+        try:
+            page = b.new_page(viewport={"width": width, "height": height}, device_scale_factor=dpr, is_mobile=mobile,
+                              has_touch=touch, user_agent=ua)
+            page.goto(url, wait_until="load")
+            page.wait_for_timeout(500)
+            page.screenshot(path=str(png), full_page=full)
+            return json.loads(page.evaluate(PROBE.replace("__W__", str(width))))
+        finally:
+            b.close()
+
+
 def shoot(url, preset, out, full):
     width, height, dpr, mobile, ua, touch = PRESETS[preset]
     code = (SCRIPT.replace("__URL__", json.dumps(url)).replace("__NAME__", json.dumps(f"{preset}.png"))
@@ -126,10 +144,14 @@ def shoot(url, preset, out, full):
             .replace("__MOBILE__", "true" if mobile else "false").replace("__UA__", json.dumps(ua))
             .replace("__TOUCH__", "true" if touch else "false").replace("__FULL__", "true" if full else "false")
             .replace("__PROBE__", json.dumps(PROBE.replace("__W__", str(width)))))
-    res = run_browse(code)
     png = out / f"{preset}.png"
-    shutil.copyfile(res["file"], png)
-    probe = res["probe"]
+    try:
+        res = run_browse(code)
+        shutil.copyfile(res["file"], png)
+        probe = res["probe"]
+    except (RuntimeError, subprocess.TimeoutExpired) as e:
+        print(f"{preset}: browse failed, using headless Chrome (no logins): {str(e)[:160]}", file=sys.stderr)
+        probe = headless_shot(url, preset, png, full)
     problems = []
     if probe["sw"] > probe["vw"] + 1:
         problems.append(f"horizontal overflow {probe['sw']}px > {probe['vw']}px screen")

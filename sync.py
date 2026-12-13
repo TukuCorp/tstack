@@ -19,6 +19,8 @@ import tomllib
 from datetime import date
 from pathlib import Path
 
+import project_skills
+
 ROOT = Path(__file__).resolve().parent
 HOME = Path.home()
 REDACTIONS = ROOT / ".private" / "redactions.json"
@@ -384,8 +386,8 @@ def build(mapping):
 
 def scan_repo():
     hits = []
-    for d in TOOL_DIRS:
-        for f in (ROOT / d).rglob("*"):
+    for d in [*TOOL_DIRS, project_skills.PUBLIC_PAGE, project_skills.REGISTRY]:
+        for f in [ROOT / d, *(ROOT / d).rglob("*")]:
             text = f.is_file() and _read_text(f)
             if text:
                 hits += [(f.relative_to(ROOT).as_posix(), h) for h in scan_secrets(text)]
@@ -404,6 +406,11 @@ def main():
     missing = build(mapping)
     for m in missing:
         print(f"skip (not found): ~/{m}")
+    index_problems = project_skills.Index(HOME, ROOT, HOME / "wiki").write()
+    print("\n".join(index_problems) or "project skills index written")
+    if any(p.startswith(project_skills.LEAK) for p in index_problems):
+        print("ABORT: nothing committed.")
+        return 1
     hits = scan_repo()
     for path, h in hits:
         print(f"SECRET? {path}: {h}")

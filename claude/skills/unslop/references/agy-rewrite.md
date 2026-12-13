@@ -7,14 +7,14 @@ hc (herdr-core) runs the terminals behind the Herdr app. `hc --skill` and `hc <c
 ```bash
 echo "$HC_TERMINAL_ID"     # empty = not in hc: do the rewrite yourself
 hc get "$HC_TERMINAL_ID" | jq -r '.labels["herdr.space"] + " " + .labels["herdr.tab"]' | tr -d '\r'   # SPACE TAB
-hc ls                      # reuse a live agy row (coop-agy, unslop-agy) whose hc get shows your TAB in labels["herdr.tab"]
+hc ls                      # reuse a live agy row (coop-agy, unslop-agy) whose hc get shows your TAB in labels["herdr.tab"] and whose header (hc read <agent> --lines 0) shows Gemini 4 Neon (Low)
 ```
 
-If there is none, write the draft first (below) and start agy as your child in a split beside you, on its default model (never pass `--model`), with the job as its launch prompt:
+If there is none, write the draft first (below) and start agy as your child in a split beside you, on Gemini 4 Neon at low effort (another model or tier only if the user names one), with the job as its launch prompt:
 
 ```bash
 hc run --bg --name unslop-agy --cwd "$PWD" --label herdr.space=<SPACE> --label herdr.tab=<TAB> -- \
-  agy --dangerously-skip-permissions -i "<prompt>"
+  agy --dangerously-skip-permissions --model gemini-4-neon-low -i "<prompt>"
 ```
 
 agy takes its first prompt only through `-i`; a bare positional prompt exits with code 2. A folder agy hasn't seen shows a trust screen (`hc get unslop-agy` says `blocked`): read it with `hc read unslop-agy --lines 0`, confirm the folder, `hc keys unslop-agy enter`. The "Auto is now the default agent mode" banner is harmless.

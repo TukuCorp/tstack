@@ -1,0 +1,112 @@
+// Shared helpers. banana builds each browser step as: const job = {...}; + lib.js + <step file>.
+async function bodyText() { try { return await page.locator("body").innerText(); } catch (e) { return ""; } }
+async function snapText() {
+  // within:"body" matters: the default snapshot scopes to the open dialog and hides the prompt box.
+  try { const s = await snapshot({ within: "body" }); return typeof s === "string" ? s : JSON.stringify(s); } catch (e) { return ""; }
+}
+async function visible(loc) { return await loc.first().isVisible().catch(() => false); }
+async function waitFor(fn, timeoutMs, intervalMs, what) {
+  const t0 = Date.now(); let last;
+  while (Date.now() - t0 < timeoutMs) {
+    try { const v = await fn(); if (v) return v; } catch (e) { if (String(e).includes("STOP:")) throw e; last = e; }
+    await page.waitForTimeout(intervalMs || 2000);
+  }
+  throw new Error("timeout waiting for " + (what || "page") + "; last=" + String(last).slice(0, 200));
+}
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const base = (p) => p.split("/").pop().split("\\").pop();
+// Role clicks fail when another layer covers the button, so fall back to the snapshot ref, then an in-page click.
+async function clickSmart(name) {
+  try { await page.getByRole("button", { name }).first().click({ timeout: 10000 }); return "role"; } catch (e) {}
+  try {
+    const m = (await snapText()).match(new RegExp(esc(name) + '"[^\\n]{0,40}\\[ref=(e\\d+)'));
+    if (m) { await ref(m[1]).click({ timeout: 10000 }); return "ref"; }
+  } catch (e) {}
+  const ok = await page.evaluate((n) => {
+    const el = Array.from(document.querySelectorAll("button")).find((b) => ((b.getAttribute("aria-label") || "") + " " + (b.innerText || "")).includes(n));
+    if (!el) return false;
+    el.scrollIntoView({ block: "center" }); el.click(); return true;
+  }, name);
+  if (!ok) throw new Error("could not click " + name);
+  return "evaluate";
+}
+async function wall() {
+  const t = await bodyText();
+  if (/verify it.s you|unusual activity|captcha|choose an account|2-step verification/i.test(t) || /accounts\.google\.com/.test(page.url()))
+    throw new Error("STOP: sign-in or captcha page; the user has to clear it");
+}
+const promptBox = () => page.getByRole("textbox", { name: "What do you want to create?" });
+// The side panel slides in, and clicks land on whatever is under it until it stops.
+async function waitPrompt() {
+  let last = "";
+  await waitFor(async () => {
+    await wall();
+    if (!(await visible(promptBox()))) return false;
+    const b = await promptBox().first().boundingBox();
+    const now = b ? [b.x, b.y, b.width].map(Math.round).join() : "", still = now && now === last;
+    last = now;
+    return still;
+  }, 60000, 1200, "the Flow prompt box");
+}
+async function ingredientCount() { const m = (await snapText()).match(/button "Ingredient"|button "Image ingredient"/g); return m ? m.length : 0; }
+async function newProject() {
+  await page.goto(job.home, { timeout: 60000 });
+  await waitFor(async () => { await wall(); return (await visible(page.getByRole("button", { name: "New project" }))); }, 45000, 2000, "New project");
+  await page.getByRole("button", { name: "New project" }).first().click({ timeout: 10000 });
+  await waitPrompt();
+}
+async function backToPrompt() {
+  for (let i = 0; i < 3 && !(await visible(promptBox())); i++) {
+    await page.getByRole("button", { name: "Back" }).first().click({ timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(1200);
+  }
+  if (!(await visible(promptBox()))) await page.keyboard.press("Escape");
+  await waitPrompt();
+}
+// Uploads do not attach themselves: each file is an option to click, sometimes followed by "Add to prompt".
+// Attached images carry no file name, so the prompt has to call them "image 1", "image 2" in this order.
+async function attach(paths) {
+  if (!paths.length) return 0;
+  const start = await ingredientCount();
+  await clickSmart("Add ingredients to the prompt box");
+  await page.waitForTimeout(1500);
+  try { await page.getByRole("button", { name: "Upload media" }).first().setInputFiles(paths, { timeout: 60000 }); }
+  catch (e) { await page.locator('input[type="file"]').first().setInputFiles(paths, { timeout: 60000 }); }
+  await page.waitForTimeout(1500);
+  const agree = page.getByRole("button", { name: "I agree" });
+  if (await visible(agree)) await agree.first().click({ timeout: 8000 });
+  await waitFor(async () => { const t = await bodyText(); return paths.every((p) => t.includes(base(p))) && !t.includes("Uploading"); }, 120000, 3000, "uploads");
+  await page.waitForTimeout(4000);
+  for (const p of paths) {
+    const before = await ingredientCount();
+    for (let i = 0; i < 3 && (await ingredientCount()) <= before; i++) {
+      if (!(await visible(page.getByRole("button", { name: "Upload media" })))) { await clickSmart("Add ingredients to the prompt box"); await page.waitForTimeout(1500); }
+      await page.getByRole("option", { name: base(p) }).first().click({ timeout: 15000 });
+      await page.waitForTimeout(1500);
+      const add = page.getByRole("button", { name: "Add to prompt" });
+      if (await visible(add)) { await add.first().click({ timeout: 10000 }); await page.waitForTimeout(2000); }
+    }
+  }
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(1000);
+  return (await ingredientCount()) - start;
+}
+async function submit(text) { await promptBox().first().fill(text, { timeout: 20000 }); await page.keyboard.press("Enter"); await page.waitForTimeout(3000); }
+async function decide(label) {
+  if (label !== "Approve" && label !== "Reject") throw new Error("STOP: refusing decision " + label);
+  const m = (await snapText()).match(new RegExp('radio "' + label + '"[^\\n]{0,40}\\[ref=(e\\d+)'));
+  if (m) await ref(m[1]).click({ timeout: 10000 });
+  else await page.getByRole("radio", { name: label, exact: true }).first().click({ timeout: 15000 });
+  await page.waitForTimeout(2500);
+  return label;
+}
+async function downloadFromEditor(labels) {
+  await waitFor(async () => { const b = page.getByRole("button", { name: "Download media" }).first(); return (await b.isVisible().catch(() => false)) && (await b.isEnabled().catch(() => false)); }, 300000, 3000, "Download media");
+  await page.getByRole("button", { name: "Download media" }).first().click({ timeout: 15000 });
+  await page.waitForTimeout(2500);
+  for (const lab of labels) {
+    const it = page.getByRole("menuitem", { name: lab });
+    if (await visible(it)) { await it.first().click({ timeout: 10000 }); await page.waitForTimeout(4000); return lab; }
+  }
+  throw new Error("none of these download sizes are offered: " + labels.join(", "));
+}

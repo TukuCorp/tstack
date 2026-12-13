@@ -1,7 +1,10 @@
-"""End-to-end tests for scripts/shot.py with a real agent-browser (nothing mocked).
+"""End-to-end tests for scripts/shot.py with browse and a real browser (nothing mocked).
 
-Run: python -X utf8 tests/test_shot.py   (from the skill directory; needs agent-browser on PATH)
+Run: python -X utf8 tests/test_shot.py   (from the skill directory; needs browse on PATH, connected
+to a browser). Skips when browse is not installed or not connected.
 """
+import json
+import os
 import shutil
 import subprocess
 import sys
@@ -21,12 +24,23 @@ GOOD = ('<!doctype html><meta name="viewport" content="width=device-width">'
         '<body style="margin:0"><button>EN|VI</button><p>Fits on every screen.</p></body>')
 
 
+def browse_ready():
+    if not shutil.which("browse"):
+        return False
+    r = subprocess.run(["browse", "status", "--json"], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", shell=(os.name == "nt"))
+    try:
+        return json.loads(r.stdout or "{}").get("connected") is True
+    except ValueError:
+        return False
+
+
 def run(target, out):
     return subprocess.run([sys.executable, "-X", "utf8", str(SHOT), str(target), "--out", str(out)],
                           capture_output=True, text=True, timeout=180)
 
 
-@unittest.skipUnless(shutil.which("agent-browser"), "agent-browser not installed")
+@unittest.skipUnless(browse_ready(), "browse not installed or not connected")
 class ShotTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -66,6 +80,28 @@ class ShotTest(unittest.TestCase):
         pngs = sorted(p.name for p in out.glob("*.png"))
         self.assertEqual(pngs, ["desktop.png", "phone-landscape.png", "phone.png"])
         self.assertTrue(all((out / n).stat().st_size > 1000 for n in pngs))
+
+
+class FallbackTest(unittest.TestCase):
+    """browse is down: a stub that exits 1 stands in for it; the headless Chrome that takes over is real."""
+
+    def test_browse_failure_still_gives_the_shots_and_the_verdict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "browse.cmd").write_text("@echo The browser isn't answering 1>&2\n@exit /b 1\n", encoding="utf-8")
+            stub = tmp / "browse"
+            stub.write_text("#!/bin/sh\necho \"The browser isn't answering\" >&2\nexit 1\n", encoding="utf-8")
+            stub.chmod(0o755)
+            env = {**os.environ, "PATH": f"{tmp}{os.pathsep}{os.environ['PATH']}"}
+            for name, html, code in (("good.html", GOOD, 0), ("bad.html", BAD, 1)):
+                (tmp / name).write_text(html, encoding="utf-8")
+                out = tmp / name[:-5]
+                r = subprocess.run([sys.executable, "-X", "utf8", str(SHOT), str(tmp / name), "--full", "--out", str(out)],
+                                   capture_output=True, text=True, timeout=180, env=env)
+                self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
+                self.assertIn("headless Chrome", r.stderr)
+                self.assertEqual(len(list(out.glob("*.png"))), 3)
 
 
 if __name__ == "__main__":

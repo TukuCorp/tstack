@@ -28,6 +28,10 @@ Each tool loads only files in its own folders (since 2026-11-24). The shared `~/
 
 `agy/GEMINI.md` mirrors every Codex rule section plus the Claude Code workflow sections (enforced by tests). `agy/settings.json` sets the default model and `showThinking: true` without `trustedWorkspaces`.
 
+## Project skills
+
+Skills that live in a project's own repo are indexed in [`PROJECT-SKILLS.md`](PROJECT-SKILLS.md), not copied. To list a project, add its path and purpose to `project-skills.json`; `sync.py` rebuilds the page. Only projects with a public GitHub repo go there. Private ones are registered in the private wiki, and the sync aborts if a listed repo turns out to be private. `/reflect` runs `python project_skills.py --check` to find unlisted projects and stale pages.
+
 ## What is never published
 
 - Auth files, sessions, history, logs, caches, databases, `.env`, backups (`*.bak*`), drafts, and disabled files.
