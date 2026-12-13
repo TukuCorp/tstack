@@ -62,6 +62,11 @@ def result_step(text, epoch):
                                                      fld(2, msg(fld(1, text))))))
 
 
+def denied_step(command, reason, epoch):
+    return msg(fld(1, 132), meta(epoch), fld(31, msg(fld(2, reason))),
+               fld(140, msg(fld(1, msg(fld(1, "CommandLine"), fld(2, command))))))
+
+
 def write_conversation(path, steps):
     path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(path)
@@ -108,6 +113,18 @@ class AgyParseTests(unittest.TestCase):
         self.assertIn("Done: PASS", text)
         self.assertIn("tool:run_command", text)
         self.assertIn("Traceback", text)
+
+    def test_hook_denial_is_shown_not_the_longer_command(self):
+        command = "python -c " + "x = 1; " * 100
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "conversations" / "conv-2.db"
+            epoch = int(time.time())
+            write_conversation(db, [user_step("go", "", epoch),
+                                    model_step("", [("c1", "run_command", {"CommandLine": command})], epoch + 1),
+                                    denied_step(command, "tool call denied by pre-tool hook: Blocked", epoch + 2)])
+            _, stats, entries, _ = parse_agy_session(db, set(), {})
+        self.assertIn("denied by pre-tool hook", "\n".join(str(e) for e in entries))
+        self.assertEqual(stats["error_outputs"], 1)
 
     def test_cutoff_and_empty_conversations(self):
         with tempfile.TemporaryDirectory() as tmp:

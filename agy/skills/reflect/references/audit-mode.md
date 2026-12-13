@@ -36,6 +36,16 @@ python -I "$SKILL_ROOT/scripts/check_catalog.py" --inventory "$WORK/inventory.js
 
 Deterministic, zero-token check over the discovered skills: flags missing frontmatter, `name != directory` mismatches, broken `references/`/`scripts/`/`scorers/` links (Tier 1), plus TF-IDF description collisions and weak descriptions (Tier 2). Feed verified structural bugs and real routing collisions into Step 4 alongside transcript findings.
 
+## 1c. Project skills index
+
+If `$HOME/Downloads/tstack/project_skills.py` exists, run `python -I "$HOME/Downloads/tstack/project_skills.py" --check`. It reports projects with skills that no registry lists, listed projects whose skills are gone, stale index pages, and private repos in the public registry. Also compare the purpose line of each project in the sampled sessions with what its skills now do.
+
+Put the registry changes this calls for in the report as one suggestion named `project skills index`. They are factual, so the two-session quote rule doesn't apply. Once approved, edit the registry (`project-skills.json` in tstack for PUBLIC GitHub repos, in `~/wiki` for everything else) and run the script again without `--check`. If only the pages are stale, just rebuild them and say so.
+
+## 1d. Personal site calendar
+
+If `$HOME/Downloads/tukucorp.github.io/scripts/update_contributions.py` exists, run `python -X utf8 "$HOME/Downloads/tukucorp.github.io/scripts/update_contributions.py" --push` once per audit. It refreshes the GitHub contribution calendar on the Sidequest page, checks the page, commits and publishes. The user asked for this on every reflect, so don't wait for approval. If it stops (uncommitted work, unpushed commits, a failed check), change nothing in that repo and put its message in the final summary.
+
 ## 2. Score each transcript
 
 Rubrics: `scorers/efficiency.md`, `scorers/code-quality.md`, `scorers/procedure-compliance.md`, `scorers/verbosity.md`. For each file in `$WORK/transcripts/`, record per scorer: label, numeric score from the rubric's table, and a 1 to 3 sentence reason citing specifics. Code quality applies only where the transcript shows code changes; otherwise record `insufficient_evidence` and exclude it from that average and from the failed-conversation filter.

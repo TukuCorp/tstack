@@ -6,7 +6,7 @@ wire format. Field numbers were read off agy 1.5.16 on 2026-11-25:
   payload.1 = step type; payload.5.1.1 = epoch seconds
   type 14  user input:   19.2 text, 19.12.12 workspace file:// URI
   type 15  model turn:   20.1 reply text, 20.3 thinking, 20.7 tool calls (1 id, 2 name, 3 JSON args)
-  type 132 tool result:  longest text leaf
+  type 132 tool result:  31.2 error or hook denial, else 140.2 output (140.1 echoes the call arguments)
   type 101 notification: 114.1 text
 history.jsonl maps conversationId -> workspace as a fallback for the working directory.
 """
@@ -126,6 +126,12 @@ def longest_text(b, depth=0, skip=(5,)):
     return best
 
 
+def result_text(payload):
+    """What a tool call returned. The longest leaf alone would show a long command in place of its short error."""
+    output = max((longest_text(v) for v in get(payload, 140, 2)), key=len, default="")
+    return get_text(payload, 31, 2) or output or longest_text(payload)
+
+
 def step_time(payload):
     secs = get(payload, 5, 1, 1)
     if secs and isinstance(secs[0], int):
@@ -222,7 +228,7 @@ def parse_agy_session(db_path, skill_names, workspaces):
                 skills_used |= detect_skill_candidates(args) & skill_set
                 entries.append((f"tool:{name}", truncate(args, MAX_TOOL_CHARS)))
         elif step_type in (TOOL_RESULT, NOTICE):
-            text = get_text(payload, 114, 1) if step_type == NOTICE else longest_text(payload)
+            text = get_text(payload, 114, 1) if step_type == NOTICE else result_text(payload)
             if text:
                 low = text[:300].lower()
                 if "error" in low or "traceback" in low or "denied" in low:

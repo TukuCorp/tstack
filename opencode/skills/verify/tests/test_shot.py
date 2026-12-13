@@ -82,5 +82,27 @@ class ShotTest(unittest.TestCase):
         self.assertTrue(all((out / n).stat().st_size > 1000 for n in pngs))
 
 
+class FallbackTest(unittest.TestCase):
+    """browse is down: a stub that exits 1 stands in for it; the headless Chrome that takes over is real."""
+
+    def test_browse_failure_still_gives_the_shots_and_the_verdict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "browse.cmd").write_text("@echo The browser isn't answering 1>&2\n@exit /b 1\n", encoding="utf-8")
+            stub = tmp / "browse"
+            stub.write_text("#!/bin/sh\necho \"The browser isn't answering\" >&2\nexit 1\n", encoding="utf-8")
+            stub.chmod(0o755)
+            env = {**os.environ, "PATH": f"{tmp}{os.pathsep}{os.environ['PATH']}"}
+            for name, html, code in (("good.html", GOOD, 0), ("bad.html", BAD, 1)):
+                (tmp / name).write_text(html, encoding="utf-8")
+                out = tmp / name[:-5]
+                r = subprocess.run([sys.executable, "-X", "utf8", str(SHOT), str(tmp / name), "--full", "--out", str(out)],
+                                   capture_output=True, text=True, timeout=180, env=env)
+                self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
+                self.assertIn("headless Chrome", r.stderr)
+                self.assertEqual(len(list(out.glob("*.png"))), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

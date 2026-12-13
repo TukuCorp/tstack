@@ -17,6 +17,7 @@ Strip a trailing `\r` from ids parsed on Windows: a label with one silently miss
 
 ```bash
 hc get coop-agy        # or coop-claude; reuse only if live and .labels["herdr.tab"] equals your TAB
+# live in another tab = another project's peer: leave it, name yours coop-agy-<slug> (or coop-claude-<slug>), use that name everywhere below
 ```
 
 To start it, launch it as your child in a split beside you, with the kickoff prompt in the launch command (a send to a booting agent can be dropped):
