@@ -17,6 +17,7 @@ One tool makes the assets: `scripts/banana.py` next to this file. Run it with `p
 | Clip, 8 s 720p | `video --start a.png [--end b.png] --budget N` | 10 credits each |
 | Music bed, theme, loop | `music --prompt @p.txt --bpm 80 --length 90` | free |
 | Exact length and loudness | `trim in.wav out.wav --start 5 --length 60` | local |
+| User reviews on their phone | `review a.png b.mp4 c.wav [--album "x review"]` | free |
 
 ## Steps
 
@@ -24,9 +25,20 @@ One tool makes the assets: `scripts/banana.py` next to this file. Run it with `p
 2. **Write the prompt to a file** using the matching reference below. Keep prompt files beside the assets so they can be rerun.
 3. **Pilot.** Make one to three assets, open them, then run the rest.
 4. **Look at every result** before using it: open the image, the `.strip.png` that `video` writes, and the sprite sheet on a loud background colour. You cannot hear audio: report the measured numbers and ask the user to listen.
-5. **Hand over** the files, the prompts, and the credits spent (`banana.py ledger`).
+5. **Review with the user.** See below. Wait for the verdict at each gate: the style image and character sheets, the pilot, then the final set.
+6. **Hand over** the files, the prompts, and the credits spent (`banana.py ledger`).
 
 Read only what you need: `references/images.md` (prompts, edits, sprites, textures), `references/video.md` (clips that move well), `references/music.md` (scores and loops).
+
+## Review on the phone
+
+`review` puts the files you name into a private Google Photos album ("<project> review" unless you pass `--album`), where the user looks at them on their phone.
+
+- Drop your own rejects first. Send the candidates worth choosing between, and for a fix say which number it replaces.
+- Every file gets a number that stays unique in that album, and the first picture of each batch is a sheet showing the numbers and names. Audio arrives as a video with its waveform, since Photos takes no sound files.
+- Tell the user the album name, what each number is, and the one question you need answered. They can reply "2 yes, 5 darker". `~/.banana/reviews.jsonl` maps numbers back to files, also in a later session.
+- A fixed file gets a new number. The same file is never sent twice. Files over 50 MB need a smaller review copy.
+- It uploads only to the account in `review_email` in `~/.banana/config.json`. If that is missing, ask which account. Never share the album and never send client material.
 
 ## Rules
 
