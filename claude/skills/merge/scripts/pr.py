@@ -14,7 +14,7 @@ gate is read-only. merge runs the same gate again, then merges with --match-head
 lands in between fails the merge. It never uses --admin or --auto, and it reads the PR back before it says merged.
 
 --by names the agent running the command. A review counts only when the other agent wrote it, the comment came
-from this gh account, and it covers the current commit or the same patch (a clean rebase keeps the patch).
+from this gh account, and it covers the current commit. Any push, a rebase included, needs a new review.
 A verify report counts only when verify_run.py wrote "verified" for the current commit on a clean tree.
 
 Exit codes: 0 pass, reviewed or merged; 1 blocked (one line per reason, "- key: why"); 2 bad arguments or gh failed.
@@ -36,10 +36,10 @@ WAIVABLE = re.compile(r"review|verify|one-way|threads|behind|checks-missing|chan
 GOOD_CHECK = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 DOCS = re.compile(r"(^|/)docs/|\.(md|txt|rst|png|jpe?g|gif|svg|webp|pdf)$", re.I)
 TESTS = re.compile(r"(^|/)tests?/|(^|/)test_[^/]*$|_test\.[^/]+$|\.(test|spec)\.[^/]+$|(^|/)conftest\.py$")
-PR_FIELDS = ("number,url,state,isDraft,baseRefName,headRefName,headRefOid,mergeable,mergeStateStatus,"
+PR_FIELDS = ("number,url,state,isDraft,baseRefName,headRefName,headRefOid,mergeable,"
              "reviewDecision,isCrossRepository,mergeCommit,comments,statusCheckRollup")
 THREADS = """query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p){
-reviewThreads(first:100){nodes{isResolved}}}}}"""
+reviewThreads(first:100){nodes{isResolved}pageInfo{hasNextPage}}}}}"""
 RETRIES = 6
 RETRY_SECONDS = float(os.environ.get("PR_RETRY_SECONDS", "3"))
 
@@ -66,16 +66,6 @@ class GitHub:
         return json.loads(self(*args))
 
 
-def patch_id(gh, repo, pr):
-    """Fingerprint of the PR's diff. None when there is no readable diff; then only the exact commit matches."""
-    try:
-        diff = gh("pr", "diff", str(pr), "-R", repo)
-    except Failure:
-        return None
-    r = subprocess.run(["git", "patch-id", "--stable"], input=diff.encode("utf-8"), capture_output=True)
-    return r.stdout.decode().split()[0] if r.returncode == 0 and r.stdout.strip() else None
-
-
 def read_pr(gh, repo, pr):
     """The live PR. GitHub answers UNKNOWN while it recomputes mergeability, so ask again a few times."""
     for attempt in range(RETRIES):
@@ -85,12 +75,17 @@ def read_pr(gh, repo, pr):
         time.sleep(RETRY_SECONDS)
 
 
+def run_order(check):
+    """Newest wins, and an unfinished run beats any finished one: a queued re-run has no start time yet."""
+    return check.get("status", "COMPLETED") != "COMPLETED", check.get("startedAt") or ""
+
+
 def check_reasons(gh, repo, pr):
     latest = {}
     for c in pr["statusCheckRollup"] or []:
         name = c.get("name") or c.get("context")
         key = (c.get("workflowName"), name)
-        if key not in latest or (c.get("startedAt") or "") >= (latest[key].get("startedAt") or ""):
+        if key not in latest or run_order(c) >= run_order(latest[key]):
             latest[key] = c
     reasons = []
     for (_, name), c in latest.items():
@@ -114,18 +109,18 @@ def pr_workflows(gh, repo, sha):
         raise
     raw = ("-H", "Accept: application/vnd.github.raw")
     return [n for n in names if n.endswith((".yml", ".yaml"))
-            and re.search(r"\bpull_request\b", gh("api", *raw, f"{root}/{n}?ref={sha}"))]
+            and re.search(r"\bpull_request(_target)?\b", gh("api", *raw, f"{root}/{n}?ref={sha}"))]
 
 
-def review_reason(gh, repo, pr, by):
-    """(reason or None, summary). The other agent's newest receipt that covers this code decides."""
-    patch, found = patch_id(gh, repo, pr["number"]), None
+def review_reason(pr, by):
+    """(reason or None, summary). The other agent's newest receipt for this commit decides."""
+    found = None
     for c in sorted(pr["comments"], key=lambda c: c.get("createdAt") or ""):
         m = RECEIPT.match(c["body"])
         if not m or not c.get("viewerDidAuthor"):
             continue
         r = json.loads(m.group(1))
-        if r.get("by") in AGENTS and r["by"] != by and (r["head"] == pr["headRefOid"] or (patch and r["patch"] == patch)):
+        if r.get("by") in AGENTS and r["by"] != by and r["head"] == pr["headRefOid"]:
             found = r
     if not found:
         return [("review", f"no review of this commit by the other agent ({other(by)})")], "none"
@@ -144,7 +139,8 @@ def verify_reason(head, files):
     root = Path(r.stdout.strip()) if r.returncode == 0 else Path.cwd()
     reports = sorted((root / "reports").glob("verify-*.md"), key=lambda p: (p.stat().st_mtime, p.name), reverse=True)
     for p in reports:
-        front = dict(re.findall(r"(?m)^(verdict|head_sha|patch_id): *(\S+)", p.read_text(encoding="utf-8")[:1500]))
+        header = re.match(r"---\n(.*?)\n---\n", p.read_text(encoding="utf-8"), re.S)
+        front = dict(re.findall(r"(?m)^(verdict|head_sha|patch_id): *(\S+)", header.group(1) if header else ""))
         if front.get("head_sha") != head or front.get("patch_id") != "null":
             continue
         ok = front.get("verdict") == "verified"
@@ -183,14 +179,16 @@ def gate(gh, repo_info, a, head=None):
         reasons.append(("changes-requested", "a person asked for changes"))
     owner, name = repo.split("/")
     threads = gh.json("api", "graphql", "-f", f"query={THREADS}", "-f", f"o={owner}", "-f", f"n={name}",
-                      "-F", f"p={a.pr}")["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]
-    unresolved = sum(not t["isResolved"] for t in threads)
+                      "-F", f"p={a.pr}")["data"]["repository"]["pullRequest"]["reviewThreads"]
+    unresolved = sum(not t["isResolved"] for t in threads["nodes"])
     if unresolved:
         reasons.append(("threads", f"{unresolved} unresolved review threads"))
+    elif threads["pageInfo"]["hasNextPage"]:
+        reasons.append(("threads", "more than 100 review threads; check the rest by hand"))
     files = [f for f in gh("api", "--paginate", f"repos/{repo}/pulls/{a.pr}/files", "--jq", ".[].filename").split("\n") if f]
     facts = [f"commit {sha}"]
     for label, (found, fact) in (
-            ("checks", check_reasons(gh, repo, pr)), ("review", review_reason(gh, repo, pr, a.by)),
+            ("checks", check_reasons(gh, repo, pr)), ("review", review_reason(pr, a.by)),
             ("verify", verify_reason(sha, files)), ("base", behind_reason(gh, repo, pr["baseRefName"], sha, files))):
         reasons += found
         facts.append(f"{label}: {fact}")
@@ -258,7 +256,7 @@ def cmd_review(gh, info, a):
     if pr["headRefOid"] != a.head:
         print(f"- head-moved: you reviewed {a.head[:9]}, the PR is now at {pr['headRefOid'][:9]}; review the new commit")
         return 1
-    receipt = json.dumps({"head": a.head, "patch": patch_id(gh, repo, a.pr), "verdict": a.verdict, "door": a.door,
+    receipt = json.dumps({"head": a.head, "verdict": a.verdict, "door": a.door,
                           "by": a.by, "model": a.model.replace("--", "-").replace(">", "")})
     text = Path(a.body_file).read_text(encoding="utf-8-sig").strip()
     body = (f"<!-- merge-review {receipt} -->\n> [!NOTE]\n> 🤖 **Review by {a.model}**, an AI agent, of commit "

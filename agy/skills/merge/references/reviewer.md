@@ -1,6 +1,6 @@
 # Reviewer prompt
 
-Fill the `<...>` slots and pass it as the reviewer's first prompt. Write literal values: `$` variables mean something else in its terminal. `<pr.py>` is the absolute path of your own copy.
+Fill the `<...>` slots and save it to a temp file. The reviewer's first prompt is then one line, "You are the reviewer for a pull request. Read <file> and do exactly what it says.", which keeps quotes out of the launch command. Write literal values: `$` variables mean something else in its terminal. `<pr.py>` is the absolute path of your own copy.
 
 ```
 Review pull request <url> at commit <full sha>. You did not write it. The checkout is <root>, already at that commit.

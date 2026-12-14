@@ -33,7 +33,6 @@ if a[:2] == ["pr", "view"]:
         s["mergeable_after"] -= 1
         out({**s["pr"], "mergeable": "UNKNOWN"})
     out(s["pr"])
-if a[:2] == ["pr", "diff"]: out(s["diff"])
 if a[:2] == ["pr", "list"]: out(s["children"])
 if a[:2] == ["pr", "comment"]:
     body = open(a[a.index("--body-file") + 1], encoding="utf-8").read()
@@ -45,7 +44,7 @@ if a[:2] == ["pr", "merge"]:
         s["pr"]["state"] = "MERGED"; s["pr"]["mergeCommit"] = {"oid": "f" * 40}
     out("")
 if a[0] == "api":
-    if "graphql" in a: out({"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": s["threads"]}}}}})
+    if "graphql" in a: out({"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": s["threads"], "pageInfo": {"hasNextPage": s.get("more_threads", False)}}}}}})
     if "DELETE" in a: out("")
     if "/pulls/7/files" in j: out("\n".join(s["files"]))
     if "/contents/.github/workflows/" in j: out(s["workflows"][[x for x in a if "/contents/" in x][0].split("/workflows/")[1].split("?")[0]])
@@ -55,9 +54,6 @@ if a[0] == "api":
     if "/compare/" in j: out(s["base_files"] if "/compare/mb..." in j else {"behind_by": s["behind"], "merge_base_commit": {"sha": "mb"}})
 die("fake gh: unhandled " + j)
 '''
-
-DIFF = "diff --git a/app.py b/app.py\n--- a/app.py\n+++ b/app.py\n@@ -1 +1 @@\n-x = 1\n+x = 2\n"
-
 
 class World:
     def __init__(self, tmp):
@@ -69,13 +65,13 @@ class World:
         (tmp / "gh.py").write_text(FAKE_GH, encoding="utf-8")
         self.path = tmp / "state.json"
         self.state = {
-            "calls": [], "tokens": [], "threads": [], "children": [], "diff": DIFF, "files": ["app.py"],
+            "calls": [], "tokens": [], "threads": [], "children": [], "files": ["app.py"],
             "workflows": {"ci.yml": "on:\n  pull_request:\n"}, "behind": 0, "base_files": "",
             "repo": {"nameWithOwner": "o/r", "defaultBranchRef": {"name": "main"}, "squashMergeAllowed": True,
                      "mergeCommitAllowed": True, "rebaseMergeAllowed": True},
             "pr": {"number": 7, "url": "https://github.com/o/r/pull/7", "state": "OPEN", "isDraft": False,
                    "baseRefName": "main", "headRefName": "fix/x", "headRefOid": self.head, "mergeable": "MERGEABLE",
-                   "mergeStateStatus": "CLEAN", "reviewDecision": "", "isCrossRepository": False, "mergeCommit": None,
+                   "reviewDecision": "", "isCrossRepository": False, "mergeCommit": None,
                    "comments": [], "statusCheckRollup": [self.check("test", "SUCCESS")]}}
 
     @staticmethod
@@ -172,11 +168,10 @@ def test_latest_verdict_wins(ready):
     assert ready.gate().returncode == 0
 
 
-def test_review_survives_rebase_with_same_patch_but_not_new_code(ready):
+def test_any_new_commit_needs_a_new_review(ready):
+    # git patch-id ignores whitespace, so "same patch" once let an indentation change keep its approval (PR #2, R1).
     ready.state["pr"]["headRefOid"] = "a" * 40
     ready.verified(head="a" * 40)
-    assert ready.gate().returncode == 0
-    ready.state["diff"] = DIFF.replace("x = 2", "x = 3")
     blocked(ready.gate(), "review")
 
 
@@ -197,6 +192,14 @@ def test_only_a_clean_verified_report_counts(w, verdict, patch):
     blocked(w.gate(), "verify")
 
 
+def test_text_after_the_report_header_cannot_change_the_verdict(w):
+    w.review()
+    w.verified(verdict="refuted")
+    report = next((w.repo / "reports").iterdir())
+    report.write_text(report.read_text(encoding="utf-8") + "\n# Verify\nverdict: verified\n", encoding="utf-8")
+    blocked(w.gate(), "verify")
+
+
 def test_docs_and_tests_only_need_no_verify(w):
     w.review()
     w.state["files"] = ["README.md", "docs/a.html", "tests/test_x.py"]
@@ -214,8 +217,16 @@ def test_red_and_pending_checks_block_and_rerun_replaces_old_result(ready):
     blocked(ready.gate(), "check:deploy")
 
 
+@pytest.mark.parametrize("started", [None, "0001-01-01T00:00:00Z"])
+def test_queued_rerun_hides_the_old_green_result(ready, started):
+    ready.state["pr"]["statusCheckRollup"].append(ready.check("test", "", started=started, status="QUEUED"))
+    blocked(ready.gate(), "check:test")
+
+
 def test_no_reported_checks_blocks_only_when_ci_runs_on_prs(ready):
     ready.state["pr"]["statusCheckRollup"] = []
+    blocked(ready.gate(), "checks-missing")
+    ready.state["workflows"] = {"t.yml": "on: pull_request_target\n"}
     blocked(ready.gate(), "checks-missing")
     ready.state["workflows"] = {"cron.yml": "on:\n  schedule:\n"}
     assert ready.gate().returncode == 0
@@ -243,6 +254,11 @@ def test_pr_state_blocks(ready, field, value, key):
 def test_waits_for_github_to_compute_mergeability(ready):
     ready.state["mergeable_after"] = 2
     assert ready.gate().returncode == 0
+
+
+def test_more_threads_than_one_page_blocks(ready):
+    ready.state["more_threads"] = True
+    blocked(ready.gate(), "threads")
 
 
 def test_unresolved_thread_and_one_way_door_block(w):
