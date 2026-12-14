@@ -56,6 +56,7 @@
 - Mark items complete as you go.
 - Add a review/results section to `activeContext.md` after completion.
 - When I correct the same thing twice: record the pattern and a rule that prevents recurrence, as a hook or lint rule if it must never bend. Project-specific → `lessons.md` at project root. Applies across projects → this global file (and the other harnesses' global rule files).
+- Pull requests: when I ask to open, review, land or merge one, use the `merge` skill. Merge only when I ask, and only through its `pr.py merge`, which checks CI, the other agent's review and the verify report for that exact commit.
 - Review `lessons.md` at session start for project-relevant rules.
 
 ## Google Workspace
