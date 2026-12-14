@@ -91,6 +91,6 @@ It re-reads everything live: open, no conflict, checks green, threads resolved, 
 
 ## 7. Clean up and report
 
-Switch to the default branch, `git pull --ff-only`, then delete the local branch (and its worktree) if its tip is the commit that merged. If the pull can't fast-forward, change nothing and report what has diverged. Close the reviewer pane if you started it. If merging deploys something, check the live result.
+Close the reviewer pane if you started it (on Windows it holds the worktree folder open). Switch to the default branch, `git pull --ff-only`, then delete the local branch (and its worktree) if its tip is the commit that merged. If the pull can't fast-forward, change nothing and report what has diverged. If merging deploys something, check the live result.
 
 Report: PR link and merge commit, what changed in one line, proof (checks, verify, reviewer's verdict), findings you declined, anything waived and on whose word.
