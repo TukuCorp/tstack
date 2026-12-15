@@ -30,16 +30,15 @@ class RuleFileTests(unittest.TestCase):
         self.assertEqual(missing, [], "each rule file needs the agent-unit Estimates section")
 
     def test_agy_rules_contain_codex(self):
-        # agy (~/.gemini/GEMINI.md) carries every Codex section verbatim plus the Claude Code
-        # workflow sections (2026-11-24); a Codex rule edit must be copied into agy too.
-        agy = (ROOT / "agy/GEMINI.md").read_text(encoding="utf-8")
+        # agy (~/.gemini/GEMINI.md) carries every Codex rule verbatim, in any section, plus the
+        # Claude Code workflow sections and its own rules; a Codex rule edit must be copied into agy too.
+        agy = (ROOT / "agy/GEMINI.md").read_text(encoding="utf-8").splitlines()
         # Self-paths and file-writing tools differ by design: each harness names its own.
         codex = (ROOT / "codex/AGENTS.md").read_text(encoding="utf-8").replace(
             "/.codex/skills/", "/.gemini/config/skills/").replace(
             "`apply_patch` (`*** Add File: <path>`, every content line prefixed `+`)", "`write_file`")
-        sections = [sec.strip() for sec in re.split(r"(?m)^(?=## )", codex) if sec.strip()]
-        missing = [sec.splitlines()[0] for sec in sections if sec not in agy]
-        self.assertEqual(missing, [], "agy/GEMINI.md lost or changed these Codex sections")
+        missing = [line for line in codex.splitlines() if line.strip() and line not in agy]
+        self.assertEqual(missing, [], "agy/GEMINI.md lost or changed these Codex rules")
         for heading in ("## Initialization", "## Debugging Rules", "## Task Management", "## Subagents"):
             self.assertIn(heading, agy)
 
