@@ -1,6 +1,6 @@
 ---
 name: merge
-description: Take finished work through a GitHub pull request - verify, open the PR, have the other agent (Claude Code or agy) review it in its own Herdr pane, fix, pass the merge gate, squash merge, clean up. Use for "/merge", "merge it", "land it", "ship it", "merge this", "open a PR", "PR this", "review PR 12", "get this PR merged". How far it goes follows the request - "open a PR" stops at a reviewed, ready PR; "merge" or "land" goes through to the merge. Only on request; never for ordinary commits or the nightly backup.
+description: Take finished work through a GitHub pull request - verify, open the PR, have the other agent (Claude Code or agy) review it in its own Herdr pane, fix, pass the merge gate, squash merge, clean up. Use only when the user types "/merge" or names a PR - "open a PR", "PR this", "review PR 12", "merge the PR". Not for a plain "merge", "merge at the end", "land it", "commit and push" or the end of a /coop run - those mean an ordinary local git merge and push. How far it goes follows the request - "open a PR" stops at a reviewed, ready PR; "/merge" or "merge the PR" goes through to the merge.
 argument-hint: "[--pr | --review] [PR number]"
 ---
 
@@ -10,9 +10,11 @@ You are the **driver**: you wrote or own the change. The other harness is the **
 
 ## How far to go
 
+Run this only when the user typed `/merge` or named a PR. If they only said "merge", "commit" or "push", stop here: run the checks, merge the branch locally with git and push.
+
 | The user says | Do | Stop at |
 |---|---|---|
-| "merge", "land", "ship" it | steps 1-7 | merged |
+| `/merge`, "merge (or land) the PR" | steps 1-7 | merged |
 | "open a PR" (`--pr`) | steps 1-5 | PR reviewed and ready, not merged |
 | "review PR N" (`--review N`) | steps 0 and 4 | review posted, nothing changed |
 
