@@ -1,4 +1,8 @@
-# Gemini Deep Research route
+# Deep research route: Gemini and NotebookLM
+
+Start both runs together, on the same prompt file. Neither waits for the other.
+
+# Run 1: Gemini Deep Research
 
 One necro lane (OpenCode on `opencode-go/deepseek-v4.1-flash`) drives gemini.google.com with browse. Tested 2026-12-15: about 40 minutes from launch to saved report, 196 sources used, almost no lead quota.
 
@@ -55,3 +59,20 @@ Last action, even on failure: hc send <lead's hc address> 'gemdr finished: <PASS
 ```
 
 If the lane reports that a control changed, update the steps above after the run.
+
+# Run 2: NotebookLM deep research
+
+`scripts/nlm_report.py` starts one deep run in a new notebook, waits, and saves the report with its `[cite: N]` markers and numbered source list. Don't use `nlm research status` for the report: it prints the text without the markers. Tested 2026-12-15: about 5 minutes, 48 sources found, 29 cited.
+
+Run it as a background command right after launching the Gemini lane:
+
+```bash
+python -X utf8 <skill folder>/scripts/nlm_report.py --profile work2 --title "<topic>" --prompt <prompt path> --out research/sources/<date>_<slug>.nlm-dr.md
+```
+
+- `work2` is the `nlm` profile for the work account. This run doesn't use the personal account.
+- `SAVED` (exit 0) means the report is complete and every citation has a numbered source with a URL. Still check that it answers the prompt.
+- Exit 2 means signed out: ask the user to run `nlm login --profile work2`, and carry on with Gemini meanwhile.
+- Any other failure after it printed `notebook=<id>`: fetch that run again with `--notebook <id>` instead of `--prompt`. Never start a second run for the same prompt.
+- It can credit one project's facts to another. On 2026-12-15 it gave an NVIDIA project's API endpoints as Google's. Check names, endpoints, commands and prices first.
+- `nlm` uses undocumented Google APIs, so an update can break it. The notebook stays in the user's account; don't delete it.

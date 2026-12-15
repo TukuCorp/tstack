@@ -30,13 +30,15 @@ Do not produce APA-style report sections, journal prose, or paper-writing scaffo
 
 ## First Route: Gemini Deep Research
 
-Try this before anything below, at every depth, and before asking about `--ratio`. One cheap OpenCode lane runs Gemini Deep Research in the user's logged-in browser and saves the full report. Steps, lane brief and done-check: [references/gemini-deep-research.md](references/gemini-deep-research.md).
+Try this before anything below, at every depth, and before asking about `--ratio`. Two deep research runs start together on the same prompt: Gemini in the browser, and NotebookLM through the `nlm` CLI. Steps, lane brief and done-checks: [references/gemini-deep-research.md](references/gemini-deep-research.md).
 
-- **Skip it** when `codebase` is the only mode. When `codebase` is one of several modes, run that mode locally as usual and use Gemini for the rest.
+- **Gemini:** one cheap OpenCode lane runs Gemini Deep Research at Neon High in the user's logged-in browser. Broad and slow (about 40 minutes, about 200 sources).
+- **NotebookLM:** `scripts/nlm_report.py` as a background command, with no agent and no browser. Shorter and fast (about 5 minutes, about 50 sources). It has no model or thinking setting.
+- **Skip both** when `codebase` is the only mode. When `codebase` is one of several modes, run that mode locally as usual and use these for the rest.
 - **Account:** the work Google account. The personal one is a backup for when the work account has reached its Deep Research limit, and for nothing else.
-- **When it works**, its report replaces the retrieval pass: no `wide_pass.py`, web buckets, ratio question, `.sources.jsonl` or Source Coverage table. Write the usual brief from it, with `**Route:** Gemini Deep Research` in the header and a link to the raw report at `research/sources/YYYY-MM-DD_slug.gemini-dr.md`.
-- **The report is a lead, not evidence.** Open the original source of every claim you put in the brief and label it as in Citation Rules. Never cite the Gemini report itself.
-- **Fall back** to the methods below, with one line saying why, when a precondition fails, Deep Research is missing, both accounts are out of quota, or the saved report still fails the done-check after one fix round.
+- **When they work**, their reports replace the retrieval pass: no `wide_pass.py`, web buckets, ratio question, `.sources.jsonl` or Source Coverage table. Wait for both, then write the usual brief, with `**Route:**` and the runs that worked in the header and links to the raw reports, `research/sources/YYYY-MM-DD_slug.gemini-dr.md` and `.nlm-dr.md`.
+- **The reports are leads, not evidence.** Open the original source of every claim you put in the brief and label it as in Citation Rules. Never cite either report itself. A claim in both is not confirmed by that: they often read the same pages. Where they disagree, the source decides.
+- **If one run fails**, write the brief from the other and say which failed and why. **Fall back** to the methods below, with one line saying why, only when both fail.
 
 ## Mode Selection
 
@@ -71,7 +73,7 @@ Support these depth levels: `standard`, `deep`, `exhaustive`.
 
 ## Background Execution
 
-The Gemini route always runs from the main session: its lane reports back there. The rest of this section is for the methods below it.
+The first route always runs from the main session: its lane and its background command report back there. The rest of this section is for the methods below it.
 
 Run the research in the background so the user can keep working while it reads.
 
