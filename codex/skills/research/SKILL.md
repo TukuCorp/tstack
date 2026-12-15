@@ -26,7 +26,19 @@ Do not produce APA-style report sections, journal prose, or paper-writing scaffo
 - Derive a 2-4 word ASCII kebab-case noun-phrase slug from the topic.
 - If a same-day filename already exists, append `-2`, `-3`, and so on.
 - Print the saved filepath after writing the brief.
-- Under `--depth exhaustive`, also save the source ledger to `research/sources/YYYY-MM-DD_slug.sources.jsonl` (create `research/sources/` if needed) and print its path alongside the brief.
+- When the exhaustive workflow runs, also save the source ledger to `research/sources/YYYY-MM-DD_slug.sources.jsonl` (create `research/sources/` if needed) and print its path alongside the brief.
+
+## First Route: Gemini Deep Research
+
+Try this before anything below, at every depth, and before asking about `--ratio`. Two deep research runs start together on the same prompt: Gemini in the browser, and NotebookLM through the `nlm` CLI. Steps, lane brief and done-checks: [references/gemini-deep-research.md](references/gemini-deep-research.md).
+
+- **Gemini:** one cheap OpenCode lane runs Gemini Deep Research at Neon High in the user's logged-in browser. Broad and slow (about 40 minutes, about 200 sources).
+- **NotebookLM:** `scripts/nlm_report.py` as a background command, with no agent and no browser. Shorter and fast (about 5 minutes, about 50 sources). It has no model or thinking setting.
+- **Skip both** when `codebase` is the only mode. When `codebase` is one of several modes, run that mode locally as usual and use these for the rest.
+- **Account:** the work Google account. The personal one is a backup for when the work account has reached its Deep Research limit, and for nothing else.
+- **When they work**, their reports replace the retrieval pass: no `wide_pass.py`, web buckets, ratio question, `.sources.jsonl` or Source Coverage table. Wait for both, then write the usual brief, with `**Route:**` and the runs that worked in the header and links to the raw reports, `research/sources/YYYY-MM-DD_slug.gemini-dr.md` and `.nlm-dr.md`.
+- **The reports are leads, not evidence.** Open the original source of every claim you put in the brief and label it as in Citation Rules. Never cite either report itself. A claim in both is not confirmed by that: they often read the same pages. Where they disagree, the source decides.
+- **If one run fails**, write the brief from the other and say which failed and why. **Fall back** to the methods below, with one line saying why, only when both fail.
 
 ## Mode Selection
 
@@ -60,6 +72,8 @@ Support these depth levels: `standard`, `deep`, `exhaustive`.
 `--sources`, `--ratio`, `--strict-ratio`, and `--max-workers` apply only under `--depth exhaustive` (ignore them at other depths, with a one-line notice). If `--ratio` is omitted, ask the user to confirm or adjust the even default ratio before the wide pass. Defaults, flag resolution, backends, the source ledger, and the tier-based quality gate live in [references/exhaustive.md](references/exhaustive.md); follow it. The wide-pass helper covers academia and github, `industry`/`web` come from browsing topic-derived authoritative domains, and an optional agentic pass hands single sub-questions to necro lanes in Herdr tabs (Step 3 in [references/exhaustive.md](references/exhaustive.md)).
 
 ## Background Execution
+
+The first route always runs from the main session: its lane and its background command report back there. The rest of this section is for the methods below it.
 
 Run the research in the background so the user can keep working while it reads.
 
