@@ -1,6 +1,6 @@
 ---
 name: merge
-description: Take finished work through a GitHub pull request - verify, open the PR, have the other agent (Claude Code or agy) review it in its own Herdr pane, fix, pass the merge gate, squash merge, clean up. Use only when the user types "/merge" or names a PR - "open a PR", "PR this", "review PR 12", "merge the PR". Not for a plain "merge", "merge at the end", "land it", "commit and push" or the end of a /coop run - those mean an ordinary local git merge and push. How far it goes follows the request - "open a PR" stops at a reviewed, ready PR; "/merge" or "merge the PR" goes through to the merge.
+description: Take finished work through a GitHub pull request - verify, open the PR, have the other agent (Claude Code or agy) review it in its own Herdr pane, fix, pass the merge gate, squash merge, clean up. Use only when the user types "/merge" or names a PR - "open a PR", "PR this", "review PR 12", "merge the PR". Not for a plain "merge", "merge at the end", "land it", "commit and push" - those mean an ordinary local git merge and push. A /coop run hands over here only when its request asked for a branch or a PR, and then goes through to the merge. How far it goes follows the request - "open a PR" stops at a reviewed, ready PR; "/merge" or "merge the PR" goes through to the merge.
 argument-hint: "[--pr | --review] [PR number]"
 ---
 
@@ -10,11 +10,12 @@ You are the **driver**: you wrote or own the change. The other harness is the **
 
 ## How far to go
 
-Run this only when the user typed `/merge` or named a PR. If they only said "merge", "commit" or "push", stop here: run the checks, merge the branch locally with git and push.
+Run this only when the user typed `/merge` or named a PR, or when a `/coop` run the user asked to do on a branch hands over. If they only said "merge", "commit" or "push", stop here: run the checks, merge the branch locally with git and push.
 
 | The user says | Do | Stop at |
 |---|---|---|
 | `/merge`, "merge (or land) the PR" | steps 1-7 | merged |
+| a `/coop` request that asked for a branch or a PR | steps 1-7 | merged, unless they said to stop at the PR |
 | "open a PR" (`--pr`) | steps 1-5 | PR reviewed and ready, not merged |
 | "review PR N" (`--review N`) | steps 0 and 4 | review posted, nothing changed |
 

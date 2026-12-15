@@ -56,7 +56,7 @@
 - Mark items complete as you go.
 - Add a review/results section to `activeContext.md` after completion.
 - When I correct the same thing twice: record the pattern and a rule that prevents recurrence, as a hook or lint rule if it must never bend. Project-specific → `lessons.md` at project root. Applies across projects → this global file (and the other harnesses' global rule files).
-- Pull requests: use the `merge` skill only when I say "PR", "pull request" or `/merge`. A plain "merge", "commit" or "push", in `/coop` too, means ordinary git: run the checks, commit, merge the branch into the default branch locally and push, with no PR and no reviewer. After a large code change you may offer a PR in one line; don't start it. Merge only when I ask; a PR merges only through its `pr.py merge`, which checks CI, the other agent's review and the verify report for that exact commit.
+- Pull requests: use the `merge` skill only when I say "PR", "pull request" or `/merge`. A plain "merge", "commit" or "push", means ordinary git: run the checks, commit, merge the branch into the default branch locally and push, with no PR and no reviewer. After a large code change you may offer a PR in one line; don't start it. `/coop` stays on the branch I am on unless my request says branch, PR or merge; if it says branch or PR, it goes through the `merge` skill to the merge without asking again. Every run ends on the branch it started on. Otherwise merge only when I ask; a PR merges only through its `pr.py merge`, which checks CI, the other agent's review and the verify report for that exact commit.
 - Review `lessons.md` at session start for project-relevant rules.
 
 ## Google Workspace
