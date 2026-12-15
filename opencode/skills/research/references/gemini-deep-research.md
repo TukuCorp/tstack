@@ -1,6 +1,8 @@
 # Deep research route: Gemini and NotebookLM
 
-Start both runs together, on the same prompt file. Neither waits for the other.
+1. Write the research prompt to `research/sources/<date>_<slug>.gemini-dr.prompt.md`: the question, what to cover for each option or finding, the date, "prefer primary sources, cite every claim, say not found where evidence is missing", and the output wanted (for example a comparison table). Leave out client names and confidential details unless the user put them in the topic.
+2. Start both runs on that file: launch the Gemini lane, then start the NotebookLM command in the background. If one can't start (no Herdr terminal, browser not connected, signed out), start the other anyway.
+3. Tell the user what is running and stop; don't poll. Write the brief when both have ended.
 
 # Run 1: Gemini Deep Research
 
@@ -14,10 +16,9 @@ One necro lane (OpenCode on `opencode-go/deepseek-v4.1-flash`) drives gemini.goo
 
 ## Run it
 
-1. Write the research prompt to `research/sources/<date>_<slug>.gemini-dr.prompt.md`: the question, what to cover for each option or finding, the date, "prefer primary sources, cite every claim, say not found where evidence is missing", and the output wanted (for example a comparison table). Leave out client names and confidential details unless the user put them in the topic.
-2. Write the brief below to `research/sources/<date>_<slug>.gemini-dr.brief.md` with every `<...>` filled in and absolute paths.
-3. Launch one lane named `gemdr` as the necro skill describes: `launch_opencode.py`, `--goal` prompt, stall watcher at 80 minutes. Tell the user it is running and stop; don't poll.
-4. When the report-back arrives, run the done-check, then end the lane as necro describes. Judge by the files, not the sender: if OpenCode's shared service restarts, it can adopt the lane, and the message then comes from another terminal.
+1. Write the brief below to `research/sources/<date>_<slug>.gemini-dr.brief.md` with every `<...>` filled in and absolute paths.
+2. Launch one lane named `gemdr` as the necro skill describes: `launch_opencode.py`, `--goal` prompt, stall watcher at 80 minutes.
+3. When the report-back arrives, run the done-check, then end the lane as necro describes. Judge by the files, not the sender: if OpenCode's shared service restarts, it can adopt the lane, and the message then comes from another terminal.
 
 ## Done-check
 
@@ -45,13 +46,13 @@ Rules
 - Never kill processes: the browse relay and OpenCode service are shared with the user's other agents. Keep each shell call under 2 minutes, with no polling loops inside one call.
 
 Steps
-1. `browse tabs --action new --browser <browser id> --id gemdr --keepOpen --keepVisible --url "https://gemini.google.com/app?authuser=<work account>"`. Then run each step with `browse execute --tab gemdr --file <step.js>`. Read `a[aria-label^="Google Account"]`: it must show the work account. If it shows another account, is signed out or asks for 2FA, call handoff() and wait for the user.
+1. `browse tabs --action new --browser <browser id> --keepOpen --keepVisible --url "https://gemini.google.com/app?authuser=<work account>"`. It prints the new tab's number: note it in the run log and use it as <tab> below, with `browse execute --tab <tab> --file <step.js>` for each step. Read `a[aria-label^="Google Account"]`: it must show the work account. If it shows another account, is signed out or asks for 2FA, call handoff() and wait for the user.
 2. Click `button[aria-label^="Open mode picker"]`, then the menuitemradio "4 Neon". Open the picker again, click "Thinking level", then "High". The picker label must read "Neon High".
 3. Click `button[aria-label="Upload & tools"]` ("Upload and tools" on the personal account). Focus the menuitem "More tools" and press ArrowRight (click and hover don't open it). Press ArrowDown until the item with `.cdk-focused` is "Deep research" (either capitalization), then Enter (a mouse click doesn't switch it on). `button[aria-label="Deselect Deep research" i]` must now exist and the picker must still read "Neon High".
 4. Fill `[aria-label="Enter a prompt for Gemini"]` with the whole text of <prompt path> using locator.fill() (typing cuts it off). Check the box holds the full text, then click `button[aria-label="Send message"]`. Note the chat URL once it changes to /app/<id>.
 5. Wait for the plan card and click "Start research" once. If the button is already disabled, the research has started. The plan is not the report.
 6. Wait: one execute call per check, starting with `await page.waitForTimeout(45000)`, with `--timeoutMs 90000`. It is finished when `button[aria-label="Stop response"]` is gone and `deep-research-immersive-panel #extended-response-markdown-content` has text. If the progress text is the same for 5 checks, reload the chat URL once. Stop after 70 minutes.
-7. `browse execute --tab gemdr --file <skill folder>/scripts/gemini_report.js`, then copy the file at the returned path to <report path>. If the page has changed and the script fails, fix a copy in <scratch folder> and say so in the log.
+7. `browse execute --tab <tab> --file <skill folder>/scripts/gemini_report.js`, then copy the file at the returned path to <report path>. If the page has changed and the script fails, fix a copy in <scratch folder> and say so in the log.
 8. Check the part of the file above "## Sources used in the report" against the page: same headings, same last paragraph. The sources below it must be numbered.
 9. Write <run log path>: PASS, ISSUES or BLOCKED; chat URL; the account, picker and Deep research labels as read; any limit message, word for word; word and source counts; anything that differed from these steps. Close the tab.
 
@@ -64,7 +65,7 @@ If the lane reports that a control changed, update the steps above after the run
 
 `scripts/nlm_report.py` starts one deep run in a new notebook, waits, and saves the report with its `[cite: N]` markers and numbered source list. Don't use `nlm research status` for the report: it prints the text without the markers. Tested 2026-12-15: about 5 minutes, 48 sources found, 29 cited.
 
-Run it as a background command right after launching the Gemini lane:
+It needs no Herdr terminal and no browser. Run it as a background command:
 
 ```bash
 python -X utf8 <skill folder>/scripts/nlm_report.py --profile work2 --title "<topic>" --prompt <prompt path> --out research/sources/<date>_<slug>.nlm-dr.md
@@ -72,7 +73,7 @@ python -X utf8 <skill folder>/scripts/nlm_report.py --profile work2 --title "<to
 
 - `work2` is the `nlm` profile for the work account. This run doesn't use the personal account.
 - `SAVED` (exit 0) means the report is complete and every citation has a numbered source with a URL. Still check that it answers the prompt.
-- Exit 2 means signed out: ask the user to run `nlm login --profile work2`, and carry on with Gemini meanwhile.
-- Any other failure after it printed `notebook=<id>`: fetch that run again with `--notebook <id>` instead of `--prompt`. Never start a second run for the same prompt.
+- `FAILED signed out` (exit 2): ask the user to run `nlm login --profile work2`, and carry on with Gemini meanwhile.
+- Any other failure after it printed `notebook=<id>`: fetch that run again with `--notebook <id>` instead of `--prompt`; it waits if the run is still going. Never start a second run for the same prompt.
 - It can credit one project's facts to another. On 2026-12-15 it gave an NVIDIA project's API endpoints as Google's. Check names, endpoints, commands and prices first.
 - `nlm` uses undocumented Google APIs, so an update can break it. The notebook stays in the user's account; don't delete it.

@@ -28,6 +28,11 @@ const total = await page.evaluate(() => {
     }
   };
 
+  const SKIP = ['SOURCES-CAROUSEL-INLINE', 'SOURCES-CAROUSEL', 'BUTTON', 'MAT-ICON', 'GEM-ICON', 'IMMERSIVE-CONTENT-ACTIONS', 'WEB-PREVIEW', 'IFRAME', 'SCRIPT', 'STYLE'];
+  const BLOCK = /^(H[1-6]|P|DIV|OL|UL|TABLE|PRE|CODE-BLOCK|BLOCKQUOTE|HR)$/;
+  const isBlock = (n) => n.nodeType === 1 && n.tagName !== 'SOURCE-FOOTNOTE' && !SKIP.includes(n.tagName)
+    && (BLOCK.test(n.tagName) || Array.from(n.children).some(isBlock));
+
   const inline = (node) => {
     if (node.nodeType === 3) return node.data.replace(/\s+/g, ' ');
     if (node.nodeType !== 1) return '';
@@ -37,7 +42,7 @@ const total = await page.evaluate(() => {
       const idx = sup && sup.getAttribute('data-turn-source-index');
       return idx ? '[' + idx + ']' : '';
     }
-    if (['SOURCES-CAROUSEL-INLINE', 'SOURCES-CAROUSEL', 'BUTTON', 'MAT-ICON', 'GEM-ICON', 'IMMERSIVE-CONTENT-ACTIONS', 'WEB-PREVIEW', 'IFRAME', 'SCRIPT', 'STYLE'].includes(tag)) return '';
+    if (SKIP.includes(tag)) return '';
     if (tag === 'BR') return ' ';
     let inner = Array.from(node.childNodes).map(inline).join('');
     if (tag === 'CODE') {
@@ -64,6 +69,21 @@ const total = await page.evaluate(() => {
   };
 
   const clean = (s) => s.replace(/[ \t]+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').trim();
+
+  // Children in order: runs of text and inline elements become paragraphs between the block elements.
+  const renderMixed = (el) => {
+    const out = [];
+    let text = '';
+    const flush = () => { if (clean(text)) out.push(clean(text)); text = ''; };
+    for (const n of el.childNodes) {
+      if (!isBlock(n)) { text += inline(n); continue; }
+      flush();
+      const block = renderBlock(n);
+      if (block.trim()) out.push(block);
+    }
+    flush();
+    return out.join('\n\n');
+  };
 
   const renderTable = (table) => {
     const rows = Array.from(table.querySelectorAll('tr'));
@@ -101,13 +121,7 @@ const total = await page.evaluate(() => {
     const items = Array.from(el.children).filter(c => c.tagName === 'LI');
     const start = ordered ? parseInt(el.getAttribute('start') || '1', 10) || 1 : 1;
     return items.map((li, i) => {
-      let content;
-      const hasBlocks = Array.from(li.children).some(c => ['P', 'DIV', 'OL', 'UL', 'TABLE', 'PRE', 'RESPONSE-ELEMENT'].includes(c.tagName));
-      if (hasBlocks) {
-        content = Array.from(li.children).map(c => renderBlock(c)).filter(s => s && s.trim()).join('\n\n');
-      } else {
-        content = clean(inline(li));
-      }
+      const content = renderMixed(li);
       const marker = ordered ? (start + i) + '. ' : '- ';
       const lines = content.split('\n');
       return marker + lines[0] + (lines.length > 1 ? '\n' + lines.slice(1).map(l => ' '.repeat(marker.length) + l).join('\n') : '');
@@ -127,16 +141,15 @@ const total = await page.evaluate(() => {
     if (tag === 'OL' || tag === 'UL') return renderList(el);
     if (tag === 'CODE-BLOCK') return renderCode(el);
     if (tag === 'BLOCKQUOTE') {
-      return Array.from(el.children).map(renderBlock).filter(Boolean).join('\n\n').split('\n').map(l => '> ' + l).join('\n');
+      return renderMixed(el).split('\n').map(l => '> ' + l).join('\n');
     }
     if (tag === 'HR') return '---';
-    if (['SOURCES-CAROUSEL-INLINE', 'SOURCES-CAROUSEL', 'WEB-PREVIEW', 'IFRAME', 'BUTTON', 'MAT-ICON'].includes(tag)) return '';
+    if (SKIP.includes(tag)) return '';
     if (tag === 'RESPONSE-ELEMENT') {
       const cb = el.querySelector('code-block');
       if (cb) return renderCode(cb);
       if (el.querySelector('web-preview, iframe') && !(el.innerText || '').trim()) return '';
-      const blocks = Array.from(el.children).map(renderBlock).filter(s => s && s.trim());
-      return blocks.length ? blocks.join('\n\n') : clean(inline(el));
+      return renderMixed(el);
     }
     if (tag === 'DIV') {
       if (el.classList.contains('horizontal-scroll-wrapper')) {
@@ -144,17 +157,9 @@ const total = await page.evaluate(() => {
         if (tbl) return renderTable(tbl);
       }
       if (el.classList.contains('attachment-container') && !(el.innerText || '').trim()) return '';
-      const hasBlockKids = Array.from(el.children).some(c => /^(H[1-6]|P|DIV|OL|UL|TABLE|PRE|CODE-BLOCK|RESPONSE-ELEMENT|BLOCKQUOTE)$/.test(c.tagName));
-      if (hasBlockKids) {
-        const blocks = Array.from(el.childNodes).map(n => n.nodeType === 1 ? renderBlock(n) : '').filter(s => s && s.trim());
-        return blocks.join('\n\n');
-      }
-      return clean(inline(el));
+      return renderMixed(el);
     }
-    if (el.children.length && Array.from(el.children).some(c => /^(P|DIV|OL|UL|TABLE|PRE|H[1-6])$/.test(c.tagName))) {
-      const blocks = Array.from(el.children).map(renderBlock).filter(s => s && s.trim());
-      if (blocks.length) return blocks.join('\n\n');
-    }
+    if (isBlock(el)) return renderMixed(el);
     return clean(inline(el));
   };
 
