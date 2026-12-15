@@ -43,9 +43,10 @@ Do not produce APA-style report sections, journal prose, or paper-writing scaffo
 Try this before anything below, at every depth, and before asking about `--ratio`. One cheap OpenCode lane runs Gemini Deep Research in the user's logged-in browser and saves the full report. Steps, lane brief and done-check: [references/gemini-deep-research.md](references/gemini-deep-research.md).
 
 - **Skip it** when `codebase` is the only mode. When `codebase` is one of several modes, run that mode locally as usual and use Gemini for the rest.
-- **When it works**, its report replaces the retrieval pass: no `wide_pass.py`, WebSearch buckets, ratio question, `.sources.jsonl` or Source Coverage table. Write the usual brief from it, with `**Route:** Gemini Deep Research` in the header and a link to the raw report at `research/sources/YYYY-MM-DD_slug.gemini-dr.md`.
+- **Account:** the work Google account. The personal one is a backup for when the work account has reached its Deep Research limit, and for nothing else.
+- **When it works**, its report replaces the retrieval pass: no `wide_pass.py`, web buckets, ratio question, `.sources.jsonl` or Source Coverage table. Write the usual brief from it, with `**Route:** Gemini Deep Research` in the header and a link to the raw report at `research/sources/YYYY-MM-DD_slug.gemini-dr.md`.
 - **The report is a lead, not evidence.** Open the original source of every claim you put in the brief and label it as in Citation Rules. Never cite the Gemini report itself.
-- **Fall back** to the methods below, with one line saying why, when a precondition fails, Deep Research is missing or out of quota, or the saved report still fails the done-check after one fix round.
+- **Fall back** to the methods below, with one line saying why, when a precondition fails, Deep Research is missing, both accounts are out of quota, or the saved report still fails the done-check after one fix round.
 
 ## Mode Selection
 

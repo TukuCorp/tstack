@@ -26,7 +26,17 @@ Do not produce APA-style report sections, journal prose, or paper-writing scaffo
 - Derive a 2-4 word ASCII kebab-case noun-phrase slug from the topic.
 - If a same-day filename already exists, append `-2`, `-3`, and so on.
 - Print the saved filepath after writing the brief.
-- Under `--depth exhaustive`, also save the source ledger to `research/sources/YYYY-MM-DD_slug.sources.jsonl` (create `research/sources/` if needed) and print its path alongside the brief.
+- When the exhaustive workflow runs, also save the source ledger to `research/sources/YYYY-MM-DD_slug.sources.jsonl` (create `research/sources/` if needed) and print its path alongside the brief.
+
+## First Route: Gemini Deep Research
+
+Try this before anything below, at every depth, and before asking about `--ratio`. One cheap OpenCode lane runs Gemini Deep Research in the user's logged-in browser and saves the full report. Steps, lane brief and done-check: [references/gemini-deep-research.md](references/gemini-deep-research.md).
+
+- **Skip it** when `codebase` is the only mode. When `codebase` is one of several modes, run that mode locally as usual and use Gemini for the rest.
+- **Account:** the work Google account. The personal one is a backup for when the work account has reached its Deep Research limit, and for nothing else.
+- **When it works**, its report replaces the retrieval pass: no `wide_pass.py`, web buckets, ratio question, `.sources.jsonl` or Source Coverage table. Write the usual brief from it, with `**Route:** Gemini Deep Research` in the header and a link to the raw report at `research/sources/YYYY-MM-DD_slug.gemini-dr.md`.
+- **The report is a lead, not evidence.** Open the original source of every claim you put in the brief and label it as in Citation Rules. Never cite the Gemini report itself.
+- **Fall back** to the methods below, with one line saying why, when a precondition fails, Deep Research is missing, both accounts are out of quota, or the saved report still fails the done-check after one fix round.
 
 ## Mode Selection
 
@@ -60,6 +70,8 @@ Support these depth levels: `standard`, `deep`, `exhaustive`.
 `--sources`, `--ratio`, `--strict-ratio`, and `--max-workers` apply only under `--depth exhaustive` (ignore them at other depths, with a one-line notice). If `--ratio` is omitted, ask the user to confirm or adjust the even default ratio before the wide pass. Defaults, flag resolution, backends, the source ledger, and the tier-based quality gate live in [references/exhaustive.md](references/exhaustive.md); follow it. The wide-pass helper covers academia and github, `industry`/`web` come from browsing topic-derived authoritative domains, and an optional agentic pass hands single sub-questions to necro lanes in Herdr tabs (Step 3 in [references/exhaustive.md](references/exhaustive.md)).
 
 ## Background Execution
+
+The Gemini route always runs from the main session: its lane reports back there. The rest of this section is for the methods below it.
 
 Run the research in the background so the user can keep working while it reads.
 
