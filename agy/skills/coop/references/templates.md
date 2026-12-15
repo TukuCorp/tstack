@@ -8,7 +8,7 @@ Fill the `<...>` slots. `<run>` is the absolute path of `.coop/<slug>/`. `<you>`
 # Coop: <slug>
 
 Driver: <you> (terminal <DRIVER>) · Peer: coop-<peer> · Started: <ISO date>
-Root: <root> · Branch: <branch or n/a> · Task type: code | non-code
+Root: <root> · Start: <branch> @ <commit>, or n/a · Run branch: same | coop/<slug> · Task type: code | non-code
 Mode: full | review | verify · Build: claude | agy | split · Labor: necro | none
 
 ## Goal
