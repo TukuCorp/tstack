@@ -68,7 +68,7 @@ hc get <peer>                 # .status: working | idle | done | blocked | error
 hc read <peer> --lines 60
 ```
 
-`blocked` means an approval or question UI: read it and answer with `hc keys` or a send. `idle`/`done` with no report-back and no output file: re-send the same phase prompt once, then log a gap. To wait without polling, `hc wait <peer> --timeout 600` returns when it stops working.
+`blocked` means an approval or question UI: read it and answer with `hc keys` or a send. `idle`/`done` with no report-back and no output file: re-send the same phase prompt once, then log a gap. To wait without polling, run `hc wait <peer> --timeout 600` and check `reason` and `status` in its output. `reason: message` means a message to you ended the wait, often an earlier report-back, and the peer may still be working: end the tool call to receive it, and open the phase file only after the report-back for that phase and round. `reason: timeout` is a check-in: wait again.
 
 ## Clean up
 
