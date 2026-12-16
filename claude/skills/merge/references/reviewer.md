@@ -15,7 +15,7 @@ Write the review to <temp file>: findings as "R1 [blocker|should|nit] file:line 
 
 python -X utf8 "<pr.py>" review <N> --repo <owner/name> --head <full sha> --by <agy|claude> --model "<your model name>" --verdict <approve|changes> --door <two-way|one-way> --body-file "<temp file>" <--gh-user login, if the project names one>
 
-Last action, even on failure: hc send <DRIVER> 'merge review PR <N> r<round>: <approve|changes|failed> <comment url or reason>'
+Last action, even on failure: hc send <DRIVER> 'merge review PR <N> r<round>: <approve|changes|failed> <comment url or reason>'. It landed only if the output shows "started":true. On "started":false or an error, wait 60 seconds and send the same line again, up to 3 times, never with --force. If it still fails, say so in your last line.
 ```
 
 **Later rounds**, to the same reviewer:

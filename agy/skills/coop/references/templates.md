@@ -33,7 +33,7 @@ Mode: full | review | verify · Build: claude | agy | split · Labor: necro | no
 - Run commands freely to gather evidence, but change nothing outside <run>: no edits, commits, pushes, installs, or PR comments. Do not start subagents.
 - Your job is to make the result correct, not to agree. Back every finding with file:line, command output, or a source quote. Leave out what you did not check.
 - Hold to the Goal. Other paths, rare cases, style, and small costs are nits.
-- Last action of every turn, even on failure: run the report-back command the prompt gives, without --wait.
+- Last action of every turn, even on failure: run the report-back command the prompt gives, without --wait. It landed only if the output shows `"started":true`. On `"started":false` or an error, wait 60 seconds and send the same line again, up to 3 times, never with --force. If it still fails, say so in your last line.
 ```
 
 ## ledger.tsv
