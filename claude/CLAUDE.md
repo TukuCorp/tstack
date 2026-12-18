@@ -52,7 +52,7 @@
 ## Task Management
 - For multi-step implementation work, write a plan to `activeContext.md` at project root with checkable items before starting. Skip it for questions and one-step changes.
 - Give each task its own dated `##` section in `activeContext.md`; don't rewrite earlier tasks' sections.
-- Check in with the user before beginning implementation, unless they already said to proceed or the task runs unattended (loops, scheduled jobs).
+- For multi-step implementation, show me the `activeContext.md` plan and wait for my go-ahead before editing, unless I already said to proceed or the task runs unattended (loops, scheduled jobs). Questions, read-only investigation and one-step reversible changes go ahead without asking.
 - Mark items complete as you go.
 - Add a review/results section to `activeContext.md` after completion.
 - When I correct the same thing twice: record the pattern and a rule that prevents recurrence, as a hook or lint rule if it must never bend. Project-specific → `lessons.md` at project root. Applies across projects → this global file (and the other harnesses' global rule files).
@@ -74,7 +74,7 @@
 ## Desktop Apps
 - Use `agent-desktop` to see and operate native desktop apps through the OS accessibility tree. Before the first use in a session, run `agent-desktop skills get desktop` and `agent-desktop skills get platform`, and follow them.
 - Stay headless (the default): never pass `--headed` unless I allow physical input for that task, because it moves my cursor and takes focus while I am using the machine.
-- Headless still is not focus-safe on Windows: UI Automation focus calls can raise the target window and take keyboard focus (Cua Driver Bench, 2026-11). While I am using the machine, prefer an API route (xlwings, officecli, gws) and tell me before driving another app.
+- Headless still is not focus-safe on Windows: UI Automation focus calls can raise the target window and take keyboard focus. While I am using the machine, prefer an API route (xlwings, officecli, gws) and tell me before driving another app.
 - For live PowerPoint or Excel, prefer xlwings or officecli, then the PowerPoint MCP (see MCP Servers); use agent-desktop for apps without an API.
 - UWP apps hosted by ApplicationFrameHost (Calculator) expose only their title bar; report that instead of retrying.
 - In PowerShell, quote every ref (`'@s8f3k2p9:e1'`).
