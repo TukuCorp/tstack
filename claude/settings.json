@@ -155,42 +155,5 @@
   "switchModelsOnFlag": false,
   "autoContinueAtUsageLimit": false,
   "remoteControlAtStartup": true,
-  "agentPushNotifEnabled": true,
-  "autoMode": {
-    "allow": [
-      "$defaults",
-      "Bash(uv run:*) in C:\\Users\\<USER>\\Downloads\\baby-context",
-      "Bash(uv:*) in C:\\Users\\<USER>\\Downloads\\baby-context \u2014 declared-dependency toolchain use"
-    ],
-    "soft_deny": [
-      "$defaults"
-    ],
-    "environment": [
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>",
-      "<REDACTED>"
-    ]
-  }
+  "agentPushNotifEnabled": true
 }
