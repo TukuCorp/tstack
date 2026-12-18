@@ -1,8 +1,8 @@
 # Deep research route: Gemini and NotebookLM
 
 1. Write the research prompt to `research/sources/<date>_<slug>.gemini-dr.prompt.md`: the question, what to cover for each option or finding, the date, "prefer primary sources, cite every claim, say not found where evidence is missing", and the output wanted (for example a comparison table). Leave out client names and confidential details unless the user put them in the topic.
-2. Start both runs on that file: launch the Gemini lane, then start the NotebookLM command in the background. If one can't start (no Herdr terminal, browser not connected, signed out), start the other anyway.
-3. Tell the user what is running and stop; don't poll. Write the brief when both have ended.
+2. Start every run on that file: launch the Gemini lane and the source lanes ([source-lanes.md](source-lanes.md)), then start the NotebookLM command in the background. If one can't start (no Herdr terminal, browser not connected, signed out), start the others anyway.
+3. Tell the user what is running and stop; don't poll. Write the brief when every run has ended. The source lanes' 10-minute stop rule never applies to the Gemini lane.
 
 # Run 1: Gemini Deep Research
 

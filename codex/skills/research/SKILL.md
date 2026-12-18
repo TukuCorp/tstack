@@ -28,17 +28,18 @@ Do not produce APA-style report sections, journal prose, or paper-writing scaffo
 - Print the saved filepath after writing the brief.
 - When the exhaustive workflow runs, also save the source ledger to `research/sources/YYYY-MM-DD_slug.sources.jsonl` (create `research/sources/` if needed) and print its path alongside the brief.
 
-## First Route: Gemini Deep Research
+## First Route: Parallel Deep Research
 
-Try this before anything below, at every depth, and before asking about `--ratio`. Two deep research runs start together on the same prompt: Gemini in the browser, and NotebookLM through the `nlm` CLI. Steps, lane brief and done-checks: [references/gemini-deep-research.md](references/gemini-deep-research.md).
+Try this before anything below, at every depth, and before asking about `--ratio`. Up to five runs start together, each in its own Herdr tab or background command, and report back to the main session. Steps, briefs and done-checks: [references/gemini-deep-research.md](references/gemini-deep-research.md) for the two deep research runs, [references/source-lanes.md](references/source-lanes.md) for the source lanes.
 
 - **Gemini:** one cheap OpenCode lane runs Gemini Deep Research at Neon High in the user's logged-in browser. Broad and slow (about 40 minutes, about 200 sources).
 - **NotebookLM:** `scripts/nlm_report.py` as a background command, with no agent and no browser. Shorter and fast (about 5 minutes, about 50 sources). It has no model or thinking setting.
-- **Skip both** when `codebase` is the only mode. When `codebase` is one of several modes, run that mode locally as usual and use these for the rest.
+- **Source lanes:** up to three OpenCode necro lanes in `--goal` mode, one per source type: `rs-ind` (industry), `rs-gh` (GitHub), `rs-acad` (academic). They follow leads inside their source type and return checked source rows for the ledger.
+- **Skip all of them** when `codebase` is the only mode. When `codebase` is one of several modes, run that mode locally as usual and use these for the rest.
 - **Account:** the work Google account. The personal one is a backup for when the work account has reached its Deep Research limit, and for nothing else.
-- **When they work**, their reports replace the retrieval pass: no `wide_pass.py`, web buckets, ratio question, `.sources.jsonl` or Source Coverage table. Wait for both, then write the usual brief, with `**Route:**` and the runs that worked in the header and links to the raw reports, `research/sources/YYYY-MM-DD_slug.gemini-dr.md` and `.nlm-dr.md`.
-- **The reports are leads, not evidence.** Open the original source of every claim you put in the brief and label it as in Citation Rules. Never cite either report itself. A claim in both is not confirmed by that: they often read the same pages. Where they disagree, the source decides.
-- **If one run fails**, write the brief from the other and say which failed and why. **Fall back** to the methods below, with one line saying why, only when both fail.
+- **When they work**, they replace the retrieval pass: no `wide_pass.py` queries, web buckets or ratio question. Wait for every run, then write the usual brief, with `**Route:**` and the runs that worked in the header, links to the raw reports (`research/sources/YYYY-MM-DD_slug.gemini-dr.md` and `.nlm-dr.md`), and the lane ledger `.sources.jsonl` with its Source Coverage table as in source-lanes.md.
+- **Reports and lane rows are leads, not evidence.** Open the original source of every claim you put in the brief and label it as in Citation Rules. Never cite either report itself. A claim in two runs is not confirmed by that: they often read the same pages. Where they disagree, the source decides.
+- **If some runs fail**, write the brief from the rest and say which failed and why. **Fall back** to the methods below, with one line saying why, only when every run fails.
 
 ## Mode Selection
 
