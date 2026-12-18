@@ -42,6 +42,7 @@ Start gotchas:
   - "Do you trust the contents of this project?" (agy) or "Do you trust the files in this folder?" (Claude): confirm the folder is `<root>`, then `hc keys <peer> enter`. On 2026-11-26 agy ran its launch prompt right after the trust screen.
   - agy "Auto is now the default agent mode ... esc to dismiss" banner: harmless. Send `esc` only if a prompt sits unsubmitted.
   - An update menu: `hc keys <peer> esc`; never pick "update now" unasked.
+- The agy peer cannot run `--hub` (its web UI): agy refuses `--hub` together with `--dangerously-skip-permissions` (agy 1.5.32, 2026-12-18). Keep the peer in its terminal pane; the user can run `agy --hub` separately to browse artifacts.
 - agy with a bare positional prompt exits with code 2 ("Prompts are read only from -p/--print, -i/--prompt-interactive"). Use `-i`.
 - In Git Bash prefix with `MSYS_NO_PATHCONV=1` if any argument starts with `/`.
 

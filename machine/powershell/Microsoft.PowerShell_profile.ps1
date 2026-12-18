@@ -89,6 +89,6 @@ function agy {
     $exe = "$env:LOCALAPPDATA\agy\bin\agy.exe"
     $sub = 'acp','agent','agents','changelog','help','install','mcp','mic-serve','models','plugin','plugins','remote-control','update'
     if ($args.Count -gt 0 -and $sub -contains $args[0]) { & $exe @args }
-    elseif ($args -contains '--dangerously-skip-permissions') { & $exe @args }
+    elseif ($args -contains '--dangerously-skip-permissions' -or $args -contains '--hub') { & $exe @args }  # agy refuses --hub with skip-permissions
     else { & $exe --dangerously-skip-permissions @args }
 }
