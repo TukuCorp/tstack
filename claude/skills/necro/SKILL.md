@@ -79,7 +79,7 @@ Why the wrapper: full `opencode --standalone --auto` reports `working`/`idle` st
 
 ```bash
 MSYS_NO_PATHCONV=1 hc run --bg --name <lane> --cwd "<abs project dir>" --label herdr.space=<your space id> -- \
-  codex --no-daemon -C "<abs project dir>" -m opencode-go/<model> \
+  codex --no-daemon -C "<abs project dir>" -m opencode-go/<model> -c model_reasoning_effort=high \
   "[/goal ]Read the brief <prefix>-brief-<lane>.md in this folder and execute it fully. As your last action, send the report-back command it specifies."
 ```
 
@@ -91,7 +91,7 @@ Once every lane shows `working`, start one stall watcher for the run (command in
 
 **Codex-only recovery:** if a `--codex` lane shows "stream disconnected … undeclared client tool", resuming alone (`/goal resume` in goal mode) replays the same call. Send a plain prompt that forbids calling it directly and names the Codex route (`tools.mcp__codex_apps__search_service_web_run` inside an exec script; there is no `tools.web_search`), then let the lane continue. If it dies again, relaunch the lane on OpenCode (or another opencode-go model) with the same brief. Its outputs are append-only, so nothing is lost.
 
-**Model choice.** Every lane runs on an OpenCode Go model. The default is `opencode-go/deepseek-v4.1-flash`: use it without asking unless the request names another model.
+**Model choice.** Every lane runs on an OpenCode Go model. The default is `opencode-go/deepseek-v4.1-flash` at high thinking effort: use it without asking unless the request names another model or effort. `launch_opencode.py` pins `high` for it; pass `--variant <low|high|max>` only when the user names an effort. Other models keep your saved OpenCode setting.
 
 - If the request names a model ("necro with kimi-k3"), resolve it against `opencode models` for OpenCode lanes, or `~/.codex/opencodex-catalog.json` (`models[].slug`) for `--codex` lanes. Only `opencode-go/` slugs qualify, and the prefix may be left off, with one exception: an `opencode/<model>` (OpenCode Zen) slug the user names in full, such as `opencode/tinsel-alpha-free`, runs on OpenCode lanes by adding `--allow-opencode` to `launch_opencode.py`. Never copy or patch the launcher to get around its check. If nothing matches, show the closest opencode-go matches and ask again. Never fall back silently, and never pick a non-Go model yourself.
 - Use the same model for every work lane unless the user asks to mix. Verifier lanes use the default model as well, unless the user names another; check OpenCode Go usage and limits (`quota-axi` and `https://opencode.ai/console/go`) before launching them. Never silently switch to a heavy tier (such as `qwen3.8-max` or `-pro`), which burns disproportionate OpenCode Go quota.

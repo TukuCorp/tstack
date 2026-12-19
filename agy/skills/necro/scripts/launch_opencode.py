@@ -3,7 +3,7 @@
 Full `opencode` TUI reports status to hc (`working`/`idle`) and supports `/goal`,
 but has no `--model` flag and reads its startup model from `$XDG_STATE_HOME/opencode/model.json`
 (`recent[0]`). This wrapper creates an isolated temporary state dir with that model pinned
-(preserving the user's `variant` map), then runs `opencode --standalone --auto -p <prompt>`.
+(with the user's `variant` map; the default model is pinned to `high` thinking), then runs `opencode --standalone --auto -p <prompt>`.
 
 Usage:
     python -X utf8 launch_opencode.py --model opencode-go/deepseek-v4.1-flash --prompt "..."
@@ -16,6 +16,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+
+DEFAULT_MODEL = "opencode-go/deepseek-v4.1-flash"
+DEFAULT_VARIANT = "high"  # thinking effort for DEFAULT_MODEL, whatever the TUI picker last saved
 
 
 def resolve_opencode_exe():
@@ -34,7 +38,7 @@ def resolve_opencode_exe():
     return found
 
 
-def build_model_state(model_slug, user_model_json=None, allow_opencode=False):
+def build_model_state(model_slug, user_model_json=None, allow_opencode=False, variant=None):
     if "/" not in model_slug:
         raise ValueError(f"model must be provider/model, got {model_slug!r}")
     provider, model_id = model_slug.split("/", 1)
@@ -42,25 +46,31 @@ def build_model_state(model_slug, user_model_json=None, allow_opencode=False):
         raise ValueError(f"opencode/* (Zen) models need --allow-opencode, passed only when the user named the model; got {model_slug!r}")
     if provider not in ("opencode-go", "opencode"):
         raise ValueError(f"only opencode-go/* models (or a user-named opencode/* model) are allowed, got {model_slug!r}")
-    variant = {}
+    variants = {}
     src = user_model_json or (pathlib.Path.home() / ".local" / "state" / "opencode" / "model.json")
     if src.is_file():
         try:
             data = json.loads(src.read_text(encoding="utf-8"))
             if isinstance(data.get("variant"), dict):
-                variant = data["variant"]
+                variants = data["variant"]
         except (OSError, json.JSONDecodeError):
             pass
+    if variant is None and model_slug == DEFAULT_MODEL:
+        variant = DEFAULT_VARIANT
+    if variant:
+        variants[model_slug] = variant
     return {
         "recent": [{"providerID": provider, "modelID": model_id}],
-        "variant": variant,
+        "variant": variants,
     }
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Launch an interactive OpenCode necro lane.")
-    ap.add_argument("--model", default="opencode-go/deepseek-v4.1-flash",
-                    help="OpenCode Go model slug (default: opencode-go/deepseek-v4.1-flash)")
+    ap.add_argument("--model", default=DEFAULT_MODEL,
+                    help=f"OpenCode Go model slug (default: {DEFAULT_MODEL})")
+    ap.add_argument("--variant",
+                    help=f"Thinking effort, e.g. low, high, max (default: {DEFAULT_VARIANT} for {DEFAULT_MODEL}, else the saved setting)")
     ap.add_argument("--allow-opencode", action="store_true",
                     help="Also accept an opencode/* (OpenCode Zen) model; only when the user named it")
     ap.add_argument("--prompt", required=True, help="Initial prompt (prefix with '/goal ' for goal mode)")
@@ -68,7 +78,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     try:
-        state = build_model_state(a.model, allow_opencode=a.allow_opencode)
+        state = build_model_state(a.model, allow_opencode=a.allow_opencode, variant=a.variant)
     except ValueError as exc:
         print(f"launch_opencode.py: {exc}", file=sys.stderr)
         return 2
