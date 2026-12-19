@@ -25,16 +25,16 @@ To start it, launch it as your child in a split beside you, with the kickoff pro
 ```bash
 # driver is Claude Code -> peer is agy (agy takes its first prompt only through -i)
 hc run --bg --name coop-agy --cwd "<root>" --label herdr.space=<SPACE> --label herdr.tab=<TAB> -- \
-  agy --dangerously-skip-permissions --model <gemini-4-neon-low|medium|high|xhigh> -i "<kickoff prompt>"
+  agy --dangerously-skip-permissions --model <gemini-helium-high|gemini-4-neon-low|medium|high|xhigh> -i "<kickoff prompt>"
 
 # driver is agy -> peer is Claude Code
 hc run --bg --name coop-claude --cwd "<root>" --label herdr.space=<SPACE> --label herdr.tab=<TAB> -- \
-  claude --dangerously-skip-permissions --model <sonnet|opus> [--effort <medium|high|xhigh>] "<kickoff prompt>"
+  claude --dangerously-skip-permissions --model <sonnet|opus> --effort <low|medium|high|xhigh> "<kickoff prompt>"
 
 hc read <peer> --lines 0      # header shows the model; confirm it matches the Tier match table
 ```
 
-Pick `--model` (and Claude's `--effort`) from the Tier match table in SKILL.md; pass no other model flags. agy model ids come from `agy models` (`--model gemini-4-neon-low` tested 2026-12-05). For a Sonnet peer, omit `--effort` so it keeps its default.
+Pick `--model` (and Claude's `--effort`) from the Tier match table in SKILL.md; pass no other model flags. agy model ids come from `agy models` (`--model gemini-4-neon-low` tested 2026-12-05). A Sonnet peer always gets `--effort high`: its saved default on this machine is lower.
 
 Start gotchas:
 
