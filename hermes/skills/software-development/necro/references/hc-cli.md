@@ -18,7 +18,7 @@ $env:HC_TERMINAL_ID
 (hc get $env:HC_TERMINAL_ID | ConvertFrom-Json).labels.'herdr.space'
 ```
 
-Write the literal address into briefs. In a lane's own terminal `HC_TERMINAL_ID` is the lane's address, not yours. Strip a trailing `\r` from any id you parse on Windows: a label with one silently misses.
+Write the literal address into briefs. In a lane's own terminal `HC_TERMINAL_ID` is the lane's address, not yours. Strip a trailing `\r` from any id you parse on Windows: a label with one silently misses. If your own `hc get` shows no `herdr.space` label (for example a mobile/hermes identity terminal), take the space id from another live terminal whose cwd is the same workspace: `hc ls --table`, then `hc get <addr> | jq -r '.labels["herdr.space"]'`.
 
 ## Commands the workflow uses
 
@@ -59,6 +59,26 @@ For `--goal` mode, start `--prompt` with `/goal ` (`"/goal Read the brief <file>
 - Check `hc read <lane> --lines 0` after ~5-6 seconds: confirm the bottom bar shows `Build auto · <Model> OpenCode Go` (and in `--goal` mode, `◎ Goal: ...` at the top) and `hc get <lane>` shows `status.state: "working"`. (An unrelated MCP toast such as `MCP server failed: powerpoint` does not block the lane.)
 - **Follow-up sends (`fix:`, `continue:`):** wait until `hc get <lane>` shows `idle` before calling `hc send <lane> "..."`. On an idle OpenCode TUI, `hc send` submits immediately and starts the next turn; sending while `working` can be dropped or ignored during an active goal.
 - Start lanes one by one (or in waves of 3, ~20 seconds apart in `--horde`), checking `hc get <lane>` before the next wave.
+
+## Free and non-OpenCode-Go models
+
+`scripts/launch_opencode.py` rejects any provider other than `opencode-go`. When the user has explicitly approved a model outside OpenCode Go (for example the free `opencode/muse-ember-1.1-free`), copy the wrapper into the project's work folder and widen the provider check in the copy:
+
+```python
+provider, model_id = model_slug.split("/", 1)
+if provider not in ("opencode-go", "opencode"):
+    raise ValueError(...)
+```
+
+Then launch with the copied path and the full slug:
+
+```bash
+MSYS_NO_PATHCONV=1 hc run --bg --name <lane> --cwd "<abs project dir>" --label herdr.space=<space id> -- \
+  python -X utf8 "<project work dir>/launch_opencode_free.py" --model opencode/<model>-free \
+  --prompt "[/goal ]Read the brief <file> ..."
+```
+
+The wrapper still pins the model in a temp `XDG_STATE_HOME`, `--standalone --auto` still applies, hc status and `/goal` work unchanged, and the footer shows the model name (free models can show `OpenCode API`). Keep the patched copy with the project's run files; never edit the skill's own script in place for a one-off model.
 
 ## Starting a Codex lane (`--codex`)
 

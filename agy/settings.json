@@ -2,7 +2,7 @@
   "allowNonWorkspaceAccess": true,
   "artifactReviewPolicy": "always-proceed",
   "colorScheme": "dark",
-  "model": "Gemini 4 Neon (Medium)",
+  "model": "Gemini Helium (High)",
   "runningLightSpeed": "fast",
   "showThinking": true,
   "toolPermission": "always-proceed",
