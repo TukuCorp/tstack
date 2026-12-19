@@ -16,6 +16,20 @@ Three modes. All end in proposed edits (skills, rule files, checks) that the use
 
 Without `--session` or `--social`, run audit mode. Skip any mode when the work is trivial or already covered by an existing skill the agent followed correctly. One-offs are not learnings.
 
+## Doctor checks (every mode)
+
+The user wants `/doctor` (setup health) and `/doctor prompt-audit` (dated or conflicting instructions) alongside every reflect. Before the mode's first step, call the Skill tool for both in one message: `doctor` with no args, and `doctor` with args `prompt-audit`. Claude Code may allow this only when the user's own message names `/doctor`.
+
+- Loaded: run their read-only checks in parallel with the mode's own collection, and hold their questions and edits until the mode's report is ready.
+- Refused: show the user these lines once, then carry on with the mode without waiting. Type them in Claude Code; a message sent while reflect is working runs as soon as it can:
+
+```
+/doctor
+/doctor prompt-audit
+```
+
+Claude Code reserves `/doctor` for the user, so don't reach it another way: no subagent, no `claude -p`, no copy of its checks. Both commands ask before they change anything; leave their confirmations to the user. In the final summary, give each one a line: its main findings if it ran in this session, or "not run". Where a finding and a reflect proposal touch the same file, show them as one edit.
+
 ## Audit mode
 
 Read `references/audit-mode.md` and follow it. It collects sessions with `scripts/collect_sessions.py`, runs Tier-1 structural and Tier-2 description-collision checks with `scripts/check_catalog.py`, scores transcripts against `scorers/*.md`, drafts diffs under the edit gate in `references/audit-edit-gate.md`, and renders `reports/reflect-<date>/report.html` with `scripts/render_report.py`. Then continue at "Applying approved edits" below.

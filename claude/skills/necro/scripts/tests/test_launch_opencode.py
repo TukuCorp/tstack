@@ -23,6 +23,18 @@ class LaunchOpencodeTests(unittest.TestCase):
             self.assertEqual(state["recent"], [{"providerID": "opencode-go", "modelID": "glm-5.3-flash"}])
             self.assertEqual(state["variant"], {"opencode-go/deepseek-v4.1-flash": "high"})
 
+    def test_default_model_pins_high_variant(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = pathlib.Path(tmp) / "model.json"
+            src.write_text(json.dumps({"variant": {
+                "opencode-go/deepseek-v4.1-flash": "low", "opencode-go/glm-5.3": "default"}}), encoding="utf-8")
+            build = launch_opencode.build_model_state
+            flash = "opencode-go/deepseek-v4.1-flash"
+            self.assertEqual(build(flash, user_model_json=src)["variant"][flash], "high")
+            self.assertEqual(build(flash, user_model_json=src, variant="max")["variant"][flash], "max")
+            # Other models keep the saved picker setting unless a variant is passed.
+            self.assertEqual(build("opencode-go/glm-5.3", user_model_json=src)["variant"]["opencode-go/glm-5.3"], "default")
+
     def test_rejects_non_opencode_go_models(self):
         with self.assertRaises(ValueError):
             launch_opencode.build_model_state("anthropic/claude-opus-4")
