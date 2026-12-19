@@ -109,17 +109,17 @@ The peer runs at the tier that matches the driver, so neither side out-thinks or
 
 | Claude side | agy side |
 |---|---|
-| Sonnet 5.5, any effort | Gemini 4 Neon Low (`gemini-4-neon-low`) |
-| Opus 5.5 low | Neon Low |
+| Sonnet 5.5 high | Gemini Helium High (`gemini-helium-high`) |
+| Opus 5.5 low | Gemini 4 Neon Low (`gemini-4-neon-low`) |
 | Opus 5.5 medium | Neon Medium (`gemini-4-neon-medium`) |
 | Opus 5.5 high | Neon High (`gemini-4-neon-high`) |
 | Opus 5.5 xhigh or max | Neon XHigh (`gemini-4-neon-xhigh`) |
 
-Read the table from your side to the peer's. When agy drives at Neon Low, start Claude on Sonnet 5.5 at its default effort. The Opus low and xhigh/max rows extend the rule by the nearest tier. Launch flags are in `references/hc.md`.
+Read the table from your side to the peer's. Sonnet 5.5 at any other effort and Helium at any other tier use the Sonnet row too: the peer still starts at high. The Opus low and xhigh/max rows extend the rule by the nearest tier. Launch flags are in `references/hc.md`.
 
 ### Who does what
 
-| | Claude (Opus/Sonnet) | agy (Neon) |
+| | Claude (Opus/Sonnet) | agy (Neon/Helium) |
 |---|---|---|
 | Stronger at | design and frontend (UI, layout, visual polish), facts, structure, code | prose, and ambitious, inventive problem solving |
 | Watch for | over-caution: rules, guards, caveats, fallbacks and limits nobody asked for | ambition that outgrows the Goal |
