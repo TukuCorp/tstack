@@ -1,6 +1,6 @@
 ---
 name: npm-axi
-description: Look up npm registry packages (search, latest version, dependencies, README preview, versions with publish dates, download counts) with the npm-axi CLI. Use whenever a task needs facts about an npm package: picking or vetting a package, checking its latest version or release date, or reviewing the current project's package.json dependencies. Prefer it over npm view or fetching npmjs.com pages.
+description: "Look up npm registry packages (search, latest version, dependencies, README preview, versions with publish dates, download counts) with the npm-axi CLI. Use whenever a task needs facts about an npm package: picking or vetting a package, checking its latest version or release date, or reviewing the current project's package.json dependencies. Prefer it over npm view or fetching npmjs.com pages."
 ---
 
 # npm-axi

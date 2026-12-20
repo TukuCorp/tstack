@@ -59,6 +59,7 @@ SOURCES = [
     (".hermes/cron", "hermes/cron", "tree"),
     # Live Hermes plugins dir: only my own plugin.
     ("AppData/Local/hermes/plugins/swarm-gateway-guard", "hermes/plugins/swarm-gateway-guard", "tree"),
+    ("AppData/Local/hermes/agent-hooks", "hermes/agent-hooks", "tree"),
     # Live Hermes cron script (job "Weekly Disk Cleanup (Sunday)"); the job itself is recreated per README.
     ("AppData/Local/hermes/scripts/disk-cleanup.py", "hermes/live-scripts/disk-cleanup.py", "file"),
     # Gateway auto-restart (vendor launcher can't be supervised); bootstrap runs its register-task.ps1.

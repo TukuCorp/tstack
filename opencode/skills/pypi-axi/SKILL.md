@@ -1,6 +1,6 @@
 ---
 name: pypi-axi
-description: Look up PyPI packages (latest version, summary, license, declared dependencies, release history, download counts) with the pypi-axi CLI. Use whenever a task needs facts about a Python package: picking or vetting one, checking its latest version or release date, or reviewing the current project's requirements.txt / pyproject.toml dependencies against PyPI. Prefer it over pip index or fetching pypi.org pages.
+description: "Look up PyPI packages (latest version, summary, license, declared dependencies, release history, download counts) with the pypi-axi CLI. Use whenever a task needs facts about a Python package: picking or vetting one, checking its latest version or release date, or reviewing the current project's requirements.txt / pyproject.toml dependencies against PyPI. Prefer it over pip index or fetching pypi.org pages."
 ---
 
 # pypi-axi

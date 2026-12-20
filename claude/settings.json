@@ -31,7 +31,9 @@
     "dloop": "off",
     "gloop": "off",
     "teach": "off",
-    "anthropic-skills:pdf": "off"
+    "anthropic-skills:pdf": "off",
+    "npm-axi": "off",
+    "pypi-axi": "off"
   },
   "hooks": {
     "SessionStart": [

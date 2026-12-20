@@ -115,7 +115,7 @@ To steer a running lane, for the user or for yourself: wait until it is `idle` (
 
 A plain-mode lane that goes idle with its output unfinished (no report, file short of "Done when") is not stuck: `hc send <lane> "continue: <what is missing>; same output file"`. Goal-mode lanes continue by themselves.
 
-An agent may report twice. In the first test run an agent sent its report, kept polishing the file for another minute, and sent a second report. On a second report compare the file's size and modification time, and re-read the ranking and flag sections if they changed. Read the final file only once `hc get <lane>` no longer shows `working`.
+An agent may report twice: it can keep polishing its file after the first report and then send a second one. On a second report compare the file's size and modification time, and re-read the ranking and flag sections if they changed. Read the final file only once `hc get <lane>` no longer shows `working`.
 
 Move to §5 once every lane has reported.
 

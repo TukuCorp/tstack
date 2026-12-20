@@ -24,11 +24,7 @@ When researching any public GitHub repository, check DeepWiki first as a high-le
 
 **URL pattern:** `https://deepwiki.com/{owner}/{repo}`
 
-**How to use it:**
-1. If the current project is a fork, localization, or adaptation of a public repo, identify the upstream repo (check git remotes, CLAUDE.md, or README for clues)
-2. Fetch `https://deepwiki.com/{owner}/{repo}` for the overview page — this gives you architecture, key concepts, and a table of contents of available documentation pages
-3. Based on what the user is asking about, fetch relevant subpages (the overview page will list them with paths like `https://deepwiki.com/{owner}/{repo}/{page-slug}`)
-4. Use DeepWiki findings to orient yourself before reading actual source code — it tells you where to look and why things are structured the way they are
+For a fork or adaptation, use the upstream repo (git remotes, CLAUDE.md or README name it). The overview page covers architecture and key concepts and lists subpages at `https://deepwiki.com/{owner}/{repo}/{page-slug}`; fetch the ones that bear on the question, and use them to decide where to look in the source.
 
 **When DeepWiki is relevant:**
 - Repo analysis mode: fetch DeepWiki overview and architecture pages for the upstream repo to understand design intent before analyzing local code
