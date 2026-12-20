@@ -16,6 +16,11 @@ FILES = (
     "scripts/scan.py",
     "scripts/render.py",
     "assets/template.html",
+    "scripts/graph.py",
+    "references/vision-session.md",
+    "references/improvements.md",
+    "references/understanding.md",
+    "NOTICE.md",
 )
 
 
@@ -49,6 +54,10 @@ class MasterplanMirrorTests(unittest.TestCase):
         text = read(DIRS["claude"] / "SKILL.md")
         for forbidden in (".claude/skills", ".gemini/config", ".codex/skills", ".config/opencode", ".hermes/"):
             self.assertNotIn(forbidden, text, f"SKILL.md must stay harness-neutral: found {forbidden}")
+
+    def test_stands_alone_without_the_skills_it_replaces(self):
+        for p in DIRS["claude"].rglob("*.md"):
+            self.assertNotRegex(read(p), r"(?<![\w/])/(vision|codebase)\b|`codebase-design`", f"{p.name} still needs another skill")
 
 
 if __name__ == "__main__":

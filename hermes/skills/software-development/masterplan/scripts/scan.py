@@ -10,6 +10,8 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from graph import file_edges
+
 SKIP_DIRS = {
     ".git",
     ".coop",
@@ -33,10 +35,6 @@ CODE_EXTS = {
     ".go", ".rs", ".java", ".kt", ".cs", ".php", ".rb",
     ".ps1", ".sh", ".sql", ".html", ".css", ".vue", ".svelte",
 }
-PY_IMPORT_RE = re.compile(r"^\s*(?:from\s+([\w.]+)\s+import|import\s+([\w.,\s]+))", re.M)
-JS_IMPORT_RE = re.compile(
-    r"""(?:import\s+[^'"]*?\s+from\s+['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|require\(\s*['"]([^'"]+)['"]\s*\))"""
-)
 URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+")
 VISION_APPROVED_RE = re.compile(r"<!--\s*vision:\s*author-approved\s+(\d{4}-\d{2}-\d{2})\s*-->")
 
@@ -182,31 +180,6 @@ def _list_repo_files(repo: Path, is_git: bool) -> list[str]:
                 continue
             files.append(rel)
     return files
-
-
-def _resolve_py_import(mod_name: str, known_mods: set[str], file_to_mod: dict[str, str]) -> str | None:
-    parts = mod_name.split(".")
-    for n in range(len(parts), 0, -1):
-        prefix = "/".join(parts[:n])
-        if prefix in known_mods:
-            return prefix
-        for cand in (f"{prefix}.py", f"{prefix}/__init__.py"):
-            if cand in file_to_mod:
-                return file_to_mod[cand]
-    return None
-
-
-def _resolve_js_import(src_rel: str, spec: str, file_to_mod: dict[str, str]) -> str | None:
-    if not spec.startswith("."):
-        return None
-    base = Path(src_rel).parent
-    joined = Path(os.path.normpath((base / spec).as_posix())).as_posix()
-    exts = ("", ".ts", ".tsx", ".js", ".jsx", ".mjs", "/index.ts", "/index.js")
-    for ext in exts:
-        cand = f"{joined}{ext}"
-        if cand in file_to_mod:
-            return file_to_mod[cand]
-    return None
 
 
 def _parse_active_context(repo: Path) -> dict:
@@ -476,31 +449,10 @@ def scan_repo(repo: Path, out_html: Path) -> dict:
         file_hash[rel] = hashlib.sha1((text or "").encode("utf-8", errors="replace")).hexdigest()[:12]
         mod_loc[mod] += lines
 
-    known_mods = set(mod_files.keys())
     edge_counts: Counter[tuple[str, str]] = Counter()
-    for rel, src_mod in file_to_mod.items():
-        ext = Path(rel).suffix.lower()
-        if ext not in {".py", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs"}:
-            continue
-        text = _read_text_safe(repo / rel)
-        if not text:
-            continue
-        if ext == ".py":
-            for m in PY_IMPORT_RE.finditer(text):
-                raw = m.group(1) or m.group(2) or ""
-                for tok in raw.split(","):
-                    name = tok.strip().split(" as ")[0].strip()
-                    if not name:
-                        continue
-                    dst = _resolve_py_import(name, known_mods, file_to_mod)
-                    if dst and dst != src_mod:
-                        edge_counts[(src_mod, dst)] += 1
-        else:
-            for m in JS_IMPORT_RE.finditer(text):
-                spec = m.group(1) or m.group(2) or m.group(3) or ""
-                dst = _resolve_js_import(rel, spec, file_to_mod)
-                if dst and dst != src_mod:
-                    edge_counts[(src_mod, dst)] += 1
+    for a, b in file_edges(list(file_to_mod), lambda rel: _read_text_safe(repo / rel)):
+        if file_to_mod[a] != file_to_mod[b]:
+            edge_counts[(file_to_mod[a], file_to_mod[b])] += 1
 
     modules = [
         {
@@ -590,6 +542,9 @@ def _default_narrative(scan: dict) -> dict:
             "resist_when": [],
         },
         "improvements": [],
+        "flows": [],
+        "health": [],
+        "recent_work": [],
         "agent_archived": [],
     }
 
@@ -710,7 +665,7 @@ def merge_state(prev: dict | None, scan: dict) -> tuple[dict, dict]:
         add_archive(
             "vision",
             "draft-vision",
-            f"Draft vision: {draft_id}",
+            f"{'Page' if page_vision_date(prev) else 'Draft'} vision: {draft_id}",
             f"Replaced by author-approved {scan['vision']['source_file']}",
         )
 
@@ -740,6 +695,30 @@ def merge_state(prev: dict | None, scan: dict) -> tuple[dict, dict]:
         "delta": delta,
     }
     return state, delta
+
+
+def changed_modules(repo: Path, prev: dict | None) -> dict[str, int]:
+    """Files changed since the previous run, counted per module."""
+    sha = ((prev or {}).get("scan", {}).get("git") or {}).get("head_sha")
+    names = _run_git(repo, "diff", "--name-only", sha, "HEAD") if sha else None
+    return dict(Counter(_module_for(n) for n in (names or "").splitlines()))
+
+
+def code_files(repo: Path) -> list[str]:
+    is_git = _run_git(repo, "rev-parse", "--is-inside-work-tree") == "true"
+    return [f for f in _list_repo_files(repo, is_git) if Path(f).suffix.lower() in CODE_EXTS]
+
+
+def page_vision_date(state: dict) -> str:
+    """Date the user approved the page's own vision in a /masterplan session, or ''."""
+    nar = state.get("narrative")
+    draft = nar.get("vision_draft") if isinstance(nar, dict) else None
+    return str(draft.get("approved_date") or "") if isinstance(draft, dict) else ""
+
+
+def vision_session(state: dict) -> str:
+    file_ok = state.get("scan", {}).get("vision", {}).get("status") == "approved"
+    return "done" if file_ok or page_vision_date(state) else "needed"
 
 
 def validate_narrative(state: dict) -> list[str]:

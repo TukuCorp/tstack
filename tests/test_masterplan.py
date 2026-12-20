@@ -185,7 +185,7 @@ class MasterplanE2ETests(unittest.TestCase):
             self.assertIn('href="https://docs.python.org/3/"', html1)
             # Vision is draft with /vision pointer
             self.assertIn("Draft", html1)
-            self.assertIn("/vision", html1)
+            self.assertIn("The next <code>/masterplan</code> run", html1)
             # Zero self-citations in Sources
             sources_part = html1.split('id="sources"', 1)[1]
             self.assertNotIn("masterplan.state.json", sources_part)
@@ -379,6 +379,144 @@ class MasterplanE2ETests(unittest.TestCase):
             state2 = json.loads(state_path.read_text(encoding="utf-8"))
             self.assertEqual(len(state2.get("user_answers", [])), 2)
             self.assertEqual(state2["user_answers"][0]["answer"], "Speed up local runner retries.")
+
+    def test_vision_approved_in_session_without_a_vision_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "harbor"
+            repo.mkdir()
+            init_fixture_repo(repo)
+            out_html = repo / "reports" / "masterplan.html"
+            state_path = repo / "reports" / "masterplan.state.json"
+            args = ("--repo", str(repo), "--out", str(out_html))
+
+            self.assertIn("vision_session=needed", run_cli("scan", *args).stdout)
+            run_cli("render", *args)
+            draft_html = out_html.read_text(encoding="utf-8")
+            self.assertIn("Draft (unapproved)", draft_html)
+
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            state["narrative"]["vision_draft"] = {
+                "identity": "Harbor keeps local builds boring.",
+                "principles": ["Speed loses to repeatability."],
+                "approved_date": "2026-12-20",
+            }
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+            run_cli("render", *args)
+            html = out_html.read_text(encoding="utf-8")
+            self.assertIn("Approved by you", html)
+            self.assertIn("2026-12-20", html)
+            self.assertNotIn("Draft (unapproved)", html)
+            self.assertNotIn("draft items below are guesses", html)
+            self.assertFalse((repo / "VISION.md").exists())
+
+            # The approval survives an update run, so the session is not repeated.
+            self.assertIn("vision_session=done", run_cli("scan", *args).stdout)
+            self.assertIn("vision_session=done", run_cli("status", *args).stdout)
+            run_cli("render", *args)
+            self.assertIn("Approved by you", out_html.read_text(encoding="utf-8"))
+
+            # A vision file approved later wins; the session's vision is kept in the drawer.
+            (repo / "VISION.md").write_text(
+                "<!-- vision: author-approved 2026-12-21 -->\n# Vision\n\nHarbor is a build runner.\n",
+                encoding="utf-8",
+            )
+            self.assertIn("vision_session=done", run_cli("scan", *args).stdout)
+            run_cli("render", *args)
+            html = out_html.read_text(encoding="utf-8")
+            self.assertNotIn("Approved by you", html)
+            self.assertIn("Harbor keeps local builds boring.", html)
+
+    def test_map_queries_answer_from_the_code(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "kiln"
+            files = {
+                "app/db.py": "def save(x): return x\n",
+                "app/orders.py": "from app import db\n\ndef refund(o): return db.save(o)\n",
+                "app/api.py": "from .orders import refund\n",
+                "tools/report.py": "from helper import fmt\n",
+                "tools/helper.py": "def fmt(x): return x\n",
+                "web/src/page.ts": "import { go } from '@/lib/client'\nimport './side'\n",
+                "web/src/side.ts": "export {}\n",
+                "web/src/lib/client.ts": "export { go } from './go'\n",
+                "web/src/lib/go.ts": "export const go = 1\n",
+            }
+            for rel, text in files.items():
+                (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                (repo / rel).write_text(text, encoding="utf-8")
+
+            def ask(*q, check=True):
+                return run_cli("map", *q, "--repo", str(repo), check=check)
+
+            impact = ask("impact", "app/db.py").stdout
+            self.assertIn("app/orders.py", impact)
+            self.assertIn("app/api.py", impact)
+            self.assertNotIn("tools/", impact)
+            self.assertIn("app/api.py -> app/orders.py -> app/db.py", ask("path", "api.py", "db.py").stdout)
+            self.assertIn("tools/helper.py", ask("show", "tools/report.py").stdout)
+            page = ask("show", "web/src/page.ts").stdout
+            self.assertIn("web/src/lib/client.ts", page)
+            self.assertIn("web/src/side.ts", page)
+            self.assertIn("web/src/page.ts", ask("impact", "web/src/lib/go.ts").stdout)
+            self.assertIn("app/orders.py", ask("find", "refund save").stdout)
+            self.assertIn("app", ask("overview").stdout)
+            missing = ask("show", "nope.py", check=False)
+            self.assertEqual(missing.returncode, 1)
+            self.assertFalse((repo / "reports").exists())
+
+    def test_flows_health_recent_work_and_first_pick(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "mill"
+            repo.mkdir()
+            init_fixture_repo(repo)
+            out_html = repo / "reports" / "masterplan.html"
+            state_path = repo / "reports" / "masterplan.state.json"
+            args = ("--repo", str(repo), "--out", str(out_html))
+            run_cli("scan", *args)
+            run_cli("render", *args)
+            self.assertIn("Health check not run yet", out_html.read_text(encoding="utf-8"))
+
+            (repo / "src" / "core" / "engine.py").write_text("def run_job(n): return n\n", encoding="utf-8")
+            run_git(repo, "add", "-A")
+            run_git(repo, "commit", "-m", "Simplify engine")
+            run_cli("scan", *args)
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            state["narrative"].update({
+                "flows": [{"title": "What happens when a job runs", "steps": [
+                    {"label": "Job is queued", "file": "src/core/engine.py"},
+                    {"label": "Name is cleaned <b>", "file": "src/util/helpers.py"}]}],
+                "health_checked": "2026-12-20",
+                "health": [
+                    {"title": "Webhook is not verified", "severity": "high", "file": "web/app.ts", "problem": "Anyone can fake it.", "fix": "Check the signature."},
+                    {"title": "Old key in code", "severity": "high", "status": "resolved", "reason": "Key rotated", "date": "2026-12-20"}],
+                "recent_work": [{"what": "Engine simplified", "why": "One way to run a job", "files": ["src/core/engine.py"]}],
+                "improvements": [
+                    {"title": "Second idea", "strength": "Strong"},
+                    {"title": "Best idea", "strength": "Strong", "first": True}],
+            })
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+            run_cli("render", *args)
+            html = out_html.read_text(encoding="utf-8")
+            active = re.sub(r"<details.*?</details>", "", html, flags=re.S)
+            for text in ("What happens when a job runs", "Job is queued", "Name is cleaned &lt;b&gt;",
+                         "Webhook is not verified", "Check the signature.", "Engine simplified",
+                         "One way to run a job", "1 changed", "Do first"):
+                self.assertIn(text, active)
+            self.assertNotIn("Old key in code", active)
+            self.assertIn("Old key in code", html)
+            self.assertLess(html.index("Best idea"), html.index("Second idea"))
+
+    def test_strategy_template_in_the_skill_reads_back_as_approved(self):
+        ref = (CLI.parents[1] / "references" / "vision-session.md").read_text(encoding="utf-8")
+        block = re.search(r"```markdown\n(.*?)```", ref.replace("\r\n", "\n"), re.S).group(1)
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "loom"
+            repo.mkdir()
+            (repo / "STRATEGY.md").write_text(block.replace("YYYY-MM-DD", "2026-12-20"), encoding="utf-8")
+            self.assertIn("vision_session=done", run_cli("scan", "--repo", str(repo)).stdout)
+            vision = json.loads((repo / "reports" / "masterplan.state.json").read_text(encoding="utf-8"))["scan"]["vision"]
+            self.assertEqual(vision["status"], "approved")
+            for field in ("identity", "principles", "non_goals", "accept_when", "resist_when"):
+                self.assertTrue(vision[field], field)
 
     def test_review_fixes_r2_through_r12(self):
         self.assertTrue(CLI.is_file(), f"missing CLI script: {CLI}")

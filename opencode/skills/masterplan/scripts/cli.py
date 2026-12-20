@@ -6,8 +6,10 @@ import json
 import sys
 from pathlib import Path
 
+from graph import QueryError, answer
 from render import render_html
-from scan import StateCorruptError, load_state, merge_state, scan_repo, state_path_for, validate_narrative
+from scan import StateCorruptError, load_state, merge_state, scan_repo, state_path_for, validate_narrative, vision_session
+from scan import _module_for, _read_text_safe, changed_modules, code_files
 
 
 def _resolve_paths(repo_arg: str, out_arg: str | None) -> tuple[Path, Path, Path]:
@@ -30,7 +32,7 @@ def cmd_status(repo: Path, out_html: Path, st_path: Path) -> int:
     ans = prev.get("user_answers") or []
     conf = sum(1 for a in ans if a.get("status") == "confirmed")
     print(
-        f"STATUS existing | run={prev.get('run_count', 1)} | head={sha} "
+        f"STATUS existing | run={prev.get('run_count', 1)} | vision_session={vision_session(prev)} | head={sha} "
         f"| answers={len(ans)} (confirmed={conf}) | html={out_html} | state={st_path}"
     )
     return 0
@@ -44,6 +46,7 @@ def cmd_scan(repo: Path, out_html: Path, st_path: Path) -> int:
         return 2
 
     current = scan_repo(repo, out_html)
+    current["changed_modules"] = changed_modules(repo, prev)
     state, delta = merge_state(prev, current)
     st_path.parent.mkdir(parents=True, exist_ok=True)
     st_path.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -51,7 +54,7 @@ def cmd_scan(repo: Path, out_html: Path, st_path: Path) -> int:
     mode = "RUN 1 (initial)" if delta.get("is_first_run") else f"RUN {state['run_count']} (update)"
     print(
         f"{mode} | modules={len(current['modules'])} | files={current['code_files']} "
-        f"| vision={current['vision']['status']} | answers={len(state.get('user_answers') or [])} "
+        f"| vision={current['vision']['status']} | vision_session={vision_session(state)} | answers={len(state.get('user_answers') or [])} "
         f"| open_tasks={len(current['active_context']['open_tasks'])} "
         f"| done_since_last={len(state['done_since_last'])} | archived={len(state['archived'])}"
     )
@@ -82,12 +85,20 @@ def cmd_render(repo: Path, out_html: Path, st_path: Path) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build and update a living project masterplan HTML page.")
-    parser.add_argument("command", choices=["status", "scan", "render"])
+    parser.add_argument("command", choices=["status", "scan", "render", "map"])
+    parser.add_argument("query", nargs="*", help="map only: overview | show X | impact X | path A B | find \"words\"")
     parser.add_argument("--repo", default=".", help="Path to target repository root")
     parser.add_argument("--out", default=None, help="Output HTML path (default: <repo>/reports/masterplan.html)")
     args = parser.parse_args(argv)
 
     repo, out_html, st_path = _resolve_paths(args.repo, args.out)
+    if args.command == "map":
+        try:
+            print(answer(args.query, code_files(repo), lambda f: _read_text_safe(repo / f), _module_for))
+            return 0
+        except QueryError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
     if args.command == "status":
         return cmd_status(repo, out_html, st_path)
     if args.command == "scan":

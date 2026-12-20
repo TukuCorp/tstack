@@ -7,6 +7,8 @@ from collections import defaultdict
 from pathlib import Path
 from urllib.parse import urlparse
 
+from scan import page_vision_date
+
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 ARROW_SVG = (
     '<svg class="arr-ico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">'
@@ -77,6 +79,7 @@ def _render_structure_board(
     edges: list[dict],
     mod_summaries: dict,
     add_source,
+    changed: dict[str, int],
 ) -> str:
     if not modules:
         return '<p class="muted">No code modules detected yet.</p>'
@@ -97,6 +100,7 @@ def _render_structure_board(
         sample = m["sample_files"][0] if m["sample_files"] else ""
         fn_idx = add_source(sample, sample) if sample else 0
         cite = f' <sup class="cite">[{fn_idx}]</sup>' if fn_idx else ""
+        new_chip = f' <span class="chip chip-ok">{changed[mid]} changed</span>' if changed.get(mid) else ""
         outs = out_edges.get(mid, [])
         ins = in_edges.get(mid, [])
         nbrs = sorted({t for t, _ in outs} | {f for f, _ in ins})
@@ -107,7 +111,7 @@ def _render_structure_board(
         dep_row = f'<div class="dep-row">{dep_chips}</div>' if dep_chips else ""
         return (
             f'<article class="node card" data-node="{esc(mid)}" data-nbrs="{esc(",".join(nbrs))}" tabindex="0">'
-            f'<div class="card-head"><h3>{esc(mid)}</h3><span class="meta-line">{f_lbl} · {m["loc"]} lines</span></div>'
+            f'<div class="card-head"><h3>{esc(mid)}{new_chip}</h3><span class="meta-line">{f_lbl} · {m["loc"]} lines</span></div>'
             f'<div class="loc-bar"><span style="width:{pct}%"></span></div>'
             f'<p class="mod-sum">{esc(summary)}{cite}</p>'
             f"{dep_row}</article>"
@@ -139,6 +143,49 @@ def _render_workflow_pipeline(steps: list[dict]) -> str:
         )
     parts.append("</div>")
     return "".join(parts)
+
+
+def _dicts(val: object) -> list[dict]:
+    return [x for x in val if isinstance(x, dict)] if isinstance(val, list) else []
+
+
+def _render_flows(flows: object) -> str:
+    """Step-by-step answers to "what happens when ...", each step tied to a file."""
+    parts = []
+    for flow in _dicts(flows):
+        steps = [{"label": s.get("label", ""), "detail": s.get("file", "")} for s in _dicts(flow.get("steps"))]
+        parts.append(f'<h3>{esc(flow.get("title", "Flow"))}</h3>{_render_workflow_pipeline(steps)}')
+    return "".join(parts)
+
+
+def _render_recent_work(items: object) -> str:
+    rows = [
+        f'<li><b>{esc(w.get("what", ""))}</b> {esc(w.get("why", ""))} '
+        f'<span class="meta-line">{esc(", ".join(str(f) for f in w.get("files") or []))}</span></li>'
+        for w in _dicts(items)
+    ]
+    return f'<h3>Recent work</h3><ul class="plain">{"".join(rows)}</ul>' if rows else ""
+
+
+def _render_health(nar: dict) -> str:
+    checked = nar.get("health_checked")
+    if not checked:
+        return '<h3>Health</h3><p class="muted">Health check not run yet.</p>'
+    items = _dicts(nar.get("health"))
+    closed = [h for h in items if h.get("status") in {"resolved", "rejected"}]
+    cls = {"high": "chip-bad", "medium": "chip-warn"}
+    rows = [
+        f'<li><span class="chip {cls.get(str(h.get("severity")), "chip-mut")}">{esc(h.get("severity", "low"))}</span> '
+        f'<b>{esc(h.get("title", ""))}</b> <code>{esc(h.get("file", ""))}</code> {esc(h.get("problem", ""))} '
+        f'<b>Fix:</b> {esc(h.get("fix", ""))}</li>'
+        for h in items if h not in closed
+    ]
+    body = f'<ul class="plain">{"".join(rows)}</ul>' if rows else '<p><span class="chip chip-ok">Clear</span> No problems found.</p>'
+    drawer = _obsolete_drawer(
+        [{"label": h.get("title", ""), "reason": h.get("reason") or h["status"], "date": h.get("date", "")} for h in closed],
+        "Resolved health items",
+    )
+    return f'<h3>Health <span class="obs-meta">{esc(checked)}</span></h3>{body}{drawer}'
 
 
 def _render_hotspots(hotspots: list[dict]) -> str:
@@ -230,7 +277,9 @@ def render_html(state: dict) -> str:
         return [a for a in all_archived if a.get("kind") in kinds]
 
     vision = scan["vision"]
-    v_ok = vision["status"] == "approved"
+    v_file = vision["status"] == "approved"
+    v_page_date = "" if v_file else page_vision_date(state)
+    v_ok = v_file or bool(v_page_date)
     open_cnt = len(scan["active_context"]["open_tasks"])
     done_recent = state.get("done_since_last") or []
     flagged_hot = int(scan.get("flagged_hotspots", 0))
@@ -261,7 +310,8 @@ def render_html(state: dict) -> str:
     # 2. Structure (R3 + R11: unified interactive board, no duplicate cards)
     mod_summaries = nar.get("module_summaries") if isinstance(nar.get("module_summaries"), dict) else {}
     structure_html = (
-        _render_structure_board(scan["modules"], scan["edges"], mod_summaries, add_source)
+        _render_structure_board(scan["modules"], scan["edges"], mod_summaries, add_source, scan.get("changed_modules") or {})
+        + _render_flows(nar.get("flows"))
         + _obsolete_drawer(by_kind("module"), "Removed modules")
     )
 
@@ -339,6 +389,7 @@ def render_html(state: dict) -> str:
 
     progress_html = (
         ac_html
+        + _render_recent_work(nar.get("recent_work"))
         + commits_html
         + les_html
         + _obsolete_drawer(by_kind("task", "lesson"), "Archived tasks & lessons")
@@ -392,7 +443,7 @@ def render_html(state: dict) -> str:
     research_html += _obsolete_drawer(by_kind("research", "artifact"), "Archived research & artifacts")
 
     # 6. Vision (R11: Direction & priorities at top of Vision)
-    if v_ok:
+    if v_file:
         fn_idx = add_source(vision["source_file"], vision["source_file"])
         badge = f'<span class="chip chip-ok">Approved</span> <span class="meta-line">{esc(vision["source_file"])}'
         if vision.get("approved_date"):
@@ -400,7 +451,10 @@ def render_html(state: dict) -> str:
         badge += f' <sup class="cite">[{fn_idx}]</sup></span>'
         v_data = vision
     else:
-        badge = '<span class="chip chip-warn">Draft (unapproved)</span> <span class="meta-line">Run <code>/vision</code> to stress-test and approve.</span>'
+        if v_page_date:
+            badge = f'<span class="chip chip-ok">Approved by you</span> <span class="meta-line">{esc(v_page_date)}</span>'
+        else:
+            badge = '<span class="chip chip-warn">Draft (unapproved)</span> <span class="meta-line">The next <code>/masterplan</code> run will go through it with you.</span>'
         v_data = nar.get("vision_draft") if isinstance(nar.get("vision_draft"), dict) else {}
 
     vision_parts = [f'<div class="vision-head">{badge}</div>']
@@ -432,20 +486,18 @@ def render_html(state: dict) -> str:
     if v_acc or v_res:
         vision_parts.append(
             '<div class="two-col">'
-            f'<div class="card"><h3>Accept when</h3><ul>{v_acc or "<li>Defined via /vision.</li>"}</ul></div>'
-            f'<div class="card"><h3>Resist when</h3><ul>{v_res or "<li>Defined via /vision.</li>"}</ul></div>'
+            f'<div class="card"><h3>Accept when</h3><ul>{v_acc or "<li>Not decided yet.</li>"}</ul></div>'
+            f'<div class="card"><h3>Resist when</h3><ul>{v_res or "<li>Not decided yet.</li>"}</ul></div>'
             '</div>'
         )
-    vision_parts.append(_obsolete_drawer(by_kind("vision"), "Superseded vision drafts"))
+    vision_parts.append(_obsolete_drawer(by_kind("vision"), "Earlier visions"))
     vision_html = "".join(vision_parts)
 
     # 7. Codebase Improvements (R4 + R8 + R10 + R12)
     imp_cards = []
     imp_archived = list(by_kind("improvement"))
     raw_imps = nar.get("improvements")
-    for imp in (raw_imps if isinstance(raw_imps, list) else []):
-        if not isinstance(imp, dict):
-            continue
+    for imp in sorted(_dicts(raw_imps), key=lambda i: not i.get("first")):
         imp_id = str(imp.get("id") or "").lower()
         imp_title = str(imp.get("title") or "Deepening candidate")
         if imp_id in arch_keys["improvement"] or imp_title.lower() in arch_keys["improvement"]:
@@ -468,7 +520,8 @@ def render_html(state: dict) -> str:
         imp_cards.append(
             '<article class="card">'
             f'<div class="card-head"><h3>{esc(imp_title)}</h3>'
-            f'<span class="chip {s_cls}">{esc(strength)}</span></div>'
+            + ('<span class="chip chip-ok">Do first</span>' if imp.get("first") else "")
+            + f'<span class="chip {s_cls}">{esc(strength)}</span></div>'
             f'<div class="meta-line"><code>{esc(files_str)}</code></div>'
             + _render_before_after_boxes(imp)
             + f'<p><b>Problem:</b> {esc(imp.get("problem", ""))}</p>'
@@ -479,10 +532,11 @@ def render_html(state: dict) -> str:
     imp_block = (
         f'<div class="grid">{"".join(imp_cards)}</div>'
         if imp_cards
-        else '<p class="muted">No deepening candidates recorded yet. Run <code>/codebase</code> to explore.</p>'
+        else '<p class="muted">No improvement candidates recorded yet.</p>'
     )
     improvements_html = (
-        _render_hotspots(scan["hotspots"])
+        _render_health(nar)
+        + _render_hotspots(scan["hotspots"])
         + imp_block
         + _obsolete_drawer(imp_archived, "Resolved or rejected improvements")
     )
