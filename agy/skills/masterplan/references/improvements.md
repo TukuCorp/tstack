@@ -43,7 +43,7 @@ Name the concrete check for this repo in `enforcement_detail`, at the highest le
 
 ## When the user picks one
 
-Ask one question at a time, each with a recommended answer: constraints, dependencies, what moves behind the interface, which tests survive. For an important interface, sketch two or three different shapes and compare them before choosing.
+Ask the design questions together in your harness's question tool (one call, up to 4 questions, recommended option first and labelled so); in chat only when there is no such tool: constraints, dependencies, what moves behind the interface, which tests survive. Ask a second batch only for questions the first answers opened. Never ask one question per turn. For an important interface, sketch two or three different shapes and compare them before choosing.
 
 - Land the enforcement check first, in its own commit, and show it failing on a real past mistake.
 - A new term goes into `CONTEXT.md` if the user agrees.

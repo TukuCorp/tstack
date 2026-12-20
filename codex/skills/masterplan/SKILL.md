@@ -19,7 +19,7 @@ For a single question about the code, an architecture review or a vision session
    - Run 1 writes the initial state JSON and moves tasks already done into the closed drawer.
    - Run 2+ diffs against the prior state, keeps tasks completed since the last run under "Done since last run", collapses tasks done before the previous run, preserves `user_answers`, and archives missing paths, removed lessons, and replaced vision drafts. Returning paths become active again.
 3. Hold the vision session when `scan` prints `vision_session=needed`. It is part of the normal run, not a separate command:
-   - Follow `references/vision-session.md`: gather evidence from the history, ask up to 3 direction questions, draft, then test the draft with 4-5 hard change proposals. One question at a time, each with your recommendation. Use the tool's question prompt if available; otherwise ask in chat.
+   - Follow `references/vision-session.md`: gather evidence from the history, ask up to 3 direction questions, draft, then test the draft with 4-5 hard change proposals. Batch the questions in your harness's question tool (up to 4 per call, recommended option first); ask in chat only without one. Never one question per turn.
    - Save each answer in `state["user_answers"]` as `{"id", "topic", "question", "answer", "status": "confirmed", "date"}`.
    - Set `vision_draft.approved_date` (YYYY-MM-DD) only after the user says yes. The page then shows "Approved by you".
    - When `vision_session=done`, do not repeat it. If new evidence contradicts the approved vision, ask about that point only; after a yes, move the old text to `agent_archived` (kind `vision`) and update the date. If the user asks to redo the vision, run the session again.

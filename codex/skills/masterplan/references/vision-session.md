@@ -11,7 +11,7 @@ The goal is a vision someone can use to accept or refuse a real change without a
 
 ## 2. Ask about direction
 
-Ask up to 3 questions, one at a time, each with a recommended answer and its evidence. Skip what is settled.
+Ask up to 3 questions in your harness's question tool (one call, up to 4 questions, recommended option first and labelled so); in chat only when there is no such tool, each with a recommended answer and its evidence. Skip what is settled.
 
 - Who is it for, and what does it do for them in a year?
 - What is the one thing it owns, and what must it never become?
@@ -30,7 +30,7 @@ Plain words, no marketing, no roadmap, no feature list.
 
 ## 4. Test it with hard cases
 
-Put 4-5 concrete change proposals to the user, one at a time. Use 8-12 when they ask to go deeper or the project has outside contributors. Aim at the weak spots of the draft:
+Put 4-5 concrete change proposals to the user in the same question tool, up to 4 per call. Use 8-12 when they ask to go deeper or the project has outside contributors. Aim at the weak spots of the draft:
 
 - a tempting feature that is off-mission;
 - two principles that collide (simple or capable, safe or fast, general or focused, cheap or good);
