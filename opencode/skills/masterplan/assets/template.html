@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+:root{
+  --bg:#f8fafc;--card:#ffffff;--fg:#0f172a;--mut:#475569;--bd:#dbe3ec;--code:#f1f5f9;
+  --acc:#0f7a6c;--ok:#2f855a;--ok-bg:#e6f4ec;--warn:#b7791f;--warn-bg:#fef3c7;
+  --bad:#c2410c;--bad-bg:#fee2e2;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0b1120;--card:#111827;--fg:#e5e7eb;--mut:#94a3b8;--bd:#1f2937;--code:#1e293b;
+    --acc:#3cc2ae;--ok:#6fcf97;--ok-bg:#123022;--warn:#e6b75a;--warn-bg:#33260f;
+    --bad:#f08a5d;--bad-bg:#3a1912;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+main{max-width:1020px;margin:0 auto;padding:18px 16px 56px}
+header{margin-bottom:18px}
+.run-meta{font-size:12.5px;color:var(--mut)}
+h1{margin:4px 0 6px;font-size:26px;line-height:1.2}
+.lead{margin:0 0 12px;color:var(--mut);max-width:72ch}
+nav.jump{display:flex;flex-wrap:wrap;gap:6px 8px;padding:8px 0 10px;border-bottom:1px solid var(--bd);margin-bottom:14px}
+nav.jump a{text-decoration:none;color:var(--fg);background:var(--card);border:1px solid var(--bd);padding:6px 11px;border-radius:8px;font-size:13px;font-weight:500}
+nav.jump a:hover{border-color:var(--acc);color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.stat b{display:inline-block;font-size:18px;padding:2px 8px;border-radius:6px;margin-bottom:4px}
+.stat span{display:block;font-size:12.5px;color:var(--mut)}
+.delta-bar{background:var(--ok-bg);border:1px solid var(--ok);color:var(--fg);border-radius:8px;padding:8px 12px;font-size:13.5px;margin-top:10px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:19px;line-height:1.25}
+h3{margin:12px 0 6px;font-size:14.5px;line-height:1.3}
+p,ul,ol{margin:0 0 10px}
+ul,ol{padding-left:20px}
+ul.plain,ul.sk-list{list-style:none;padding-left:0}
+ul.plain li{margin:6px 0}
+ul.sk-list li{padding:6px 0;border-bottom:1px solid var(--bd);font-size:13.5px;line-height:1.45}
+ul.sk-list li:last-child{border-bottom:none}
+.sk-desc{color:var(--mut);margin-left:4px}
+code{font:12.5px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--acc)}
+.muted,.meta-line{color:var(--mut);font-size:13px}
+.cite{font-size:11px;color:var(--acc)}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:99px;vertical-align:middle;white-space:nowrap}
+.chip-ok{background:var(--ok-bg);color:var(--ok)}
+.chip-warn{background:var(--warn-bg);color:var(--warn)}
+.chip-bad{background:var(--bad-bg);color:var(--bad)}
+.chip-mut{background:var(--code);color:var(--mut)}
+.arr-ico{vertical-align:-3px;color:var(--acc);flex:0 0 auto}
+.node{cursor:pointer;transition:border-color .15s,opacity .15s}
+.node.active{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.node.nbr{border-color:var(--acc)}
+.node.dim{opacity:.38}
+.node-detail{font-size:13px;color:var(--mut);background:var(--code);padding:8px 10px;border-radius:8px;margin-bottom:12px}
+.loc-bar{height:7px;background:var(--code);border-radius:99px;overflow:hidden;margin:6px 0 8px}
+.loc-bar span{display:block;height:100%;background:var(--acc);border-radius:99px}
+.loc-bar span.hot-bad{background:var(--bad)}
+.loc-bar span.hot-warn{background:var(--warn)}
+.loc-bar span.hot-ok{background:var(--acc)}
+.mod-sum{font-size:13.5px;margin:0 0 6px}
+.dep-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.dep-chip{font-size:12px;background:var(--code);color:var(--fg);padding:2px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:4px}
+.pipe{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.pipe-step{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;min-width:130px;flex:1 1 130px}
+.pipe-step b{display:block;font-size:13.5px}
+.pipe-step span{display:block;font-size:12.5px;color:var(--mut)}
+.pipe-arr{display:inline-flex;align-items:center;justify-content:center}
+.hot-list{display:flex;flex-direction:column;gap:10px;margin:8px 0 14px}
+.hot-meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px}
+.ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.ba-col{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;min-width:0}
+.ba-lbl{font-size:12px;font-weight:600;color:var(--mut);margin-bottom:6px}
+.ba-boxes,.ba-ints{display:flex;flex-wrap:wrap;gap:6px}
+.ba-box{font-size:12.5px;padding:3px 8px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);overflow-wrap:anywhere}
+.ba-before{border-color:var(--bad)}
+.ba-after{border-color:var(--ok)}
+.ba-deep{border:2px solid var(--acc);border-radius:8px;padding:8px}
+.ba-deep b{display:block;font-size:13px;margin-bottom:6px;color:var(--acc)}
+.ba-int{font-size:12px;padding:2px 7px;border-radius:5px;background:var(--code);color:var(--mut);overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:8px}
+.two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:10px}
+.card{border:1px solid var(--bd);border-radius:8px;padding:12px;background:var(--bg);min-width:0;overflow-wrap:anywhere}
+.card h3{margin-top:0}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.dir-box{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin:10px 0 12px}
+.dir-box h3{margin-top:0}
+.prog-wrap{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.prog-bar{flex:1 1 180px;height:10px;background:var(--code);border-radius:99px;overflow:hidden}
+.prog-bar span{display:block;height:100%;background:var(--acc)}
+.recent-done{background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:10px 12px;margin:10px 0}
+.recent-done h3{margin-top:0;color:var(--ok)}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);vertical-align:top;overflow-wrap:anywhere}
+th{font-size:12px;color:var(--mut)}
+.vision-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+details.obsolete,details.more{margin-top:12px;border:1px dashed var(--bd);border-radius:8px;padding:8px 12px;background:var(--bg)}
+details.obsolete summary,details.more summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--mut)}
+details.obsolete ul{margin:8px 0 2px;font-size:13px;color:var(--mut)}
+details.les-item summary{cursor:pointer;font-size:13.5px}
+details.les-item p{margin:6px 0 2px 14px;font-size:13px;color:var(--mut)}
+.obs-meta{font-size:12px;color:var(--mut);margin-left:6px}
+.sources{font-size:13px;color:var(--mut);margin-top:8px}
+@media(max-width:560px){
+  main{padding:12px 16px 40px}
+  h1{font-size:22px}
+  section{padding:14px}
+  .ba-grid{grid-template-columns:1fr}
+  .pipe{flex-direction:column;align-items:stretch}
+  .pipe-step{flex:none}
+  .pipe-arr{transform:rotate(90deg)}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="run-meta">{{RUN_META}}</div>
+  <h1>{{PROJECT_NAME}}</h1>
+  <p class="lead">{{PROJECT_SUMMARY}}</p>
+  <nav class="jump" aria-label="Sections">
+    <a href="#structure">Structure</a>
+    <a href="#workflow">Workflow</a>
+    <a href="#progress">Progress</a>
+    <a href="#research">Research</a>
+    <a href="#vision">Vision</a>
+    <a href="#improvements">Improvements</a>
+    <a href="#sources">Sources</a>
+  </nav>
+  <div class="stats">{{STATS}}</div>
+  {{DELTA}}
+</header>
+
+<section id="structure">
+  <h2>Structure &amp; Architecture</h2>
+  {{STRUCTURE}}
+</section>
+
+<section id="workflow">
+  <h2>Workflow &amp; Skills</h2>
+  {{WORKFLOW}}
+</section>
+
+<section id="progress">
+  <h2>Progress &amp; Lessons</h2>
+  {{PROGRESS}}
+</section>
+
+<section id="research">
+  <h2>Research &amp; Artifacts</h2>
+  {{RESEARCH}}
+</section>
+
+<section id="vision">
+  <h2>Vision</h2>
+  {{VISION}}
+</section>
+
+<section id="improvements">
+  <h2>Codebase Improvements</h2>
+  {{IMPROVEMENTS}}
+</section>
+
+<section id="sources">
+  <h2>Sources</h2>
+  {{SOURCES}}
+</section>
+</main>
+<script>
+(function(){
+  const nodes = Array.from(document.querySelectorAll('.node'));
+  const detail = document.getElementById('node-detail');
+  if (!nodes.length || !detail) return;
+  let picked = null;
+  function select(id){
+    picked = (picked === id) ? null : id;
+    if (!picked){
+      nodes.forEach(n => n.classList.remove('active','nbr','dim'));
+      detail.textContent = 'Tap a module to highlight its connections.';
+      return;
+    }
+    const target = nodes.find(n => n.dataset.node === picked);
+    const nbrs = new Set([picked, ...(target && target.dataset.nbrs ? target.dataset.nbrs.split(',') : [])]);
+    nodes.forEach(n => {
+      const idn = n.dataset.node;
+      n.classList.toggle('active', idn === picked);
+      n.classList.toggle('nbr', idn !== picked && nbrs.has(idn));
+      n.classList.toggle('dim', !nbrs.has(idn));
+    });
+    const list = Array.from(nbrs).filter(x => x && x !== picked);
+    detail.textContent = list.length ? (picked + ' connects to: ' + list.join(', ')) : (picked + ' has no detected import links.');
+  }
+  nodes.forEach(n => {
+    n.addEventListener('click', () => select(n.dataset.node));
+    n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(n.dataset.node); }});
+  });
+})();
+</script>
+</body>
+</html>
