@@ -1,7 +1,12 @@
+import contextlib
+import io
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import sync  # noqa: E402
@@ -118,6 +123,25 @@ class SanitizeTextConfigTests(unittest.TestCase):
         self.assertIn('key = "prefix+f"', out)
         self.assertIn('key = "<REDACTED>"', out)
 
+    def test_codex_trusted_projects_are_dropped(self):
+        # [projects.'<path>'] names private client and family folders; this repo is public (2026-12-22)
+        src = ("model = \"gpt\"\n[projects.'c:\\users\\me\\client-x']\ntrust_level = \"trusted\"\n\n"
+               "[plugins.\"a@b\"]\nenabled = true\n")
+        out = sync.sanitize_text_config(src)
+        self.assertNotIn("client-x", out)
+        self.assertNotIn("trust_level", out)
+        self.assertIn('[plugins."a@b"]\nenabled = true', out)
+
+    def test_table_headers_with_brackets_or_comments_are_still_recognised(self):
+        src = ("[projects.'c:/x/client [a]']\ntrust_level = \"trusted\"\n[projects.'c:/x/ok'] # note\nn = 1\n"
+               "[mcp.env] # keys\nFOO = \"bar\"\n[tui]\ntheme = \"dark\"\n")
+        self.assertEqual(sync.sanitize_text_config(src),
+                         '[mcp.env] # keys\nFOO = "<REDACTED>"\n[tui]\ntheme = "dark"\n')
+
+    def test_empty_values_are_not_replaced_by_a_placeholder(self):
+        # restore.py would otherwise write "<REDACTED>" into fields that were meant to be empty
+        self.assertEqual(sync.sanitize_text_config("api_key: ''\ntoken = \"\"\n"), "api_key: ''\ntoken = \"\"\n")
+
     def test_yaml(self):
         src = "model: x\nopenrouter_api_key: abc123\nenv:\n  SLACK: xyz\n  OTHER: 2\nname: me\n"
         out = sync.sanitize_text_config(src)
@@ -141,6 +165,12 @@ class RedactTests(unittest.TestCase):
     def test_ids_match_inside_escaped_text(self):
         self.assertEqual(sync.redact(r"'\x271-AbC9_x\x27'", {"1-AbC9_x": "<ID>"}), r"'\x27<ID>\x27'")
 
+    def test_google_file_ids_are_masked(self):
+        for fid in ("1" + "aB3_" * 8, "1" + "aB3-" * 10 + "xYz"):
+            self.assertEqual(sync.redact(f'"{fid}"', {}), '"<DRIVE_ID>"')
+        sha = "1" + "a" * 39
+        self.assertEqual(sync.redact(sha, {}), sha)
+
     def test_keeps_noreply_and_example_emails(self):
         s = "noreply@anthropic.com you@example.com ssh -T git@github.com"
         self.assertEqual(sync.redact(s, {}), s)
@@ -149,17 +179,82 @@ class RedactTests(unittest.TestCase):
 class ScanTests(unittest.TestCase):
     def test_flags_known_secret_shapes(self):
         for s in ["sk-ant-api03-" + "a" * 40, "ghp_" + "A" * 36, "github_pat_" + "a" * 50,
-                  "fc-" + "0123456789abcdef" * 2, "AIza" + "B" * 35, "<REDACTED_KEY>",
-                  "AKIA" + "ABCDEFGHIJKLMNOP", "<REDACTED_KEY>",
-                  "<REDACTED_KEY>"]:
+                  "fc-" + "0123456789abcdef" * 2, "AIza" + "B" * 35, "xoxb-" + "1234-5678-abcd",
+                  "AKIA" + "ABCDEFGHIJKLMNOP", "-----BEGIN RSA " + "PRIVATE KEY-----",
+                  "eyJhbGciOiJIUzI1NiJ9." + "eyJzdWIiOiIxIn0.abcdefghijklmnop"]:
             self.assertTrue(sync.scan_secrets(s), s)
+
+    def test_scan_covers_every_file_a_push_would_publish(self):
+        # --push stages the whole repo, so a secret outside the mirrored folders must abort too (2026-12-22)
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            Path(tmp, ".gitignore").write_text("private/\n", encoding="utf-8")
+            for rel in ("research/note.md", "private/note.md"):
+                Path(tmp, rel).parent.mkdir()
+                Path(tmp, rel).write_text("AKIA" + "ABCDEFGHIJKLMNOP", encoding="utf-8")
+            with mock.patch.object(sync, "ROOT", Path(tmp)):
+                self.assertEqual([p for p, _ in sync.scan_repo()], ["research/note.md"])
 
     def test_ignores_placeholders(self):
         self.assertEqual(sync.scan_secrets('api_key = "<REDACTED>" sk-... fc-YOUR_KEY'), [])
 
 
-if __name__ == "__main__":
-    unittest.main()
+class PushTests(unittest.TestCase):
+    """Real git: a bare remote that moved on since the last sync (the 2026-12-13 push failure)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.run_git(self.tmp, "init", "-q", "--bare", "-b", "main", "remote.git")
+        for name in ("mine", "other"):
+            self.run_git(self.tmp, "clone", "-q", "remote.git", name)
+            for k, v in (("user.name", "t"), ("user.email", "t@example.com"), ("commit.gpgsign", "false")):
+                self.run_git(self.tmp / name, "config", k, v)
+            if name == "mine":
+                self.commit("mine", "a.txt", "1")
+                self.run_git(self.tmp / "mine", "push", "-q", "-u", "origin", "HEAD:main")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def run_git(self, cwd, *args):
+        return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+    def commit(self, repo, name, text):
+        (self.tmp / repo / name).write_text(text, encoding="utf-8")
+        self.run_git(self.tmp / repo, "add", "-A")
+        self.run_git(self.tmp / repo, "commit", "-qm", name)
+
+    def test_rebases_onto_a_remote_that_moved(self):
+        self.commit("other", "b.txt", "2")
+        self.run_git(self.tmp / "other", "push", "-q", "origin", "HEAD:main")
+        (self.tmp / "mine" / "c.txt").write_text("3", encoding="utf-8")
+        with mock.patch.object(sync, "ROOT", self.tmp / "mine"):
+            self.assertEqual(sync.publish(), 0)
+        files = self.run_git(self.tmp / "remote.git", "ls-tree", "--name-only", "main").split()
+        self.assertEqual(files, ["a.txt", "b.txt", "c.txt"])
+
+    def test_failure_says_why_and_leaves_no_rebase_behind(self):
+        self.commit("other", "a.txt", "theirs")
+        self.run_git(self.tmp / "other", "push", "-q", "origin", "HEAD:main")
+        (self.tmp / "mine" / "a.txt").write_text("ours", encoding="utf-8")
+        out = io.StringIO()
+        with mock.patch.object(sync, "ROOT", self.tmp / "mine"), contextlib.redirect_stdout(out):
+            self.assertEqual(sync.publish(), 1)
+        self.assertIn("CONFLICT", out.getvalue())
+        self.assertFalse((self.tmp / "mine/.git/rebase-merge").exists())
+
+    def test_reports_the_original_error_when_a_rebase_never_starts(self):
+        self.commit("other", "b.txt", "2")
+        self.run_git(self.tmp / "other", "push", "-q", "origin", "HEAD:main")
+        hook = self.tmp / "mine/.git/hooks/pre-rebase"
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text("#!/bin/sh\necho hook-says-no >&2\nexit 1\n", encoding="utf-8", newline="\n")
+        hook.chmod(0o755)
+        out = io.StringIO()
+        with mock.patch.object(sync, "ROOT", self.tmp / "mine"), contextlib.redirect_stdout(out):
+            self.assertEqual(sync.publish(), 1)
+        self.assertIn("hook-says-no", out.getvalue())
 
 
 class PrivacyTests(unittest.TestCase):
@@ -167,4 +262,23 @@ class PrivacyTests(unittest.TestCase):
         # Memory moved to the private wiki repo (raw/claude-memory); this repo is public
         self.assertFalse([s for s, _, _ in sync.SOURCES if "/memory" in s])
 
+    def test_hermes_config_and_persona_come_from_the_live_home(self):
+        # HERMES_HOME is %LOCALAPPDATA%/hermes; ~/.hermes is a leftover the agent does not read
+        live = {dest: src for src, dest, _ in sync.SOURCES}
+        self.assertEqual(live["hermes/config.yaml"], "AppData/Local/hermes/config.yaml")
+        self.assertEqual(live["hermes/SOUL.md"], "AppData/Local/hermes/SOUL.md")
 
+    def test_mirror_holds_no_private_paths_or_file_ids(self):
+        root = Path(sync.__file__).resolve().parent
+        listed = subprocess.run(["git", "-c", "core.quotepath=off", "ls-files"], cwd=root, capture_output=True,
+                                text=True, encoding="utf-8", check=True).stdout.splitlines()
+        hits = []
+        for rel in listed:
+            text = sync._read_text(root / rel) if (root / rel).is_file() else None
+            if text and (sync.DRIVE_ID_RE.search(text) or (rel == "codex/config.toml" and "[projects." in text)):
+                hits.append(rel)
+        self.assertEqual(hits, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

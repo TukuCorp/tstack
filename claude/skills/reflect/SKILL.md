@@ -64,7 +64,7 @@ One message, three Agent tool calls. Reviewers must not edit anything. They retu
 | Lens | `subagent_type` | Prompt template |
 |---|---|---|
 | Judgment | `general-purpose` | `references/judgment-reviewer.md` |
-| Tooling | `ocx-gpt-6-sol` if that agent type is available (a different model family helps), else `general-purpose` | `references/tooling-reviewer.md` |
+| Tooling | `ocx-gpt-6-sol` in a session started with `ocx claude` (a different model family helps; elsewhere it fails with a 404), else `general-purpose` | `references/tooling-reviewer.md` |
 | Divergent | `general-purpose` | `references/divergent-reviewer.md` |
 
 Pass each template verbatim, substituting the digest path for `<ABSOLUTE_PATH>` (or the inline digest where marked). If an agent type is unavailable, fall back to `general-purpose` and say so.

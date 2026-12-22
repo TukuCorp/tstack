@@ -43,17 +43,17 @@ class LaunchOpencodeTests(unittest.TestCase):
 
     def test_opencode_zen_model_needs_explicit_allow(self):
         with self.assertRaises(ValueError) as ctx:
-            launch_opencode.build_model_state("opencode/tinsel-alpha-free")
+            launch_opencode.build_model_state("opencode/muse-ember-1.1-free")
         self.assertIn("--allow-opencode", str(ctx.exception))
-        state = launch_opencode.build_model_state("opencode/tinsel-alpha-free", allow_opencode=True)
-        self.assertEqual(state["recent"], [{"providerID": "opencode", "modelID": "tinsel-alpha-free"}])
+        state = launch_opencode.build_model_state("opencode/muse-ember-1.1-free", allow_opencode=True)
+        self.assertEqual(state["recent"], [{"providerID": "opencode", "modelID": "muse-ember-1.1-free"}])
         with self.assertRaises(ValueError):
             launch_opencode.build_model_state("openai/gpt-5", allow_opencode=True)
 
     def test_cli_allow_opencode_flag_pins_zen_model(self):
         p = subprocess.run(
             [sys.executable, "-X", "utf8", str(SCRIPTS / "launch_opencode.py"),
-             "--model", "opencode/tinsel-alpha-free", "--allow-opencode",
+             "--model", "opencode/muse-ember-1.1-free", "--allow-opencode",
              "--prompt", "hi", "--dry-run"],
             capture_output=True, text=True, encoding="utf-8",
         )

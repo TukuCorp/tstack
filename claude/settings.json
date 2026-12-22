@@ -1,6 +1,5 @@
 {
   "env": {
-    "CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS": "<REDACTED>",
     "CLAUDE_CODE_SUBAGENT_MODEL": "<REDACTED>"
   },
   "permissions": {
@@ -40,7 +39,8 @@
     "excel-automation": "off",
     "legal": "off",
     "codebase": "off",
-    "domain-modeling": "off"
+    "domain-modeling": "off",
+    "vision": "off"
   },
   "hooks": {
     "SessionStart": [
@@ -154,6 +154,13 @@
     "claude-opus-5-5": {
       "effortLevel": "medium",
       "autoCompactWindow": 300000
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "medium",
+      "autoCompactWindow": 300000
+    },
+    "claude-sonnet-5-6": {
+      "effortLevel": "medium"
     },
     "claude-sonnet-5-5": {
       "effortLevel": "medium"

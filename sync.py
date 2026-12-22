@@ -52,8 +52,9 @@ SOURCES = [
     (".config/opencode/opencode.json", "opencode/opencode.json", "json"),
     (".config/opencode/tui.jsonc", "opencode/tui.jsonc", "config"),
     (".config/opencode/package.json", "opencode/package.json", "file"),
-    (".hermes/SOUL.md", "hermes/SOUL.md", "file"),
-    (".hermes/config.yaml", "hermes/config.yaml", "config"),
+    # HERMES_HOME is %LOCALAPPDATA%/hermes; ~/.hermes only holds older scripts and a few skills.
+    ("AppData/Local/hermes/SOUL.md", "hermes/SOUL.md", "file"),
+    ("AppData/Local/hermes/config.yaml", "hermes/config.yaml", "config"),
     (".hermes/skills", "hermes/skills", "tree"),
     (".hermes/scripts", "hermes/scripts", "tree"),
     (".hermes/cron", "hermes/cron", "tree"),
@@ -77,8 +78,6 @@ SOURCES = [
     ("AGENTS.md", "shared/AGENTS.md", "file"),
     ("AppData/Local/noctty/config.ghostty", "noctty/config.ghostty", "file"),
     (".config/noctty", "noctty/dotconfig", "tree"),  # shaders, background images
-    # Home hides/shows the Herdr app window (AutoHotkey v2); bootstrap adds its Startup shortcut.
-    (".config/ahk/herdr-toggle.ahk", "ahk/herdr-toggle.ahk", "file"),
     # Herdr app (herdr-app + herdr-core `hc`) user settings, personal layout/theme, and custom mods.
     # The app regenerates AGENTS.md, *.d.ts, jsconfig.json, frame/, icons/, installed.json and built-in
     # mods/themes on start, and view/state files are per machine.
@@ -104,7 +103,7 @@ SOURCES = [
     ("AppData/Roaming/uv/uv.toml", "machine/uv/uv.toml", "file"),
     (".bunfig.toml", "machine/bun/.bunfig.toml", "file"),
 ]
-TOOL_DIRS = ["claude", "codex", "opencode", "hermes", "agy", "shared", "noctty", "ahk", "herdr", "machine"]
+TOOL_DIRS = ["claude", "codex", "opencode", "hermes", "agy", "shared", "noctty", "herdr", "machine"]
 
 # Global CLI packages, recorded in machine/packages.json for bootstrap.ps1 to reinstall.
 NPM_GLOBAL = "AppData/Roaming/npm/node_modules"
@@ -124,15 +123,19 @@ SYNCED_EXTRA_MINE = {"plan"}  # manifest leaves creatorType null, but I wrote it
 EXCLUDE_NAMES = {"auth.json", ".env", "history.jsonl", "nul", "synced", ".git", "node_modules",
                  "__pycache__", "sessions", "logs", "cache", ".DS_Store",
                  ".system",  # Codex's bundled OpenAI skills
+                 ".trash",  # skills removed through /skills; never live
+                 "fetch_drive.py", "fetch_emails.py",  # one-off Hermes scripts holding real Drive and Gmail ids
                  "gpui-kit.d.ts", "herdr.d.ts", "jsconfig.json"}  # Herdr app generated mod type files
 EXCLUDE_GLOBS = ["*.sqlite", "*.sqlite-*", "*.db", "*.db-shm", "*.db-wal", "*.bak", "*.bak*",
-                 "*.bak-*", "*.disabled", "*.draft", "*.pyc", "render-check*.png", "tmp_*",
+                 "*.bak-*", "ocx-*.md",  # ocx-*.md: agents `ocx claude` writes on launch
+                 "*.disabled", "*.draft", "*.pyc", "render-check*.png", "tmp_*",
                  "debug_*", ".env.*", "*.pem", "*.key"]
 
 SENSITIVE_WORDS = {"key", "apikey", "token", "secret", "password", "passwd", "auth",
                    "authorization", "cookie", "credential", "credentials", "bearer", "pat"}
 SENSITIVE_BLOCKS = {"env", "headers", "http_headers", "environment", "env_http_headers", "set"}
 MACHINE_LOCAL_KEYS = {"trustedWorkspaces"}  # top-level JSON keys naming private folders on this machine only
+PRIVATE_TABLES = {"projects"}  # Codex's trusted folders: private client and family paths, useless elsewhere
 KEYBIND_TABLES = {"keys", "keybinds", "keybindings"}  # `key` in these is a key chord, not a secret
 
 SECRET_PATTERNS = [
@@ -145,6 +148,9 @@ SECRET_PATTERNS = [
 ]
 SECRET_RE = re.compile("|".join(f"(?:{p})" for p in SECRET_PATTERNS))
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+# Google file ids: 33 or 44 characters starting with 1, mixed case (so git and sha hashes don't match)
+DRIVE_ID_RE = re.compile(r"(?<![\w-])(?=[\w-]*[A-Z])(?=[\w-]*[a-z])1[A-Za-z0-9_-]{32}(?:[A-Za-z0-9_-]{11})?(?![\w-])")
+DRIVE_ID = "<DRIVE_ID>"
 EMAIL_KEEP = re.compile(r"(?i)(noreply@anthropic\.com|@example\.(com|org)|@users\.noreply\.github\.com|^git@github\.com)$")
 
 
@@ -192,17 +198,21 @@ def sanitize_json(obj):
     return obj
 
 
-_TOML_HEADER = re.compile(r"^\s*\[+([^\]]+)\]+\s*$")
+_TOML_HEADER = re.compile(r"""^\s*\[+((?:"[^"]*"|'[^']*'|[^\]"'])+)\]+\s*(?:#.*)?$""")  # quoted keys may hold brackets
 _ASSIGN = re.compile(r"^(\s*)([\"']?[\w.\-]+[\"']?)(\s*[=:]\s*)(.*?)(,?)\s*$")
 
 
 def sanitize_text_config(text):
     """Line-based sanitizer for TOML / YAML / JSONC."""
-    out, toml_block, keybinds, yaml_block_indent = [], False, False, None
+    out, toml_block, keybinds, private, yaml_block_indent = [], False, False, False, None
     for line in text.splitlines():
         header = _TOML_HEADER.match(line)
         if header:
             path = [p.strip().lower() for p in header.group(1).split(".")]
+            private = path[0] in PRIVATE_TABLES
+        if private:
+            continue
+        if header:
             toml_block = path[-1] in SENSITIVE_BLOCKS
             keybinds = path[0] in KEYBIND_TABLES  # herdr's [[keys.command]] key = "prefix+f"
             yaml_block_indent = None
@@ -222,7 +232,7 @@ def sanitize_text_config(text):
             yaml_block_indent = indent
             out.append(line)
             continue
-        if v in ("", "{", "["):  # opens a nested structure; children are judged on their own lines
+        if v in ("", "{", "[", "''", '""'):  # empty, or opens a nested structure judged on its own lines
             out.append(line)
             continue
         if block:  # inline table / flow mapping, e.g. env = { FOO = "x" }
@@ -243,6 +253,7 @@ def redact(text, mapping):
             text = re.sub(rf"(?<!\w){re.escape(needle)}(?!\w)", lambda _: mapping[needle], text)
         else:  # IDs and keys: anywhere, even glued to escapes like \x27
             text = text.replace(needle, mapping[needle])
+    text = DRIVE_ID_RE.sub(DRIVE_ID, text)
     return EMAIL_RE.sub(lambda m: m.group(0) if EMAIL_KEEP.search(m.group(0)) else "<EMAIL>", text)
 
 
@@ -386,17 +397,43 @@ def build(mapping):
 
 
 def scan_repo():
+    """Scan every file `git add -A` would publish, not only the mirrored folders."""
     hits = []
-    for d in [*TOOL_DIRS, project_skills.PUBLIC_PAGE, project_skills.REGISTRY]:
-        for f in [ROOT / d, *(ROOT / d).rglob("*")]:
-            text = f.is_file() and _read_text(f)
-            if text:
-                hits += [(f.relative_to(ROOT).as_posix(), h) for h in scan_secrets(text)]
+    for rel in git("-c", "core.quotepath=off", "ls-files", "-z", "-co", "--exclude-standard").split("\0"):
+        text = rel and (ROOT / rel).is_file() and _read_text(ROOT / rel)
+        if text:
+            hits += [(rel, h) for h in scan_secrets(text)]
     return hits
 
 
 def git(*args):
-    return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout
+    return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True,
+                          encoding="utf-8").stdout
+
+
+def publish():
+    """Commit everything, rebase onto the remote, push. Prints git's own error and returns 1 on failure."""
+    try:
+        git("add", "-A")
+        if git("status", "--porcelain").strip():
+            git("commit", "-m", f"sync {date.today().isoformat()}")
+        git("fetch")
+        if git("rev-list", "HEAD..@{u}").strip():
+            try:
+                git("rebase", "@{u}")
+            except subprocess.CalledProcessError:
+                # unchecked: if the rebase never started, this fails too and must not hide the real error
+                subprocess.run(["git", "-C", str(ROOT), "rebase", "--abort"], capture_output=True)
+                raise
+        if not git("rev-list", "@{u}..HEAD").strip():
+            print("no changes")
+            return 0
+        git("push")
+    except subprocess.CalledProcessError as e:
+        print(f"PUSH FAILED: {' '.join(e.cmd[3:])}\n{e.stdout}{e.stderr}")
+        return 1
+    print("pushed")
+    return 0
 
 
 def main():
@@ -419,15 +456,7 @@ def main():
         print(f"ABORT: {len(hits)} possible secret(s); nothing committed.")
         return 1
     print("scan clean")
-    if args.push:
-        git("add", "-A")
-        if not git("status", "--porcelain").strip():
-            print("no changes")
-            return 0
-        git("commit", "-m", f"sync {date.today().isoformat()}")
-        git("push")
-        print("pushed")
-    return 0
+    return publish() if args.push else 0
 
 
 if __name__ == "__main__":

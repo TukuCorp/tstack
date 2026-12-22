@@ -4,5 +4,5 @@ This repo mirrors live agent configs (see README). Edit the live file, run `pyth
 
 ## Merging
 - Checks: `python -m unittest discover -s tests`, plus the pytest files next to a changed skill.
-- No CI runs on pull requests, so the verify report is the only test evidence.
+- CI (`.github/workflows/tests.yml`) runs the unittest suite on Windows for every push and pull request. Checks that need this machine (OpenCode's model list, the live Hermes hook) skip there, so run the suite locally too.
 - Ask me before merging: nothing extra.

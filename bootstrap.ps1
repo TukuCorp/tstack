@@ -33,7 +33,6 @@ $Winget = [ordered]@{
     'astral-sh.uv'                 = { Have uv }
     'Oven-sh.Bun'                  = { Have bun }
     'AmanThanvi.noctty'            = { Test-Path "$env:LOCALAPPDATA\Programs\noctty" }
-    'AutoHotkey.AutoHotkey'        = { Test-Path "$env:LOCALAPPDATA\Programs\AutoHotkey\v2\AutoHotkey64.exe" }
     'DEVCOM.JetBrainsMonoNerdFont' = { [bool](Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Fonts", "$env:WINDIR\Fonts" -Filter 'JetBrainsMonoNerdFont*' -ErrorAction SilentlyContinue) }
     'ImputNet.Helium'              = { Test-Path "$env:LOCALAPPDATA\imput\Helium\Application\chrome.exe" }
 }
@@ -92,23 +91,6 @@ Step 'configs (restore.py)'
 $restoreArgs = @("$Root\restore.py")
 if ($DryRun) { $restoreArgs += '--dry-run' }
 if (Have python) { python @restoreArgs } else { Write-Host '    python missing; install it, then run restore.py' -ForegroundColor Red }
-
-Step 'Herdr app Home toggle (AutoHotkey Startup shortcut)'
-$AhkExe = "$env:LOCALAPPDATA\Programs\AutoHotkey\v2\AutoHotkey64.exe"
-$AhkScript = "$HOME\.config\ahk\herdr-toggle.ahk"
-$AhkLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'herdr-toggle.lnk'
-if (Test-Path $AhkLnk) { Write-Host '    ok: shortcut' }
-elseif ((Test-Path $AhkExe) -and (Test-Path $AhkScript)) {
-    Run 'create Startup shortcut + start script' {
-        $s = (New-Object -ComObject WScript.Shell).CreateShortcut($AhkLnk)
-        $s.TargetPath = $AhkExe; $s.Arguments = "`"$AhkScript`""; $s.Save()
-        Start-Process $AhkExe -ArgumentList "`"$AhkScript`""
-    }
-} else { Write-Host '    AutoHotkey or script missing; skipped' -ForegroundColor Red }
-
-Step 'agent-browser Chrome (headless browsing)'
-if (Test-Path "$HOME\.agent-browser\browsers\*") { Write-Host '    ok: agent-browser Chrome' }
-elseif (Have agent-browser) { Run 'agent-browser install' { agent-browser install } }
 
 Step 'self-contained harnesses (each loads only its own skills)'
 # Opencode would otherwise also load ~/.claude/skills and ~/.claude/CLAUDE.md

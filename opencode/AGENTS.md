@@ -6,7 +6,7 @@
 ## Subagents
 - Delegate only substantial standalone work (audits, migrations, bulk or verbose reading), one focused task each. Do small jobs inline: subagents add cost and latency and don't make the answer smarter.
 - Put delegated searching and reading on a cheaper model; keep code edits on the main model.
-- To hand coding or build work to another model (Claude quota low, or a long build), use OpenCode `opencode/tinsel-alpha-free` (`opencode run -m opencode/tinsel-alpha-free --auto "<brief>"`), not Codex gpt-6-sol, whose quota is very limited. Check the model still exists first (`opencode models | grep tinsel`); keep verification and publishing with the delegating agent.
+- To hand coding or build work to another model (Claude quota low, or a long build), use OpenCode `opencode-go/deepseek-v4.1-flash` (`opencode run -m opencode-go/deepseek-v4.1-flash --auto "<brief>"`), not Codex gpt-6-sol, whose quota is very limited. Check the model still exists first (`opencode models | grep deepseek-v4.1-flash`); keep verification and publishing with the delegating agent.
 
 ## Task Management
 - For multi-step implementation work, write a plan to `activeContext.md` at project root with checkable items before starting. Skip it for questions and one-step changes.

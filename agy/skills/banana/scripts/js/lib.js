@@ -51,6 +51,7 @@ async function waitPrompt() {
 async function ingredientCount() { const m = (await snapText()).match(/button "Ingredient"|button "Image ingredient"/g); return m ? m.length : 0; }
 async function newProject() {
   await page.goto(job.home, { timeout: 60000 });
+  await page.waitForTimeout(2500); // let the Flow home shell settle; checking too early can click Projects mid-load and land in a project
   // Since Dec 2026 the home page opens on "Quick flows"; New project sits under the "Projects" tab.
   await waitFor(async () => {
     await wall();

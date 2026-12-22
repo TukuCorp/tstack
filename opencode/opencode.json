@@ -69,7 +69,7 @@
         "officecli",
         "mcp"
       ],
-      "enabled": true
+      "enabled": false
     },
     "firecrawl": {
       "type": "local",
@@ -86,7 +86,7 @@
       "command": [
         "C:\\Users\\<USER>\\.local\\bin\\ppt-mcp.exe"
       ],
-      "enabled": true
+      "enabled": false
     },
     "browse": {
       "type": "local",

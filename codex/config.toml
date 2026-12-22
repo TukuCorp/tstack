@@ -87,8 +87,8 @@ js_repl = false
 [memories]
 # Memory jobs default to an OpenAI model (drained ChatGPT quota via opencodex passthrough); pin them to opencode-go
 generate_memories = true
-extract_model = "opencode-go/muse-spark-1.3-contributor"
-consolidation_model = "opencode-go/muse-spark-1.3-contributor"
+extract_model = "opencode-go/muse-ember-1.1"
+consolidation_model = "opencode-go/muse-ember-1.1"
 use_memories = true
 disable_on_external_context = false
 
@@ -133,8 +133,8 @@ BROWSER_USE_CODEX_APP_VERSION = "<REDACTED>"
 BROWSER_USE_TINYSKY_ENABLED = "<REDACTED>"
 CODEX_CLI_PATH = "<REDACTED>"
 CODEX_HOME = "<REDACTED>"
-NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = "<REDACTED>"
-NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = "<REDACTED>"
+NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
+NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
 NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS = "<REDACTED>"
 NODE_REPL_NODE_MODULE_DIRS = "<REDACTED>"
 NODE_REPL_NODE_PATH = "<REDACTED>"
@@ -155,9 +155,11 @@ FIRECRAWL_API_KEY = "<REDACTED>"
 [mcp_servers.officecli]
 command = 'C:\Users\<USER>\AppData\Roaming\npm\node_modules\@officecli\officecli\vendor\officecli.exe'
 args = ["mcp"]
+enabled = false  # CLI first (AGENTS.md, MCP Servers)
 
 [mcp_servers.powerpoint]
 command = 'C:\Users\<USER>\.local\bin\ppt-mcp.exe'
+enabled = false  # CLI first (AGENTS.md, MCP Servers)
 
 [mcp_servers.browse]
 command = 'C:\Users\<USER>\.local\bin\browse.exe'

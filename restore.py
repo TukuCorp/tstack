@@ -3,7 +3,7 @@
 Every file goes back to the live path sync.py read it from, with <USER> paths rewritten to this
 machine's username and the private redaction map (if present) reversed. A live file that would
 change is backed up first. Sanitized configs, and any file still holding a placeholder that can't be
-reversed (<REDACTED>, <EMAIL>, a placeholder shared by several map entries), only fill gaps: an
+reversed (<REDACTED>, <EMAIL>, <DRIVE_ID>, a placeholder shared by several map entries), only fill gaps: an
 existing live copy is kept, and new ones are listed so the values can be filled in.
 
     python restore.py --dry-run    # show what would change
@@ -50,7 +50,7 @@ def _reverse_map(root):
     mapping = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     uses = Counter(mapping.values())
     reverse = {v: k for k, v in mapping.items() if uses[v] == 1}
-    return reverse, {sync.R, "<EMAIL>"} | {v for v in uses if uses[v] > 1}
+    return reverse, {sync.R, "<EMAIL>", sync.DRIVE_ID} | {v for v in uses if uses[v] > 1}
 
 
 def _merge_mcp(live, text):
