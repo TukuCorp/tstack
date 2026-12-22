@@ -57,15 +57,24 @@ if (created) {
 const before = created ? new Set() : await collect();
 if (!created) await open(url);
 await page.waitForTimeout(1500);
+// Photos can ignore a mouse click here, so fall back to a click from inside the page.
+const tap = (re) => page.evaluate((s) => Array.from(document.querySelectorAll("button,[role=button]")).find((b) => new RegExp(s).test((b.getAttribute("aria-label") || b.innerText || "").trim()))?.click(), re);
 await add.first().click({ timeout: 15000 });
 const pick = page.getByRole("button", { name: "Select from computer" });
-await waitFor(async () => visible(pick), 30000, 1000, "Select from computer");
+await waitFor(async () => visible(pick), 8000, 1000, "Select from computer").catch(async () => {
+  await page.screenshot().catch(() => {}); // a background tab may not draw the dialog until something asks for a frame
+  if (await visible(pick)) return;
+  await tap("^(Add|Select) photos$");
+  await page.waitForTimeout(3000);
+  await page.screenshot().catch(() => {});
+  await waitFor(async () => visible(pick), 30000, 1000, "Select from computer");
+});
 // The file input does not exist before the click, and a click while the dialog is still filling in does nothing.
 const input = page.locator('input[type="file"]');
 const inputs = () => page.evaluate(() => document.querySelectorAll('input[type="file"]').length);
 for (let i = 0; i < 4 && !(await inputs()); i++) {
   await page.waitForTimeout(3000);
-  await pick.first().click({ timeout: 15000 });
+  if (i % 2) await tap("^Select from computer$"); else await pick.first().click({ timeout: 15000 });
   await page.waitForTimeout(2000);
 }
 if (!(await inputs())) throw new Error("no file input after 'Select from computer'; nothing uploaded. Page: " + (await snapText()).slice(0, 600));

@@ -35,12 +35,18 @@ async function wall() {
   if (/verify it.s you|unusual activity|captcha|choose an account|2-step verification/i.test(t) || /accounts\.google\.com/.test(page.url()))
     throw new Error("STOP: sign-in or captcha page; the user has to clear it");
 }
+// In a background tab the loading layer's fade-out never plays, so it keeps covering the page. A screenshot forces a frame; then drop it.
+async function unveil() {
+  await page.screenshot().catch(() => {});
+  await page.evaluate(() => document.querySelectorAll(".loading-page-fade-out").forEach((e) => e.remove()));
+}
 const promptBox = () => page.getByRole("textbox", { name: "What do you want to create?" });
 // The side panel slides in, and clicks land on whatever is under it until it stops.
 async function waitPrompt() {
   let last = "";
   await waitFor(async () => {
     await wall();
+    await unveil();
     if (!(await visible(promptBox()))) return false;
     const b = await promptBox().first().boundingBox();
     const now = b ? [b.x, b.y, b.width].map(Math.round).join() : "", still = now && now === last;
@@ -48,7 +54,7 @@ async function waitPrompt() {
     return still;
   }, 60000, 1200, "the Flow prompt box");
 }
-async function ingredientCount() { const m = (await snapText()).match(/button "Ingredient"|button "Image ingredient"/g); return m ? m.length : 0; }
+async function ingredientCount() { const m = (await snapText()).match(/button "(?:Image i|Video i|I)ngredient"/g); return m ? m.length : 0; }
 async function newProject() {
   await page.goto(job.home, { timeout: 60000 });
   await page.waitForTimeout(2500); // let the Flow home shell settle; checking too early can click Projects mid-load and land in a project
@@ -59,7 +65,11 @@ async function newProject() {
     await page.getByRole("tab", { name: "Projects" }).first().click({ timeout: 5000 }).catch(() => {});
     return false;
   }, 45000, 2000, "New project");
-  await page.getByRole("button", { name: "New project" }).first().click({ timeout: 10000 });
+  // The footer or a lazy grid can cover the button after a scroll, and the click then lands nowhere: centre it and click in-page.
+  for (let i = 0; i < 3 && !page.url().includes("/project/"); i++) {
+    await page.evaluate(() => { const b = Array.from(document.querySelectorAll("button")).find((e) => /New project/.test(e.innerText)); if (b) { b.scrollIntoView({ block: "center" }); b.click(); } });
+    await page.waitForTimeout(7000);
+  }
   await waitPrompt();
 }
 async function backToPrompt() {
@@ -73,6 +83,7 @@ async function backToPrompt() {
 // Uploads do not attach themselves: each file is an option to click, sometimes followed by "Add to prompt".
 // Attached images carry no file name, so the prompt has to call them "image 1", "image 2" in this order.
 async function attach(paths) {
+  const shown = (p) => base(p).replace(/\.mp4$/i, ""); // Flow drops .mp4 from a clip's name once it has processed it
   if (!paths.length) return 0;
   const start = await ingredientCount();
   await clickSmart("Add ingredients to the prompt box");
@@ -82,13 +93,13 @@ async function attach(paths) {
   await page.waitForTimeout(1500);
   const agree = page.getByRole("button", { name: "I agree" });
   if (await visible(agree)) await agree.first().click({ timeout: 8000 });
-  await waitFor(async () => { const t = await bodyText(); return paths.every((p) => t.includes(base(p))) && !t.includes("Uploading"); }, 120000, 3000, "uploads");
+  await waitFor(async () => { const t = await bodyText(); return paths.every((p) => t.includes(shown(p))) && !t.includes("Uploading"); }, 300000, 3000, "uploads");
   await page.waitForTimeout(4000);
   for (const p of paths) {
     const before = await ingredientCount();
     for (let i = 0; i < 3 && (await ingredientCount()) <= before; i++) {
       if (!(await visible(page.getByRole("button", { name: "Upload media" })))) { await clickSmart("Add ingredients to the prompt box"); await page.waitForTimeout(1500); }
-      await page.getByRole("option", { name: base(p) }).first().click({ timeout: 15000 });
+      await page.getByRole("option", { name: shown(p) }).first().click({ timeout: 15000 });
       await page.waitForTimeout(1500);
       const add = page.getByRole("button", { name: "Add to prompt" });
       if (await visible(add)) { await add.first().click({ timeout: 10000 }); await page.waitForTimeout(2000); }
