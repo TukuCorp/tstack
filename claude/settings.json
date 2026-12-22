@@ -4,8 +4,34 @@
   },
   "permissions": {
     "allow": [],
-    "deny": [],
-    "ask": [],
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Read(//**/.env)",
+      "Bash(git * --hard*)",
+      "PowerShell(git * --hard*)",
+      "Bash(git clean *)",
+      "PowerShell(git clean *)",
+      "Bash(git stash drop*)",
+      "PowerShell(git stash drop*)",
+      "Bash(git stash clear*)",
+      "PowerShell(git stash clear*)",
+      "Bash(git checkout -- *)",
+      "PowerShell(git checkout -- *)",
+      "Bash(git checkout .)",
+      "PowerShell(git checkout .)",
+      "Bash(git restore .)",
+      "PowerShell(git restore .)"
+    ],
+    "ask": [
+      "Bash(git push --force *)",
+      "PowerShell(git push --force *)",
+      "Bash(git push -f *)",
+      "PowerShell(git push -f *)",
+      "Bash(git push * --force)",
+      "PowerShell(git push * --force)",
+      "Bash(git push * -f)",
+      "PowerShell(git push * -f)"
+    ],
     "defaultMode": "bypassPermissions"
   },
   "model": "opus",
