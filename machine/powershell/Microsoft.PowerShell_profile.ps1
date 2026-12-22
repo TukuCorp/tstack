@@ -81,14 +81,18 @@ function claude-code-mode {
     try { claude @args } finally { Remove-Item Env:CLAUDE_CODE_EXPERIMENTAL_CODE_MODE -ErrorAction SilentlyContinue }
 }
 
-# agy: YOLO by default (no settings key exists for --dangerously-skip-permissions as of agy 1.5.16).
+# agy: YOLO + Remote Control by default for interactive sessions (no settings key exists for either as of agy 1.5.32).
 # Also force AGY_CLI_DISABLE_AUTO_UPDATE=true (agy ignores '1') so detached --bg-updater -> --version never flashes a console window.
-# Subcommands (models, mcp, update...) pass through unchanged.
+# Subcommands, --hub, --help, --version pass through unchanged; print mode and --remote-agent skip --remote-control.
 function agy {
     $env:AGY_CLI_DISABLE_AUTO_UPDATE = 'true'
     $exe = "$env:LOCALAPPDATA\agy\bin\agy.exe"
-    $sub = 'acp','agent','agents','changelog','help','install','mcp','mic-serve','models','plugin','plugins','remote-control','update'
-    if ($args.Count -gt 0 -and $sub -contains $args[0]) { & $exe @args }
-    elseif ($args -contains '--dangerously-skip-permissions' -or $args -contains '--hub') { & $exe @args }  # agy refuses --hub with skip-permissions
-    else { & $exe --dangerously-skip-permissions @args }
+    $sub = 'acp','agent','agents','changelog','conversations','help','install','login','logout','mcp','mic-serve','models','plugin','plugins','remote-control','update','usage'
+    if ($args.Count -gt 0 -and $sub -contains $args[0]) { & $exe @args; return }
+    if ($args | Where-Object { $_ -in '--hub','-h','--help','--version' }) { & $exe @args; return }  # agy refuses --hub with skip-permissions
+    $flags = @()
+    if (-not ($args -contains '--dangerously-skip-permissions')) { $flags += '--dangerously-skip-permissions' }
+    $skipRemote = $args | Where-Object { $_ -match '^(--remote-control(=|$)|--remote-agent$|-p$|--print(=|$)|--prompt(=|$))' }
+    if (-not $skipRemote) { $flags += '--remote-control' }
+    & $exe @flags @args
 }
