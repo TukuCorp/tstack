@@ -26,4 +26,4 @@ Per slide/page:
 Reference render: final/index.html
 ```
 
-Then name the skill that builds it: `apdeck` for Allotrope decks, `present` when there is a template deck, `pptx` for a deck from scratch, `docx` for Word. Don't start that build inside /design.
+Then name the skill that builds it: `present` when there is a template deck (an Allotrope work output uses the house template from the user's global rules; a non-work deck never does), `pptx` for a deck from scratch, `docx` for Word. Don't start that build inside /design.

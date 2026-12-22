@@ -100,7 +100,7 @@ covers some of these claims, reuse its checks rather than writing new ones.
     {
       "id": "csv-written",
       "claim": "export writes summary.csv with a total row",
-      "run": "python -I .verify/checks/check_summary_csv.py out/summary.csv",
+      "run": "python -I -X utf8 .verify/checks/check_summary_csv.py out/summary.csv",
       "expect_output": "^total_rows=\\d+$"
     },
     {
@@ -155,7 +155,7 @@ Write each check so it could actually fail:
 From the repo root:
 
 ```bash
-python -I ~/.codex/skills/verify/scripts/verify_run.py .verify/<task-slug>.json --independence subagent
+python -I -X utf8 ~/.codex/skills/verify/scripts/verify_run.py .verify/<task-slug>.json --independence subagent
 ```
 
 Add `--base <ref>` only when the default base is wrong for this task. The runner:

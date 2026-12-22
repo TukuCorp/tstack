@@ -21,7 +21,7 @@ Reload this skill with `skill_view` at the start of every run, even when an earl
 
 ## Modes
 
-Three independent switches, read from the request before §1.
+Four switches, read from the request before §1.
 
 | Switch | Values | Default |
 |---|---|---|

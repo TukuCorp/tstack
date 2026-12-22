@@ -1,6 +1,6 @@
 ---
 name: present
-description: "Turn any content into a polished presentation. Use when asked to `/present`, make slides, build a deck, create a presentation, present data, visualize material, or turn notes, research, data, or documents into a shareable visual format. Two modes: `html` for an interactive browser deck and `pptx` for an Allotrope-aligned PowerPoint. Infer mode from context when not specified."
+description: "Turn any content into a polished presentation. Use when asked to `/present`, make slides, build a deck, create a presentation, present data, visualize material, or turn notes, research, data, or documents into a shareable visual format. Two modes: `html` for an interactive browser deck and `pptx` for a PowerPoint file. Infer mode from context when not specified."
 ---
 
 # present
@@ -11,7 +11,7 @@ Convert any content — notes, data, research, documents — into a polished pre
 
 | Situation | Mode |
 |-----------|------|
-| User supplies an Allotrope template, or wants highest adherence to one | **apdeck** (use the apdeck skill instead) |
+| Allotrope work output | Follow "Allotrope Decks" in the global rules (`AGENTS.md`): the house template. Those rules win over **apdeck**, which you can still use for its build and QA steps. Never for personal or other non-work decks |
 | Formal deliverable, client-facing, needs a file | **pptx** |
 | Internal review, browser-shareable, data/interactive | **html** |
 | User says "html", "interactive", "browser" | **html** |
@@ -32,7 +32,7 @@ Single self-contained `.html` file with inline CSS/JS. Keyboard/click navigation
 
 Read `references/pptx-allotrope.md` for full instructions.
 
-Allotrope-aligned `.pptx` via pptxgenjs. White backgrounds, Trebuchet/Calibri fonts, navy + green palette, financial stat callouts, confidentiality footer on every slide.
+`.pptx` via pptxgenjs. The reference's palette, fonts, logo and confidentiality footer are Allotrope branding: leave them out of any non-work deck and take colors and fonts from the project or brief instead.
 
 ---
 

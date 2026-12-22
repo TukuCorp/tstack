@@ -3,6 +3,7 @@
   "artifactReviewPolicy": "always-proceed",
   "colorScheme": "dark",
   "model": "Gemini Helium (High)",
+  "queuedMessages": "send-immediately",
   "runningLightSpeed": "fast",
   "showThinking": true,
   "toolPermission": "always-proceed",

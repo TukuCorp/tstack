@@ -1,6 +1,6 @@
 ---
 name: present
-description: 'Turn any content into a polished presentation. Use when asked to /present, "make slides", "build a deck", "create a presentation", "present this data", "visualize this", or any time notes, research, data, or documents should become a shareable visual format. Two modes: html (interactive browser deck) and template (edit an existing .pptx in place, preserving its masters, layouts, logos, and backgrounds). Infer mode from context when not specified. For an Allotrope template use apdeck; for a .pptx with no template use a from-scratch PowerPoint skill (pptx).'
+description: 'Turn any content into a polished presentation. Use when asked to /present, "make slides", "build a deck", "create a presentation", "present this data", "visualize this", or any time notes, research, data, or documents should become a shareable visual format. Two modes: html (interactive browser deck) and template (edit an existing .pptx in place, preserving its masters, layouts, logos, and backgrounds). Infer mode from context when not specified. For an Allotrope work output follow the Allotrope Decks section of the global rules; for a .pptx with no template use a from-scratch PowerPoint skill (pptx).'
 ---
 
 # present
@@ -11,7 +11,7 @@ Convert any content — notes, data, research, documents — into a polished pre
 
 | Situation | Mode |
 |-----------|------|
-| User supplies an Allotrope template, or wants an Allotrope-branded deck | **apdeck** (use `/apdeck` instead) |
+| Allotrope work output | Follow "Allotrope Decks" in the global rules (`GEMINI.md`): the house template. Those rules win over **apdeck**, which you can still use for its build and QA steps. Never for personal or other non-work decks |
 | User supplies any other existing .pptx/.ppt to edit/update | **template** |
 | Internal review, browser-shareable, data/interactive | **html** |
 | User says "html", "interactive", "browser" | **html** |

@@ -1,6 +1,6 @@
 ---
 name: present
-description: Build a presentation by editing a user-supplied template/ppt/pptx in place — preserve its real masters, layouts, logos, backgrounds, and diagrams, and replace the content at the existing shape positions with new text and rendered PNG charts/screenshots. Use whenever the user says /present, "make slides/deck from this template", "update last year's deck", "reskin this pptx", or gives an existing .pptx/.ppt to fill with new content. This produces an authentic continuation of the source deck, NOT a generated-looking from-scratch deck. For an Allotrope template use apdeck; with no template use the pptx skill.
+description: Build a presentation by editing a user-supplied template/ppt/pptx in place — preserve its real masters, layouts, logos, backgrounds, and diagrams, and replace the content at the existing shape positions with new text and rendered PNG charts/screenshots. Use whenever the user says /present, "make slides/deck from this template", "update last year's deck", "reskin this pptx", asks for an Allotrope work deck, or gives an existing .pptx/.ppt to fill with new content. This produces an authentic continuation of the source deck, NOT a generated-looking from-scratch deck. With no template use the pptx skill.
 user-invocable: true
 allowed-tools:
   - Read
@@ -33,9 +33,10 @@ user truly wants a brand-new deck with no reference file, say so and offer the
 managed generators (`anthropic-skills:pptx`, or a from-scratch `pptxgenjs`
 build) instead.
 
-Routing: an Allotrope template (or a request for an Allotrope-branded deck) goes
-to `anthropic-skills:apdeck`. Any other supplied template stays here. No template
-goes to `anthropic-skills:pptx`.
+Routing: for an Allotrope work output, use the house template and rules named in
+the "Allotrope Decks" section of the user's global rules; those rules win over this
+file. Never apply that template or branding to a personal or other non-work deck.
+Any other supplied template stays here. No template goes to `anthropic-skills:pptx`.
 
 ## Inputs to confirm before building
 

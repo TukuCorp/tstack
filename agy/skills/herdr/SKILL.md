@@ -5,7 +5,7 @@ description: "Control Herdr, the desktop app for terminals and coding agents (he
 
 # Herdr
 
-Since 2026-11-26 Herdr means two programs (the old `herdr` TUI and its `herdr workspace/tab/pane/agent` commands are uninstalled):
+Herdr is two programs. There is no `herdr` command, so `herdr workspace/tab/pane/agent` will not work:
 
 - **`hc`** (herdr-core) runs every terminal and agent and keeps them alive when the window closes: start, read, message, wait on, kill.
 - **`herdr-app`** is the window: spaces, tabs, panes, layouts, keys. Use it only to change what the user sees.

@@ -11,7 +11,7 @@ This skill is self-contained. The hc commands it needs are in `references/hc-cli
 
 ## Modes
 
-Three independent switches, read from the request before §1.
+Four switches, read from the request before §1.
 
 | Switch | Values | Default |
 |---|---|---|

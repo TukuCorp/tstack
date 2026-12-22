@@ -26,11 +26,6 @@ When researching any public GitHub repository, check DeepWiki first as a high-le
 
 For a fork or adaptation, use the upstream repo (git remotes, CLAUDE.md or README name it). The overview page covers architecture and key concepts and lists subpages at `https://deepwiki.com/{owner}/{repo}/{page-slug}`; fetch the ones that bear on the question, and use them to decide where to look in the source.
 
-**When DeepWiki is relevant:**
-- Repo analysis mode: fetch DeepWiki overview and architecture pages for the upstream repo to understand design intent before analyzing local code
-- Domain research mode: if the query relates to a specific open-source tool or framework hosted on GitHub, check if DeepWiki has indexed it
-- Git archaeology mode: DeepWiki's architecture overview can provide context for why certain design decisions were made
-
 **When to skip DeepWiki:**
 - The repo is private (DeepWiki only indexes public repos)
 - The project is entirely original, not based on or related to any public repo

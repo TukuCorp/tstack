@@ -222,16 +222,6 @@ Guidance:
 - Do not pad thin sections.
 - Prefer a short honest brief over a long speculative one.
 
-## Completion Checklist
-
-- Ensure the selected modes match the topic or explicit flags.
-- Ensure every material claim is sourced near the claim.
-- Ensure every mode section includes discovery, verification, comparison, synthesis, and confidence.
-- Ensure contradictions or missing evidence are surfaced when present.
-- Ensure the brief is saved under `research/` with the required filename format.
-- Ensure the synthesis reflects cross-mode findings rather than section repetition.
-- Ensure the saved filepath is printed at the end.
-
 ## Examples
 
 - `/research battery storage dispatch modeling`

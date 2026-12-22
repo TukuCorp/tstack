@@ -238,15 +238,7 @@ slug: "{{SLUG}}"
 
 ## Interview Rules
 
-- Batch questions into 1 to 3 turns max (1 for `quick`, 2 for `standard`, up to 3 for
-  `deep`); never drip-feed one question per turn with agent thinking in between, and
-  never exceed 3 batches.
-- Keep each batch independent: within a batch, ask only questions that do not depend on
-  each other's answers; save dependent follow-ups for the next batch.
-- Use a structured question picker when the batch fits its per-call cap (`<=4`
-  questions); otherwise present a numbered markdown list in chat so the user can answer
-  in one compact reply.
-- Every question carries a recommended answer, listed first and marked "(Recommended)".
+- Never drip-feed one question per turn with agent thinking in between.
 - The user can always pick "Other" — treat that as the real answer and adapt.
 - Guard against polite agreement: now and then recommend something you expect the user
   to push back on, and never treat "whatever you think" as a decision.

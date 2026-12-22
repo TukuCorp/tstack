@@ -45,7 +45,7 @@ Record the choice as `Mode: <depth>; Build: <side>; Labor: necro|none` in `00-br
 
 1. `HC_TERMINAL_ID` must be set (for example `t5`). If not, say you are not in an hc terminal and stop. This address is where the peer reports back. Call it `DRIVER`.
 2. Read your space and tab ids from your own labels (`references/hc.md`, "Who and where you are"); the peer's pane goes beside you in that tab.
-3. Check quota for both sides: `quota-axi` (Claude) and `quota-axi --provider agy`. A quota the user caps ("keep Claude under 30%") counts as the remaining quota. Flags the user gave win. Without them, run `--full` and print one line with a suggestion: a side projected to run out before its reset suggests `--review`; a side under 15% with a reset after the run would end uses `--verify` (and says so); one side with 25 or more points more left than the other suggests `--build` that side; bulk slices in the plan suggest `--labor necro`. OpenCode Go quota is not tracked, so labor has no quota check.
+3. Check quota for both sides: `quota-axi` (Claude) and `quota-axi --provider agy`. A quota the user caps ("keep Claude under 30%") counts as the remaining quota. Flags the user gave win. Without them, run `--full` and print one line with a suggestion: a side projected to run out before its reset suggests `--review`; a side under 15% with a reset after the run would end uses `--verify` (and says so); one side with 25 or more points more left than the other suggests `--build` that side; bulk slices in the plan suggest `--labor necro`. Before launching labor lanes, also check `quota-axi --provider opencode-go`.
 4. Work root: the git top level if the cwd is in a repo, else the cwd.
 5. **Branch only when the user asks.** Stay on the branch the user is on, whatever the repo or the size of the task. Create `coop/<slug>` only when the user's own request uses git workflow words about this work: "branch", "PR", "pull request", "merge", `/merge`. The same words about something else ("merge these two sheets", "branch offices") don't count. In a repo, record the start branch and start commit (`git rev-parse HEAD`) in `00-brief.md`; that commit is the base for Checks, Review and Verify. Below, the **run branch** is `coop/<slug>` if you made one, else the start branch.
 
@@ -109,13 +109,13 @@ The peer runs at the tier that matches the driver, so neither side out-thinks or
 
 | Claude side | agy side |
 |---|---|
-| Sonnet 5.5 high | Gemini Helium High (`gemini-helium-high`) |
-| Opus 5.5 low | Gemini 4 Neon Low (`gemini-4-neon-low`) |
-| Opus 5.5 medium | Neon Medium (`gemini-4-neon-medium`) |
-| Opus 5.5 high | Neon High (`gemini-4-neon-high`) |
-| Opus 5.5 xhigh or max | Neon XHigh (`gemini-4-neon-xhigh`) |
+| Sonnet high | Helium High (`gemini-helium-high`) |
+| Opus low | Neon Low (`gemini-4-neon-low`) |
+| Opus medium | Neon Medium (`gemini-4-neon-medium`) |
+| Opus high | Neon High (`gemini-4-neon-high`) |
+| Opus xhigh or max | Neon XHigh (`gemini-4-neon-xhigh`) |
 
-Read the table from your side to the peer's. Sonnet 5.5 at any other effort and Helium at any other tier use the Sonnet row too: the peer still starts at high. The Opus low and xhigh/max rows extend the rule by the nearest tier. Launch flags are in `references/hc.md`.
+Rule of thumb: the latest Opus at the thinking level in use pairs with the latest Neon at the same thinking level (max pairs with XHigh, Neon's top level). The rows name model families, not versions; if `agy models` lists a newer Neon than the ids shown, use the newer one at the same level. Read the table from your side to the peer's. Sonnet at any other effort and Helium at any other tier use the Sonnet row too: the peer still starts at high. Launch flags are in `references/hc.md`.
 
 ### Who does what
 

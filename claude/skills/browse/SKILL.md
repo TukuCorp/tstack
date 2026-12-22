@@ -31,8 +31,8 @@ after an update. Its core rules, for harnesses or CLI runs that don't show them:
 - CLI: `browse tabs --action new --browser helium --url <url>` prints the tab id;
   then `browse execute --tab <id> --file step.js`. From PowerShell always use
   `--file` (it mangles quotes in native-exe arguments).
-- There are no sessions any more (`session_new`, `browse session`, `execute --rm`
-  were removed in 0.3): tabs are the handle, `state` rides with the tab.
+- Tabs are the handle, and `state` rides with the tab. There are no session commands
+  (`session_new`, `browse session` and `execute --rm` do not exist).
 - Work only in tabs you opened or the user lent with the toolbar button.
 
 ## Local install

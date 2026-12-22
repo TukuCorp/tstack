@@ -48,7 +48,7 @@ If an account is named, run every `gh` command and `pr.py` as that account (`--g
 Run the verify skill on the change before the commit. The merge gate reads its report for the exact commit on a clean tree, so after the last commit run the same checks file again. Before a fix commit in a later round, add `--base origin/<default>`: on uncommitted work the runner otherwise compares with your last commit, not the whole PR.
 
 ```
-python -I <verify skill>/scripts/verify_run.py .verify/<task>.json
+python -I -X utf8 <verify skill>/scripts/verify_run.py .verify/<task>.json
 ```
 
 Docs-only and tests-only changes skip this.

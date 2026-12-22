@@ -33,7 +33,14 @@
     "teach": "off",
     "anthropic-skills:pdf": "off",
     "npm-axi": "off",
-    "pypi-axi": "off"
+    "pypi-axi": "off",
+    "officeaudit": "off",
+    "explain": "off",
+    "quota-axi": "off",
+    "excel-automation": "off",
+    "legal": "off",
+    "codebase": "off",
+    "domain-modeling": "off"
   },
   "hooks": {
     "SessionStart": [
@@ -101,10 +108,11 @@
     "cowork-plugin-management@synced": false,
     "enterprise-search@synced": false,
     "frontend-design@anthropic-plugin-directory": false,
-    "code-modernization@anthropic-plugin-directory": true,
+    "code-modernization@anthropic-plugin-directory": false,
     "plugin-dev@claude-plugins-official": false,
     "feature-dev@claude-plugins-official": true,
-    "superpowers@superpowers-marketplace": false
+    "superpowers@superpowers-marketplace": false,
+    "gap@synced": false
   },
   "extraKnownMarketplaces": {
     "typesafe-ai": {
