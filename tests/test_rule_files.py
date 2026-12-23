@@ -29,6 +29,15 @@ class RuleFileTests(unittest.TestCase):
         missing = [rel for rel in RULE_FILES if "## Estimates" not in (ROOT / rel).read_text(encoding="utf-8")]
         self.assertEqual(missing, [], "each rule file needs the agent-unit Estimates section")
 
+    def test_google_edits_keep_my_name(self):
+        # Google labels Drive-connector edits "Agent for ..."; gws edits show only the user (tested 2026-12-23).
+        sections = {}
+        for rel in RULE_FILES:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            sections[rel] = re.search(r"^## Google Workspace\n.*?(?=^## |\Z)", text, re.M | re.S).group().strip()
+        self.assertIn("`gws` also keeps my name on the work", sections[RULE_FILES[0]])
+        self.assertEqual(len(set(sections.values())), 1, "Google Workspace section differs between rule files")
+
     def test_agy_rules_contain_codex(self):
         # agy (~/.gemini/GEMINI.md) carries every Codex rule verbatim, in any section, plus the
         # Claude Code workflow sections and its own rules; a Codex rule edit must be copied into agy too.

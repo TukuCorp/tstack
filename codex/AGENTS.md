@@ -40,7 +40,7 @@
 - **Root causes:** Fix the cause, not the symptom; no temporary fixes.
 
 ## Google Workspace
-- For Gmail, Drive, Docs, Sheets, Slides and Calendar, use the `gws` CLI first (`gws <service> --help`), before connectors/MCP, browser or desktop automation. When another route fails on a Google task, switch to `gws` instead of retrying it.
+- For Gmail, Drive, Docs, Sheets, Slides and Calendar, use the `gws` CLI first (`gws <service> --help`), before connectors/MCP, browser or desktop automation. When another route fails on a Google task, switch to `gws` instead of retrying it. `gws` also keeps my name on the work: Google shows connector edits, comments and accepted suggestions as "Claude for Google Drive (Agent for ...)", but `gws` ones as only me (tested 2026-12-23). If only a connector can make a Docs, Sheets or Slides change, ask me first.
 - Bare `gws` is the work account (<EMAIL>). Test access with a real API call before any login flow: `gws auth login` replaces the whole scope grant, so a narrower re-login breaks other jobs.
 - In scripts, call the native `C:/Users/<USER>/AppData/Roaming/npm/node_modules/@googleworkspace/cli/bin/gws.exe` with an argument list, never `gws`/`gws.cmd` (`shutil.which` finds the shim, which breaks quoted queries and `--json`). Other syntax, accounts and Windows quirks: `~/wiki/wiki/gws-cli.md`.
 
