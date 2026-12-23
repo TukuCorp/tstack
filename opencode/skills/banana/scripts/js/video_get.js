@@ -17,6 +17,7 @@ if (job.reopened) {
 } else await waitFor(async () => {
   gone = /Video has been deleted/.test(await bodyText()) ? gone + 1 : 0;
   if (gone >= 4) throw new Error("STOP: FLOW_DELETED, the content filter removed the clip (credits are normally refunded)");
+  if (/video failed to generate/i.test(await bodyText())) throw new Error("STOP: FLOW_FAILED, Flow could not make this clip" + (/no credits were charged/i.test(await bodyText()) ? "; no credits were charged" : ""));
   return await visible(page.getByRole("button", { name: "Open video in editor" }));
 }, 420000, 5000, "the clip");
 if (!job.reopened) await page.getByRole("button", { name: "Open video in editor" }).first().click({ timeout: 20000 });

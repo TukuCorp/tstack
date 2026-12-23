@@ -118,8 +118,20 @@ async function decide(label) {
   await page.waitForTimeout(2500);
   return label;
 }
+// Since Dec 2026 an edit is filed as a new version of the uploaded file, and the editor opens on version 1: the upload.
+async function pickNewest() {
+  await page.screenshot().catch(() => {}); // a background tab stops drawing; a screenshot wakes it
+  const steps = page.locator(".history-step img.thumbnail"), n = await steps.count().catch(() => 0);
+  if (n < 2) return n;
+  await steps.nth(n - 1).scrollIntoViewIfNeeded().catch(() => {});
+  await steps.nth(n - 1).click({ timeout: 15000 });
+  await page.waitForTimeout(5000);
+  await page.screenshot().catch(() => {});
+  return n;
+}
 async function downloadFromEditor(labels) {
   await waitFor(async () => { const b = page.getByRole("button", { name: "Download media" }).first(); return (await b.isVisible().catch(() => false)) && (await b.isEnabled().catch(() => false)); }, 300000, 3000, "Download media");
+  await pickNewest();
   await page.getByRole("button", { name: "Download media" }).first().click({ timeout: 15000 });
   await page.waitForTimeout(2500);
   for (const lab of labels) {
