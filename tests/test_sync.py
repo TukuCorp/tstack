@@ -17,7 +17,7 @@ class FilterTests(unittest.TestCase):
         for p in [
             "auth.json", "sub/.env", "x.sqlite", "agent.db", "agent.db-wal",
             "history.jsonl", "sessions/a.json", "logs/x.log", "node_modules/a/b.js",
-            "__pycache__/m.pyc", "plan.md.bak-interview", "config.toml.bak.20260927",
+            "__pycache__/m.pyc", "banana/.pytest_cache/README.md", "plan.md.bak-interview", "config.toml.bak.20260927",
             "ask.md.disabled", "SOUL.md.draft", "report/render-check-fixed.png",
             "a/nul", "agents/.bak-20260831-170927/x.md", ".system/skill/SKILL.md",
         ]:

@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Use whenever the user says "unslop" (or typos like "unslip"), "unslop text", "de-slop", or "in my own voice" for any draft, including emails, slide text and decks built in the same task. Cuts AI tells from prose meant for human readers (docs, reports, emails, slides, chat replies) and AI-default design from HTML pages and artifacts. Skip code, identifiers, quoted or reviewer text, and a skill's or domain's defined vocabulary.
+description: Use whenever the user says "unslop" (or typos like "unslip"), "unslop text", "de-slop", "in my own voice", "reads like AI slop", or "have agy/neon rewrite" the text. Also use unasked, before first delivery, on any email, report, workbook text, deck or page copy you wrote for other people. Cuts AI tells from prose meant for human readers (docs, reports, emails, slides, chat replies) and AI-default design from HTML pages and artifacts. Skip code, identifiers, quoted or reviewer text, and a skill's or domain's defined vocabulary.
 ---
 
 # Unslop
@@ -11,10 +11,10 @@ These patterns are tells, not proof. One hit means little. A cluster of differen
 
 ## Rewrite with agy (Gemini Neon)
 
-Gemini 4 Neon writes better prose than you do, so hand it the rewrite, at low effort (`gemini-4-neon-low`) by default, whenever you run in an hc terminal (`HC_TERMINAL_ID` set, as inside the Herdr app) and the text is a deliverable: an email, doc, report, memo, artifact or slide copy, or anything over about 80 words. Short chat replies stay with you.
+Gemini 4 Neon writes better prose than you do, so hand it the rewrite, at medium effort (`gemini-4-neon-medium`) by default, whenever you run in an hc terminal (`HC_TERMINAL_ID` set, as inside the Herdr app) and the text is a deliverable: an email, doc, report, memo, artifact or slide copy, or anything over about 80 words. Do it before the text goes to Drive, an artifact or a draft email, not after the user complains. Short chat replies stay with you.
 
-1. You do steps 1 to 3 of the Process below and write what you found into a short brief: audience, house voice, glossary terms to keep, structure problems to fix.
-2. Save the draft to a file and send it to an agy agent in a pane of your own Herdr tab (an hc child), reusing a live one on Neon Low (for example `coop-agy`) or starting `unslop-agy`. Commands and the prompt are in `references/agy-rewrite.md`.
+1. You do steps 1 to 3 of the Process below and write what you found into a short brief: audience, house voice, glossary terms to keep, structure problems to fix. For Vietnamese, or text the user already called slop, brief a rewrite from the facts, not a polish (see the reference): "keep lines that are fine" lets translated-sounding sentences survive.
+2. Save the draft to a file and send it to an agy agent in a pane of your own Herdr tab (an hc child), reusing a live one on Neon Medium (for example `coop-agy`) or starting `unslop-agy`. Commands and the prompt are in `references/agy-rewrite.md`.
 3. agy runs its own unslop skill and writes the cleaned copy to a new file. You then run `python -X utf8 scripts/fact_guard.py <draft> <clean>` from this skill's folder: every number, date, URL, code span and footnote marker must survive, and nothing new may appear. Put back any missing fact and cut any added one, unless the source supports it.
 4. Finish with step 8 (mechanical check) yourself, and keep the Output rules.
 

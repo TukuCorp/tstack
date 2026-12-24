@@ -7,17 +7,17 @@ hc (herdr-core) runs the terminals behind the Herdr app. `hc --skill` and `hc <c
 ```bash
 echo "$HC_TERMINAL_ID"     # empty = not in hc: do the rewrite yourself
 hc get "$HC_TERMINAL_ID" | jq -r '.labels["herdr.space"] + " " + .labels["herdr.tab"]' | tr -d '\r'   # SPACE TAB
-hc ls                      # reuse a live agy row (coop-agy, unslop-agy) whose hc get shows your TAB in labels["herdr.tab"] and whose header (hc read <agent> --lines 0) shows Gemini 4 Neon (Low)
+hc ls                      # reuse a live agy row (coop-agy, unslop-agy) whose hc get shows your TAB in labels["herdr.tab"] and whose header (hc read <agent> --lines 0) shows Gemini 4 Neon (Medium)
 ```
 
-If there is none, write the draft first (below) and start agy as your child in a split beside you, on Gemini 4 Neon at low effort (another model or tier only if the user names one), with the job as its launch prompt:
+If there is none, write the draft first (below) and start agy as your child in a split beside you, on Gemini 4 Neon at medium effort (another model or tier only if the user names one), with the job as its launch prompt:
 
 ```bash
-hc run --bg --name unslop-agy --cwd "$PWD" --label herdr.space=<SPACE> --label herdr.tab=<TAB> -- \
-  agy --dangerously-skip-permissions --model gemini-4-neon-low -i "<prompt>"
+hc run --bg --name unslop-agy --cwd "<PROJECT_ROOT>" --label herdr.space=<SPACE> --label herdr.tab=<TAB> -- \
+  agy --dangerously-skip-permissions --model gemini-4-neon-medium -i "<prompt>"
 ```
 
-agy takes its first prompt only through `-i`; a bare positional prompt exits with code 2. A folder agy hasn't seen shows a trust screen (`hc get unslop-agy` says `blocked`): read it with `hc read unslop-agy --lines 0`, confirm the folder, `hc keys unslop-agy enter`. The "Auto is now the default agent mode" banner is harmless.
+agy takes its first prompt only through `-i`; a bare positional prompt exits with code 2. `<PROJECT_ROOT>` is the repo or project folder you work in, never the scratchpad or a subfolder, even when all the files are there: agy trusts exact folders only, so a new one stops at a trust screen. Give the files by absolute path. A project agy hasn't seen shows that screen too (`hc get unslop-agy` says `blocked`): read it with `hc read unslop-agy --lines 0`, confirm the folder, `hc keys unslop-agy enter`. The "Auto is now the default agent mode" banner is harmless.
 
 ## Send the job and wait
 
@@ -35,6 +35,12 @@ Brief: audience <...>; house voice <...>; keep these terms as they are: <...>; s
 Keep every fact, number, date, name, link, quote, code span, citation and footnote marker exactly. Add no facts.
 Keep the format (Markdown, email, slide lines) and roughly the length unless the brief says cut.
 When done, reply with the single word DONE.
+```
+
+For Vietnamese, or text the user already called slop, replace the first line of the prompt with this, give agy the facts as a list instead of the old sentences, and run `fact_guard.py` on that list against the new text (a figure used more or less often is fine, a missing or new one is not):
+
+```
+Use your unslop skill. Write the text from scratch from the facts in <dir>/<name>.facts.md: do not translate from English and do not polish old sentences. One idea per sentence, plain titles, no slogans or question titles. Write it to <dir>/<name>.clean.md, then read it cold as <the reader> and fix what sounds translated.
 ```
 
 `hc wait` returns when agy stops working, blocks or exits (`reason: timeout` is a check-in: wait again). Then check that `<name>.clean.md` exists. If agy is `blocked`, read its screen and answer it. If the file is missing, send the prompt once more, then fall back to doing the rewrite yourself.

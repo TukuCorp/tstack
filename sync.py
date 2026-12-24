@@ -121,7 +121,7 @@ SYNCED_DIR = ".claude/skills/synced"
 SYNCED_EXTRA_MINE = {"plan"}  # manifest leaves creatorType null, but I wrote it
 
 EXCLUDE_NAMES = {"auth.json", ".env", "history.jsonl", "nul", "synced", ".git", "node_modules",
-                 "__pycache__", "sessions", "logs", "cache", ".DS_Store",
+                 "__pycache__", ".pytest_cache", "sessions", "logs", "cache", ".DS_Store",
                  ".system",  # Codex's bundled OpenAI skills
                  ".trash",  # skills removed through /skills; never live
                  "fetch_drive.py", "fetch_emails.py",  # one-off Hermes scripts holding real Drive and Gmail ids
