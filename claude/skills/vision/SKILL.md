@@ -1,6 +1,6 @@
 ---
 name: vision
-description: "Draft and stress-test a repository's vision - in an existing VISION.md, or otherwise as the Vision section of STRATEGY.md - by mining merged PRs or commits for evidence, writing 8-12 hard hypotheticals, and iterating with the author on a lavish-axi review board until approved. Use on /vision or when asked to create, refine or stress-test a project vision or contribution-acceptance criteria."
+description: "Draft and stress-test a repository's vision - in an existing VISION.md, or otherwise as the Vision section of STRATEGY.md - by mining merged PRs or commits for evidence, writing 8-12 hard hypotheticals, and iterating with the author on a lavish-axi review board until approved. Use on /vision, or when the user wants the vision reviewed on a lavish-axi board. For any other request to create or revise a project vision, use masterplan."
 ---
 
 # /vision

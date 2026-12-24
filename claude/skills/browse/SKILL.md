@@ -1,6 +1,6 @@
 ---
 name: browse
-description: Drive the user's own logged-in browser (Helium, Chromium-based) with scripted Playwright through the browse extension and local relay (anomalyco/browse). Use for logged-in tabs, localhost pages, scraping, screenshots, downloads, human handoff for login/2FA/CAPTCHA/payment, network capture and recording. Inside Claude Code, prefer Claude in Chrome for interactive work and use browse for scripted or repeatable runs, or when Claude in Chrome fails. This is the only browser tool on this machine (agent-browser was uninstalled 2026-12-04).
+description: Drive the user's own logged-in browser (Helium, Chromium-based) with scripted Playwright through the browse extension and local relay (anomalyco/browse). Use for logged-in tabs, localhost pages, scraping, screenshots, downloads, human handoff for login/2FA/CAPTCHA/payment, network capture and recording. Inside Claude Code, prefer Claude in Chrome for interactive work and use browse for scripted or repeatable runs, or when Claude in Chrome fails. Apart from Claude in Chrome, this is the only browser tool on this machine.
 ---
 
 # browse

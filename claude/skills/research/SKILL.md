@@ -1,6 +1,6 @@
 ---
 name: research
-description: Produce a cited pre-planning research brief for a topic, repository, or upcoming project phase and save it to `research/YYYY-MM-DD_slug.md`. For bulk collection over many items or a ranked comparison deliverable, use the necro skill instead.
+description: Produce a cited pre-planning research brief for a topic, repository, or upcoming project phase and save it to `research/YYYY-MM-DD_slug.md`. Use only when the user asks for it with `/research`, not during normal implementation, coding or casual discussion. For bulk collection over many items or a ranked comparison deliverable, use the necro skill instead.
 argument-hint: "[topic or phase] [--mode domain|codebase|math|literature|all] [--depth standard|deep|exhaustive] [--sources N] [--ratio github=..,academia=..,industry=..,web=..] [--strict-ratio] [--max-workers K] [--then ...]"
 allowed-tools:
   - Bash
@@ -132,7 +132,7 @@ Then write the cross-mode synthesis after all selected modes complete.
 
 ## Subagent Policy
 
-- Default to no subagents for single-mode or narrow topics.
+- Beyond the one background subagent that runs `standard` and `deep` (see Background Execution), default to no subagents for single-mode or narrow topics.
 - Use one focused subagent when a single selected mode is clearly large enough to benefit from isolated exploration, such as a large codebase survey or literature-heavy scan.
 - Use at most two focused subagents unless `--mode all` or equivalent scope makes broader parallelization clearly worthwhile.
 - Assign one mode or one tightly scoped evidence-gathering task per subagent, with no overlap: give each a distinct angle, time frame or source scope, and list the others' tasks in its brief.

@@ -1,6 +1,6 @@
 ---
 name: codebase
-description: Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick. Use when the user asks for an architecture review, wants to find refactors or deepening opportunities across a codebase, or says /codebase. For designing a single module's interface, use codebase-design instead.
+description: Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick. Use when the user says /codebase. For any other architecture review or refactor search, use masterplan. For designing a single module's interface, use codebase-design instead.
 ---
 
 # Improve Codebase Architecture

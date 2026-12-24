@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Shape an open idea or feature before any plan exists, through a repo-grounded interview in 1 to 3 focused question batches (by depth) with a recommended answer each, saved as a brainstorm markdown in `research/`. Not for stress-testing a plan or decision you already hold.
+description: Shape an open idea or feature before any plan exists, through a repo-grounded interview in 1 to 3 focused question batches (by depth) with a recommended answer each, saved as a brainstorm markdown in `research/`. Use only when the user asks for it with `/brainstorm`. Not for stress-testing a plan or decision you already hold.
 argument-hint: "[idea, problem, or feature] [--depth quick|standard|deep] [--auto]"
 allowed-tools:
   - Bash

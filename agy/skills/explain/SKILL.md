@@ -105,8 +105,8 @@ instructions as imperatives.
 
 ### 7. Verify like a reviewer
 
-Open the page in a real browser (headless Chrome, Playwright, chrome-devtools,
-whatever exists) and:
+Run the `verify` skill's `scripts/shot.py <file>` for the overflow check and the
+screenshots, and use the `browse` skill for anything that needs a click. Then:
 
 - confirm every `.mermaid` block produced an `<svg>` and there is no horizontal
   overflow;

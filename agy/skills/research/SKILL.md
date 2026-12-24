@@ -1,6 +1,6 @@
 ---
 name: research
-description: Produce a cited pre-planning research brief for a topic, repository, or upcoming project phase and save it to `research/YYYY-MM-DD_slug.md`. For bulk collection over many items or a ranked comparison deliverable, use the necro skill instead. Use when the user explicitly invokes `/research`, asks to understand the landscape before planning, wants prior art before building, or needs context on tools, codebases, algorithms, and literature before starting a new phase.
+description: Produce a cited pre-planning research brief for a topic, repository, or upcoming project phase and save it to `research/YYYY-MM-DD_slug.md`. For bulk collection over many items or a ranked comparison deliverable, use the necro skill instead. Use only when the user asks for it with `/research`, not during normal implementation, coding or casual discussion.
 argument-hint: "[topic or phase] [--mode domain|codebase|math|literature|all] [--depth standard|deep|exhaustive] [--sources N] [--ratio github=..,academia=..,industry=..,web=..] [--strict-ratio] [--max-workers K] [--then ...]"
 allowed-tools:
   - Bash

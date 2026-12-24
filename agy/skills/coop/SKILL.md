@@ -34,7 +34,7 @@ In `--verify` the peer still writes `04-checks.md` at the start of Execute, and 
 **Build** (`--build claude|agy|split`; default = the harness you are):
 - The side named does all the editing in Execute and Fix. `split` is the existing split Execute (disjoint files per owner). Naming the driver's own harness is the default.
 - When the builder is the peer: the driver still frames and plans, and `02-plan.md` assigns every repo file to the peer (`Execution: peer`). The peer is the only writer outside `.coop/<slug>/`; it gets the Build prompt for all slices. The driver writes `04-checks.md` from the plan alone, reviews read-only (Review), sends each accepted finding to the peer in the Fix prompt, and runs Verify. Brainstorm and Critique stay with the peer either way.
-- The builder never commits or stages. The checker reviews `git diff -- <builder files>`, runs the checks, and commits once (by file name, never `git add -A`). The one exception is a split peer in its own worktree, which commits only on its worktree branch (split Execute).
+- A peer builder never commits or stages (a driver that builds commits its own slices, see Execute). The checker reviews `git diff -- <builder files>`, runs the checks, and commits once (by file name, never `git add -A`). The one exception is a split peer in its own worktree, which commits only on its worktree branch (split Execute).
 - If the builder will not start or goes down, stop and report. No substitution.
 
 **Labor** (`--labor necro`): the plan may mark slices `owner: necro`: bulk, repeatable work such as collecting data over many items, auditing many files, or extracting from many sources. Not code edits or judgment calls. Necro lanes run on OpenCode Go, so they spend neither side's quota. Details in Execute.
