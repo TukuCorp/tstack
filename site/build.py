@@ -131,6 +131,9 @@ def rewrite_css_urls(css, css_path):
 def build_html():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  <meta name="site-build" content="dist">', 1)
+    # the opening photo starts with the page instead of waiting for the script
+    html = html.replace("</title>", '</title>\n  <link rel="preload" as="image" href="media/al-bank-launch-2023-640.webp" media="(max-width: 640px)" fetchpriority="high">'
+                        '\n  <link rel="preload" as="image" href="media/al-bank-launch-2023.webp" media="(min-width: 641px)" fetchpriority="high">', 1)
     css = []
     for m in re.finditer(r'<link rel="stylesheet" href="([^"]+)"\s*/?>', html):
         href = m.group(1)
