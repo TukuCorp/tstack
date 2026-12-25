@@ -1,0 +1,66 @@
+/* logging-glass layout: floating translucent cards over a fixed wallpaper, after the
+   Herdr Glass desktop layout (card alpha, 16px radius, 10px gaps, white hairlines).
+   Colours come from themes.css; this file only does geometry and the glass effect. */
+:root[data-layout="logging-glass"] {
+  --radius: 16px;
+  --blur: blur(22px) saturate(150%);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 32px rgba(10, 10, 20, 0.22);
+  background: var(--canvas-base, #222126);
+}
+:root[data-layout="logging-glass"] body { background: none; }
+:root[data-layout="logging-glass"] body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh; /* stays put when a phone's address bar collapses */
+  z-index: -1;
+  background: var(--canvas);
+}
+
+/* The header floats as a card too, instead of a full-width bar */
+:root[data-layout="logging-glass"] .top-chrome {
+  background: none;
+  border: 0;
+  padding: 10px 16px 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-layout="logging-glass"] .top-inner { max-width: 1568px; padding-left: 12px; padding-right: 12px; }
+
+:root[data-layout="logging-glass"] .top-inner,
+:root[data-layout="logging-glass"] .panel-box,
+:root[data-layout="logging-glass"] .status-foot,
+:root[data-layout="logging-glass"] .pane {
+  background: var(--shell);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--glass-edge);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+:root[data-layout="logging-glass"] .pane { background: var(--stage); }
+:root[data-layout="logging-glass"] .pane-head { background: transparent; }
+
+/* Rows and controls: soft white fills, selection is a brighter pane of glass */
+:root[data-layout="logging-glass"] .btn,
+:root[data-layout="logging-glass"] .chip { background: var(--raised); border-color: var(--line); border-radius: 8px; color: var(--ink); }
+:root[data-layout="logging-glass"] .nav-btn { border-radius: 8px; }
+
+:root[data-layout="logging-glass"] .btn:hover,
+:root[data-layout="logging-glass"] .btn[aria-expanded="true"],
+:root[data-layout="logging-glass"] .btn[aria-pressed="true"],
+:root[data-layout="logging-glass"] .btn-accent,
+:root[data-layout="logging-glass"] .chip[aria-pressed="true"],
+:root[data-layout="logging-glass"] .nav-btn[aria-current="true"] {
+  background: var(--sel-bg);
+  border-color: var(--sel-line);
+  color: var(--sel-ink);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-layout="logging-glass"][data-mode="dark"] { --shell: rgba(21, 23, 29, 0.92); --stage: rgba(33, 37, 43, 0.96); }
+  :root[data-layout="logging-glass"][data-mode="light"] { --shell: rgba(255, 255, 255, 0.92); --stage: rgba(255, 255, 255, 0.96); }
+}

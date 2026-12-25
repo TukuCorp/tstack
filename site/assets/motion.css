@@ -1,0 +1,27 @@
+/* Motion and photo polish, shared by every layout. A pane animates each time it is shown, so opening a space
+   or reshaping flows in without any script. */
+@media (prefers-reduced-motion: no-preference) {
+  .pane { animation: pane-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .pane:nth-of-type(3n + 2) { animation-delay: 0.05s; }
+  .pane:nth-of-type(3n) { animation-delay: 0.1s; }
+  .reel-item:not([hidden]) > img, .reel-item:not([hidden]) > a > img { animation: photo-in 0.5s ease-out; }
+  .gallery img { transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .pane { transition: border-color 0.2s, box-shadow 0.25s; }
+  .btn, .chip, .nav-btn, .reel-btn { transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.12s; }
+  .btn:active, .chip:active, .reel-btn:active { transform: scale(0.96); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .gallery figure:hover img { transform: scale(1.04); }
+}
+@keyframes pane-in { from { opacity: 0.3; transform: translateY(14px) scale(0.985); } }
+@keyframes photo-in { from { opacity: 0.35; transform: scale(1.025); } }
+
+/* faces sit in the upper half of the event photos: keep them when a wide tile crops the picture */
+.reel-item[data-kind="photo"] img, .gallery:not(.stack) img { object-position: 50% 34%; }
+.reel-item img, .gb-stage, .gallery figure { background-color: var(--raised); }
+
+/* logging-glass: depth for the glass, and a lit edge on the pane in use */
+:root[data-layout="logging-glass"] .pane { box-shadow: 0 10px 30px -14px rgba(8, 10, 18, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+:root[data-layout="logging-glass"] .tiles[data-multi="true"] .pane.focused {
+  box-shadow: 0 18px 44px -16px rgba(8, 10, 18, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 0 0 1px var(--sel-line);
+}

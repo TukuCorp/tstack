@@ -1,0 +1,81 @@
+/* Herdr-style panes: the shell fills the window, tiles scroll on their own, borders drag. */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.top-inner,
+.shell-wrap { width: 100%; max-width: 1600px; }
+.shell-wrap { flex: 1 0 auto; display: flex; flex-direction: column; }
+:root[data-layout="pokedev"] .art-pokedex-top { width: 100%; max-width: 1600px; } /* auto margins would shrink-wrap it */
+.work-col { flex: 1 0 auto; display: flex; flex-direction: column; }
+@media (min-width: 920px) {
+  .shell-wrap { flex-direction: row; align-items: stretch; }
+  .sidebar { flex: 0 0 236px; align-content: start; }
+  .work-col { flex: 1 1 0; }
+}
+
+/* ---------------- stage and tiles ---------------- */
+.stage-grid { --gap: 8px; --stage-pad: 0px; flex: 1 0 auto; position: relative; min-height: var(--stage-min, 360px); }
+.tiles { position: absolute; inset: var(--stage-pad); }
+.pane { position: absolute; display: flex; flex-direction: column; min-width: 0; container-type: inline-size; }
+.pane-head { flex: none; min-height: 40px; padding-top: 4px; padding-bottom: 4px; }
+.pane-body { flex: 1 1 0; min-height: 0; overflow: auto; overflow-wrap: break-word; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.pane-title { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pane-head .pane-head-r { flex: 1 0 auto; justify-content: space-between; gap: 8px; }
+.pane-tag { font-size: 0.66rem; }
+.pane-tools { margin-left: auto; }
+
+.tiles[data-multi="true"] .pane.focused { border-color: var(--sel-line); }
+
+@container (max-width: 380px) {
+  .pane-tag { display: none; }
+}
+@container (max-width: 320px) {
+  .pane-body { padding: 8px; }
+}
+
+/* ---------------- header buttons: on hover or focus with a mouse, always on touch ---------------- */
+.pane-tools { display: inline-flex; gap: 2px; }
+.pane-tool {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  background: transparent; color: inherit; border: 0; border-radius: 4px; cursor: pointer;
+}
+.pane-tool:hover:not(:disabled) { background: var(--accent-soft); }
+.pane-tool:disabled { opacity: 0.32; cursor: default; }
+@media (hover: hover) {
+  .pane-tools { opacity: 0; }
+  .pane:hover .pane-tools,
+.pane.focused .pane-tools,
+.pane-tools:focus-within { opacity: 1; }
+}
+@media (pointer: coarse) {
+  .pane-tool { width: 32px; height: 32px; }
+}
+
+/* ---------------- draggable borders ---------------- */
+.pane-divider { position: absolute; z-index: 5; touch-action: none; outline: none; }
+.pane-divider::after { content: ""; position: absolute; background: var(--accent); border-radius: 2px; opacity: 0; }
+.pane-divider[aria-orientation="vertical"] { cursor: col-resize; }
+.pane-divider[aria-orientation="vertical"]::after { left: 5px; width: 2px; top: 12px; bottom: 12px; }
+.pane-divider[aria-orientation="horizontal"] { cursor: row-resize; }
+.pane-divider[aria-orientation="horizontal"]::after { top: 5px; height: 2px; left: 12px; right: 12px; }
+.pane-divider:hover::after,
+.pane-divider:focus-visible::after,
+.pane-divider.dragging::after { opacity: 0.9; }
+
+/* ---------------- per layout ---------------- */
+:root[data-layout="logging-glass"] .stage-grid { --gap: 10px; }
+:root[data-layout="tuitrix"] .stage-grid { --gap: 3px; }
+:root[data-layout="vim98"] .stage-grid { --gap: 4px; }
+:root[data-layout="pokedev"] .stage-grid { --gap: 6px; --stage-pad: 8px; }
+:root[data-layout="diffablo"] .pane-tools { color: var(--cc-gold); }
+:root[data-layout="diffablo"] .pane-head { padding-right: 14px; }
+
+/* vim98: bevelled title-bar buttons, and a grey title bar on panes without focus */
+:root[data-layout="vim98"] .pane-tool {
+  width: 20px; height: 18px; border-radius: 0; background: var(--w-face); color: var(--w-text);
+  box-shadow: inset -1px -1px 0 var(--w-lo), inset 1px 1px 0 var(--w-hi);
+}
+:root[data-layout="vim98"] .pane-tool svg { width: 13px; height: 13px; }
+:root[data-layout="vim98"] .tiles[data-multi="true"] .pane:not(.focused) .pane-head { background: linear-gradient(90deg, #4f4f4f 0%, #6f6f6f 100%); }
+@media (pointer: coarse) {
+  :root[data-layout="vim98"] .pane-tool { width: 28px; height: 26px; }
+}
+.sidebar { min-height: 0; }

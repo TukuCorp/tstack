@@ -1,0 +1,40 @@
+/* Reels: one item fills the view; caption and stepper underneath. */
+.reel { display: flex; flex-direction: column; gap: 6px; border-radius: calc(var(--radius) * 0.4); }
+.reel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.reel-view { flex: 1 1 0; min-height: 0; position: relative; touch-action: pan-y; }
+.reel-item { position: absolute; inset: 0; border-radius: calc(var(--radius) * 0.4); overflow: hidden; }
+.reel-item[hidden] { display: none; }
+.reel-item > svg, .reel-item img, .reel-item video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.reel-item img { object-fit: cover; user-select: none; }
+.reel-item img.tall { object-fit: contain; }
+.reel-item video, .reel-item[data-kind="slide"] img, .reel-item[data-kind="youtube"] img { object-fit: contain; }
+.reel-item[data-kind="video"], .reel-item[data-kind="youtube"] { background: #000; }
+.reel-item > a { position: absolute; inset: 0; }
+.reel-play {
+  position: absolute; left: 50%; top: 50%; width: 52px; height: 36px; margin: -18px 0 0 -26px; border-radius: 9px;
+  background: rgba(0, 0, 0, 0.72);
+}
+.reel-play::after {
+  content: ""; position: absolute; left: 21px; top: 10px; border-left: 14px solid #fff;
+  border-top: 8px solid transparent; border-bottom: 8px solid transparent;
+}
+.reel-item > a:hover .reel-play, .reel-item > a:focus-visible .reel-play { background: #c4302b; }
+/* the stepper floats at the top right, so the caption wraps beside it and then uses the full width */
+.reel-foot { flex: none; display: flow-root; min-height: 3.2em; }
+.reel-nav { float: right; display: flex; align-items: center; gap: 2px; margin: 0 0 0 8px; font-family: var(--f-mono); font-size: 0.66rem; color: var(--muted); }
+.reel-count { min-width: 3em; text-align: center; }
+.reel-btn {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; cursor: pointer;
+  background: var(--raised); color: var(--ink); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.35);
+  font-size: 1rem; line-height: 1;
+}
+.reel-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+@media (pointer: coarse) { .reel-btn { width: 34px; height: 34px; } }
+
+.v-hollow { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+
+:root[data-layout="vim98"] .reel-item, :root[data-layout="vim98"] .reel-btn { border-radius: 0; }
+:root[data-layout="vim98"] .reel-btn {
+  background: var(--w-face); color: var(--w-text); border: 0;
+  box-shadow: inset -1px -1px 0 var(--w-lo), inset 1px 1px 0 var(--w-hi);
+}

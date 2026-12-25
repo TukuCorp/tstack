@@ -1,0 +1,100 @@
+/* Palettes: every theme has a dark and a light variant (data-theme + data-mode).
+   Base values mirror Herdr themes/*.json. */
+:root {
+  /* Text and selection on "shell" surfaces; themes override where the shell needs its own ink */
+  --shell-ink: var(--ink); --shell-muted: var(--muted); --shell-link: var(--accent); --shell-hover: var(--raised);
+  --sel-bg: var(--accent-soft); --sel-ink: var(--accent); --sel-line: var(--accent);
+  --f-sans: "Inter", system-ui, sans-serif; --f-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* ---------------- logging-glass: frosted cards over a sunset wallpaper ---------------- */
+:root[data-theme="logging-glass"][data-mode="dark"] {
+  --canvas:
+    radial-gradient(70% 34% at 12% 46%, rgba(198, 152, 132, 0.75), transparent),
+    radial-gradient(60% 40% at 92% 8%, rgba(86, 104, 146, 0.7), transparent),
+    linear-gradient(180deg, #5f6682 0%, #867a8a 22%, #ab8f8d 45%, #84706f 60%, #534953 78%, #222126 100%);
+  --canvas-base: #222126;
+  --shell: rgba(21, 23, 29, 0.46); --stage: rgba(33, 37, 43, 0.6); --raised: rgba(255, 255, 255, 0.07);
+  --ink: #f0f2f5; --muted: rgba(255, 255, 255, 0.84); --line: rgba(255, 255, 255, 0.15);
+  --accent: #c4def5; --accent-ink: #0a0f14; --accent-soft: rgba(196, 222, 245, 0.18);
+  --done: #c6ecb8; --amber: #ffe0a6;
+  --sel-bg: rgba(255, 255, 255, 0.16); --sel-ink: #ffffff; --sel-line: rgba(255, 255, 255, 0.3);
+  color-scheme: dark;
+}
+:root[data-theme="logging-glass"][data-mode="light"] {
+  --canvas:
+    radial-gradient(70% 34% at 12% 46%, rgba(255, 186, 150, 0.85), transparent),
+    radial-gradient(60% 40% at 92% 8%, rgba(138, 160, 236, 0.8), transparent),
+    linear-gradient(180deg, #b4bfe8 0%, #d5c8e4 24%, #f6d5c8 46%, #e2cad6 64%, #c1badb 82%, #a9acd2 100%);
+  --canvas-base: #a9acd2;
+  --shell: rgba(255, 255, 255, 0.4); --stage: rgba(255, 255, 255, 0.54); --raised: rgba(255, 255, 255, 0.44);
+  --ink: #171922; --muted: rgba(16, 18, 28, 0.8); --line: rgba(255, 255, 255, 0.75);
+  --accent: #17446f; --accent-ink: #ffffff; --accent-soft: rgba(23, 68, 111, 0.12);
+  --done: #1f5217; --amber: #624100;
+  --sel-bg: rgba(255, 255, 255, 0.74); --sel-ink: #0f1119; --sel-line: #ffffff;
+  color-scheme: light;
+}
+
+/* ---------------- matrix ---------------- */
+:root[data-theme="matrix"][data-mode="dark"] {
+  --canvas: #050103; --shell: #0D0208; --stage: #0D0208; --raised: #081c0d;
+  --ink: #8CEBA2; --muted: #55b86c; --line: #0B4F1D;
+  --accent: #00FF41; --accent-ink: #050103; --accent-soft: rgba(0, 255, 65, 0.14);
+  --done: #00FF41; --amber: #B8E62E; color-scheme: dark;
+}
+:root[data-theme="matrix"][data-mode="light"] {
+  --canvas: #eef5ec; --shell: #e2ede0; --stage: #f7fbf6; --raised: #e6f0e4;
+  --ink: #0f3d1c; --muted: #2f5c3b; --line: #9cc4a4;
+  --accent: #00601a; --accent-ink: #ffffff; --accent-soft: rgba(0, 96, 26, 0.11);
+  --done: #00601a; --amber: #5c5000; color-scheme: light;
+}
+
+/* ---------------- pokedev: red shell; pale LCD (default) or night screen ---------------- */
+:root[data-theme="pokedev"][data-mode="dark"] {
+  --canvas: #812535; --shell: #9b293a; --stage: #17251f; --raised: #1f332a;
+  --ink: #e5f4ec; --muted: #9eb7aa; --line: #641b2b;
+  --accent: #71d5df; --accent-ink: #0e1c1a; --accent-soft: rgba(113, 213, 223, 0.16);
+  --done: #8ee06a; --amber: #ffd07a;
+  --shell-ink: #fff4ee; --shell-muted: #ffdfd8; --shell-link: #c8f6fb; --shell-hover: rgba(0, 0, 0, 0.22);
+  --sel-bg: #17251f; --sel-ink: #8fe4ec; --sel-line: #71d5df;
+  color-scheme: dark;
+}
+:root[data-theme="pokedev"][data-mode="light"] {
+  --canvas: #c9414f; --shell: #a82c3a; --stage: #d9e8bc; --raised: #eaf3d6;
+  --ink: #14221b; --muted: #34483b; --line: #7c9468;
+  --accent: #0a565e; --accent-ink: #ffffff; --accent-soft: rgba(10, 86, 94, 0.14);
+  --done: #245414; --amber: #6a4200;
+  --shell-ink: #fff6ee; --shell-muted: #ffe3dc; --shell-link: #d4fbff; --shell-hover: rgba(0, 0, 0, 0.2);
+  --sel-bg: #d9e8bc; --sel-ink: #14221b; --sel-line: #14221b;
+  color-scheme: light;
+}
+
+/* ---------------- vim98: silver (default) or dark scheme ---------------- */
+:root[data-theme="vim98"][data-mode="light"] {
+  --canvas: #008080; --shell: #c0c0c0; --stage: #c0c0c0; --raised: #dfdfdf;
+  --ink: #111111; --muted: #2b2b2b; --line: #808080;
+  --accent: #000080; --accent-ink: #ffffff; --accent-soft: rgba(0, 0, 128, 0.14);
+  --done: #004d00; --amber: #663300; color-scheme: light;
+}
+:root[data-theme="vim98"][data-mode="dark"] {
+  --canvas: #0b3b3b; --shell: #2b2b2b; --stage: #222222; --raised: #363636;
+  --ink: #f0f0f0; --muted: #c8c8c8; --line: #5a5a5a;
+  --accent: #a8c8ff; --accent-ink: #00102e; --accent-soft: rgba(138, 180, 255, 0.18);
+  --done: #8ee88e; --amber: #ffcc66; color-scheme: dark;
+}
+
+/* ---------------- diffablo: iron and torchlight (default) or parchment ---------------- */
+:root[data-theme="diffablo"][data-mode="dark"] {
+  --canvas: radial-gradient(ellipse at 50% 0%, #241812 0%, #111114 48%, #070709 100%);
+  --shell: #141417; --stage: #101013; --raised: #1a191e;
+  --ink: #e4dfd3; --muted: #aaa49a; --line: #4d484a;
+  --accent: #c7b377; --accent-ink: #0c0b0d; --accent-soft: rgba(199, 179, 119, 0.14);
+  --done: #48c758; --amber: #d88c3a; color-scheme: dark;
+}
+:root[data-theme="diffablo"][data-mode="light"] {
+  --canvas: radial-gradient(ellipse at 50% 0%, #f6ecd0 0%, #e2d1a6 55%, #c9b482 100%);
+  --shell: #e4d3aa; --stage: #f4ead0; --raised: #ebddb9;
+  --ink: #2a1c10; --muted: #4d3a26; --line: #8a7352;
+  --accent: #6e1a14; --accent-ink: #f7eed8; --accent-soft: rgba(110, 26, 20, 0.12);
+  --done: #1d5a1c; --amber: #6e3606; color-scheme: light;
+}

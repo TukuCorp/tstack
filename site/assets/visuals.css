@@ -1,0 +1,41 @@
+/* Pane content: one visual that fills the pane, and a short caption under it. */
+.pane-body { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
+.viz { flex: 1 1 0; min-height: 0; position: relative; }
+.viz > svg, .viz > canvas, .viz > video, .viz > .gallery { position: absolute; inset: 0; width: 100%; height: 100%; }
+.viz > canvas { touch-action: pan-y; cursor: grab; }
+.viz > canvas[data-chart="corpus"] { cursor: default; }
+.viz > video { object-fit: cover; border-radius: calc(var(--radius) * 0.5); background: #000; }
+.viz-cap { flex: none; margin: 0; font-size: 0.78rem; line-height: 1.35; color: var(--muted); }
+.viz-legend { flex: none; display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; font-family: var(--f-mono); font-size: 0.66rem; color: var(--muted); }
+.viz-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.k-accent { background: var(--accent); } .k-done { background: var(--done); } .k-amber { background: var(--amber); }
+.k-muted { background: var(--muted); }
+
+.gallery { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 6px; }
+.gallery.stack { grid-template-columns: 1fr; }
+.gallery > :only-child { grid-column: 1 / -1; }
+.gallery figure { position: relative; margin: 0; min-height: 0; border-radius: calc(var(--radius) * 0.4); overflow: hidden; }
+.gallery img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gallery.stack img { object-fit: contain; background: #fff; }
+.gallery figcaption {
+  position: absolute; left: 4px; bottom: 4px; max-width: calc(100% - 8px); padding: 2px 6px; border-radius: 4px;
+  background: rgba(0, 0, 0, 0.66); color: #fff; font-family: var(--f-mono); font-size: 0.62rem; line-height: 1.35;
+}
+
+/* SVG paint, from the theme */
+.viz svg text { font-family: var(--f-mono); }
+.v-ink { fill: var(--ink); } .v-muted { fill: var(--muted); } .v-accent { fill: var(--accent); } .v-amber { fill: var(--amber); }
+.v-box { fill: var(--raised); stroke: var(--line); stroke-width: 1.2; }
+.v-box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+.v-accent-fill { fill: var(--accent); } .v-done-fill { fill: var(--done); } .v-amber-fill { fill: var(--amber); }
+.v-track { fill: var(--raised); stroke: var(--line); } .v-track-strong { fill: var(--muted); }
+.v-grid { fill: none; stroke: var(--line); stroke-width: 1; }
+.v-flow { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.v-flow-dash { fill: none; stroke: var(--amber); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.v-ink-line { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.v-accent-line { fill: none; stroke: var(--accent); stroke-width: 6; }
+.v-amber-line { fill: none; stroke: var(--amber); stroke-width: 2.4; }
+.v-done-area { fill: var(--done); fill-opacity: 0.35; }
+.v-amber-area { fill: var(--amber); fill-opacity: 0.35; }
+.v-water { fill: var(--accent); fill-opacity: 0.22; }
+.v-ring { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }

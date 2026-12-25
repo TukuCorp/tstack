@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en" data-layout="logging-glass" data-theme="logging-glass" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tung Ho — clean energy finance, Vietnam</title>
+  <meta name="description" content="Tung Ho, Vietnam Country Director at Allotrope Partners. Clean energy procurement, battery storage, green finance and city climate data, with earlier work at Shire Oak and ERM and an Imperial College MSc.">
+  <meta property="og:title" content="Tung Ho — clean energy finance, Vietnam">
+  <meta property="og:description" content="Career spaces: Allotrope, Shire Oak, ERM, an Imperial College MSc thesis, and a sidequest of public GitHub repos.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2027'/%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='none' stroke='%2381a2be' stroke-width='3'/%3E%3Cpath d='M16 22l12 10-12 10' fill='none' stroke='%238cc27d' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='32' y1='42' x2='48' y2='42' stroke='%23f0c674' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/jetbrains-mono-var.woff2" as="font" type="font/woff2" crossorigin>
+  <style>@font-face{font-family:"Inter";src:url("fonts/inter-var.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/jetbrains-mono-var.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Alegreya";src:url("fonts/alegreya-var.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Cinzel";src:url("fonts/cinzel-var.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}</style>
+  <link rel="stylesheet" href="assets/themes.css">
+  <link rel="stylesheet" href="assets/base.css">
+  <link rel="stylesheet" href="assets/art.css">
+  <link rel="stylesheet" href="assets/glass.css">
+  <link rel="stylesheet" href="assets/panes.css">
+  <link rel="stylesheet" href="assets/visuals.css">
+  <link rel="stylesheet" href="assets/sidequest.css">
+  <link rel="stylesheet" href="assets/reel.css">
+  <link rel="stylesheet" href="assets/motion.css">
+</head>
+<body>
+  <header class="top-chrome">
+    <div class="top-inner">
+      <div class="brand">
+        <div class="dots">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="title-txt"><span class="title-app">herdr-app :: </span>tukucorp</span>
+          <h1 class="title-name" data-i18n="name">Tung Ho</h1>
+        </div>
+        <a class="title-role" href="https://www.linkedin.com/in/tung-ho/" target="_blank" rel="noopener me" data-i18n="role">Country Director, Allotrope Vietnam</a>
+      </div>
+      <div class="config" id="configRow">
+        <select class="pick" id="spaceSelect" aria-label="Space"></select>
+        <select class="pick" id="layoutSelect" aria-label="Layout">
+          <option value="logging-glass">logging-glass</option>
+          <option value="tuitrix">tuitrix</option>
+          <option value="pokedev">pokedev</option>          <option value="vim98">vim98</option>
+          <option value="diffablo">diffablo</option>
+        </select>
+        <div class="layout-chips" role="group" aria-label="Layout">
+          <button class="chip" type="button" data-set-layout="logging-glass">logging-glass</button>
+          <button class="chip" type="button" data-set-layout="tuitrix">tuitrix</button>
+          <button class="chip" type="button" data-set-layout="pokedev">pokedev</button>          <button class="chip" type="button" data-set-layout="vim98">vim98</button>
+          <button class="chip" type="button" data-set-layout="diffablo">diffablo</button>
+        </div>
+        <div class="mode-seg" role="group" aria-label="Dark or light">
+          <button class="chip" type="button" data-set-mode="dark" aria-label="Dark">☾ <span data-i18n="mDark">Dark</span></button>
+          <button class="chip" type="button" data-set-mode="light" aria-label="Light">☀ <span data-i18n="mLight">Light</span></button>
+        </div>
+      </div>
+      <div class="ctl-row">
+        <button class="btn btn-accent" id="reshapeBtn" type="button" data-i18n="btnReshape">Reshape</button>
+        <button class="btn" id="langBtn" type="button">VI</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Layout-only art: Pokedex handheld top bezel & hinge -->
+  <div class="art-only art-pokedex-top">
+    <div class="dex-lens-row">
+      <svg class="dex-lens-svg" viewBox="0 0 180 42" width="180" height="42" aria-hidden="true">
+        <circle cx="22" cy="21" r="18" fill="#e5f4ec" stroke="#4d1220" stroke-width="2.5"/>
+        <circle cx="22" cy="21" r="13" fill="#2396a8"/>
+        <circle cx="17" cy="16" r="4.5" fill="#bdf4fb" opacity="0.9"/>
+        <circle cx="56" cy="14" r="5" fill="#ff5f6d" stroke="#4d1220" stroke-width="1.5"/>
+        <circle cx="72" cy="14" r="5" fill="#ffd07a" stroke="#4d1220" stroke-width="1.5"/>
+        <circle cx="88" cy="14" r="5" fill="#8ee06a" stroke="#4d1220" stroke-width="1.5"/>
+        <rect x="52" y="26" width="118" height="4" rx="2" fill="#641b2b"/>
+      </svg>
+      <div class="dex-top-r">
+        <button class="dex-enc" id="dexEncounter" type="button" title="Wild encounter" aria-label="Wild encounter: cycle sprite">
+          <span class="dex-spr" id="dexEncSpr" aria-hidden="true" style="background-image:url('media/dex-party.webp');background-size:500% 100%"></span>
+          <span class="dex-enc-id" id="dexEncId">#149</span>
+        </button>
+        <span class="dex-serial" aria-hidden="true">DEX-04 // VN</span>
+      </div>
+    </div>
+    <svg class="dex-hinge-svg" viewBox="0 0 400 14" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 12 L135 12 L160 2 L400 2" fill="none" stroke="#4d1220" stroke-width="3"/>
+      <path d="M0 10 L134 10 L159 0 L400 0" fill="none" stroke="#c94b5d" stroke-width="1.5"/>
+    </svg>
+  </div>
+
+  <div class="shell-wrap">
+    <aside class="panel-box sidebar" aria-label="Spaces">
+      <!-- Layout-only art: Win98 desktop shortcuts inside left column on desktop -->
+      <div class="art-only art-win98-icons" aria-label="Desktop shortcuts">
+        <button class="w98-ico" type="button" data-space="allotrope">
+          <svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><rect x="3" y="5" width="22" height="16" fill="#fff" stroke="#111" stroke-width="2"/><rect x="5" y="7" width="18" height="10" fill="#008080"/><rect x="9" y="21" width="10" height="3" fill="#808080"/></svg>
+          <span>Allotrope</span>
+        </button>
+        <button class="w98-ico" type="button" data-space="shireoak">
+          <svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><rect x="4" y="4" width="20" height="20" fill="#111" stroke="#808080" stroke-width="2"/><path d="M8 10l5 4-5 4M15 18h5" stroke="#00ff41" stroke-width="2" fill="none"/></svg>
+          <span>Shire Oak</span>
+        </button>
+        <button class="w98-ico" type="button" data-space="erm">
+          <svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><path d="M3 8h9l2 3h11v12H3z" fill="#f0c674" stroke="#111" stroke-width="1.8"/></svg>
+          <span>ERM</span>
+        </button>
+        <button class="w98-ico" type="button" data-space="thesis">
+          <svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><rect x="6" y="3" width="16" height="22" fill="#fff" stroke="#111" stroke-width="1.8"/><line x1="9" y1="9" x2="19" y2="9" stroke="#000080" stroke-width="2"/><line x1="9" y1="14" x2="19" y2="14" stroke="#808080" stroke-width="2"/><line x1="9" y1="19" x2="15" y2="19" stroke="#808080" stroke-width="2"/></svg>
+          <span>Master Thesis</span>
+        </button>
+        <button class="w98-ico" type="button" data-space="sidequest">
+          <svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true"><rect x="2" y="10" width="24" height="12" rx="5" fill="#c0392b" stroke="#111" stroke-width="1.6"/><rect x="6" y="15" width="6" height="2" fill="#fff"/><rect x="8" y="13" width="2" height="6" fill="#fff"/><circle cx="19" cy="14" r="1.7" fill="#ffe066"/><circle cx="22" cy="17" r="1.7" fill="#8ee06a"/></svg>
+          <span>Sidequest</span>
+        </button>
+      </div>
+
+      <div>
+        <div class="side-sec-h" data-i18n="sideSpaces">Spaces</div>
+        <div class="nav-list" id="spaceList"></div>
+      </div>
+    </aside>
+
+    <div class="work-col">
+      <main class="stage-grid" id="stageGrid">
+        <div class="tiles" id="tiles"></div>
+      </main>
+
+      <!-- Layout-only art: Pokedex handheld bottom controls (D-pad, party bar, A/B, speaker grille) -->
+      <div class="art-only art-pokedex-bot" aria-label="Handheld controls">
+        <div class="dex-dpad">
+          <button class="dex-d-btn" type="button" data-dex-step="-1" aria-label="Previous space">◀</button>
+          <span class="dex-d-mid" aria-hidden="true"></span>
+          <button class="dex-d-btn" type="button" data-dex-step="1" aria-label="Next space">▶</button>
+        </div>
+        <div class="dex-party" id="dexParty" role="group" aria-label="Space party"></div>
+        <div class="dex-ab">
+          <button class="dex-round dex-b" type="button" data-dex-act="reshape" aria-label="Reshape">B</button>
+          <button class="dex-round dex-a" type="button" data-dex-act="split" aria-label="Split pane">A</button>
+        </div>
+        <svg class="dex-grille" viewBox="0 0 64 26" width="64" height="26" aria-hidden="true">
+          <line x1="8" y1="22" x2="20" y2="4" stroke="#4d1220" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="20" y1="22" x2="32" y2="4" stroke="#4d1220" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="32" y1="22" x2="44" y2="4" stroke="#4d1220" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="44" y1="22" x2="56" y2="4" stroke="#4d1220" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <footer class="status-foot">
+        <span data-i18n="footLoc">Tung Ho · Ho Chi Minh City</span>
+        <span id="stageStatus">Allotrope</span>
+        <div class="links">
+          <a href="https://github.com/TukuCorp" rel="noopener">TukuCorp</a>
+          <a href="https://github.com/tukumalu" rel="noopener">tukumalu</a>
+          <a href="https://github.com/tah-allotrope" rel="noopener">tah-allotrope</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Layout-only art: Win98 beveled taskbar -->
+  <div class="art-only art-win98-taskbar" aria-label="Taskbar">
+    <button class="w98-start" type="button" id="w98StartBtn">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <rect x="1" y="1" width="6" height="6" fill="#c0392b"/>
+        <rect x="9" y="1" width="6" height="6" fill="#27ae60"/>
+        <rect x="1" y="9" width="6" height="6" fill="#2980b9"/>
+        <rect x="9" y="9" width="6" height="6" fill="#f1c40f"/>
+      </svg>
+      <span data-i18n="btnReshape">Reshape</span>
+    </button>
+    <div class="w98-task-active" id="w98TaskLbl">Allotrope</div>
+    <div class="w98-tray" id="w98Clock">09:00</div>
+  </div>
+
+  <!-- Layout-only art: Diffablo gothic action-RPG bottom HUD (life orb, belt, mana orb) -->
+  <div class="art-only art-cc-hud" aria-label="Action belt">
+    <div class="cc-hud-inner">
+      <div class="cc-orb cc-orb-life" aria-hidden="true">
+        <svg viewBox="0 0 76 76" width="68" height="68">
+          <defs>
+            <radialGradient id="ccLifeGrad" cx="38%" cy="32%" r="68%">
+              <stop offset="0%" stop-color="#e03a28"/>
+              <stop offset="48%" stop-color="#9b1714"/>
+              <stop offset="85%" stop-color="#4e0809"/>
+              <stop offset="100%" stop-color="#1f0304"/>
+            </radialGradient>
+            <clipPath id="ccLifeClip"><circle cx="38" cy="38" r="29"/></clipPath>
+          </defs>
+          <circle cx="38" cy="38" r="35" fill="#18171a" stroke="#5b5450" stroke-width="2.5"/>
+          <circle cx="38" cy="38" r="31.5" fill="#09080a" stroke="#2c282a" stroke-width="1.5"/>
+          <g clip-path="url(#ccLifeClip)">
+            <rect x="8" y="8" width="60" height="60" fill="#170607"/>
+            <path class="cc-orb-liquid" d="M6 25 Q22 21 38 25 T70 25 L70 70 L6 70 Z" fill="url(#ccLifeGrad)"/>
+            <path class="cc-orb-wave" d="M6 25 Q22 29 38 25 T70 25 L70 30 Q54 33 38 29 T6 30 Z" fill="#f05a3a" opacity="0.32"/>
+            <ellipse cx="29" cy="24" rx="10" ry="6" transform="rotate(-24 29 24)" fill="#ffd8c4" opacity="0.26"/>
+            <circle cx="24" cy="21" r="2.5" fill="#fff0e6" opacity="0.45"/>
+          </g>
+          <circle cx="38" cy="38" r="29.5" fill="none" stroke="#857766" stroke-width="1.2" opacity="0.65"/>
+          <circle cx="38" cy="4.5" r="2" fill="#8f867c"/><circle cx="38" cy="71.5" r="2" fill="#8f867c"/>
+          <circle cx="4.5" cy="38" r="2" fill="#8f867c"/><circle cx="71.5" cy="38" r="2" fill="#8f867c"/>
+        </svg>
+      </div>
+
+      <div class="cc-belt-wrap">
+        <div class="cc-hud-meta" data-i18n="ccHudMeta">4 spaces · 2017 → now</div>
+        <div class="cc-slots">
+          <button class="cc-slot" type="button" data-space="allotrope" title="1 · Allotrope" aria-label="Slot 1 Allotrope">
+            <span class="cc-key">1</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.9"/></svg>
+            <span class="cc-lbl">Allotrope</span>
+          </button>
+          <button class="cc-slot" type="button" data-space="shireoak" title="2 · Shire Oak" aria-label="Slot 2 Shire Oak">
+            <span class="cc-key">2</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><polygon points="12,3 15,9 21,12 15,15 12,21 9,15 3,12 9,9" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>
+            <span class="cc-lbl">Shire</span>
+          </button>
+          <button class="cc-slot" type="button" data-space="erm" title="3 · ERM" aria-label="Slot 3 ERM">
+            <span class="cc-key">3</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 17l6-6m2-2l4-4 4 4-4 4m-6 2l-4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            <span class="cc-lbl">ERM</span>
+          </button>
+          <button class="cc-slot" type="button" data-space="thesis" title="4 · Master Thesis" aria-label="Slot 4 Master Thesis">
+            <span class="cc-key">4</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.9"/><line x1="8" y1="9" x2="16" y2="9" stroke="currentColor" stroke-width="1.9"/><line x1="8" y1="14" x2="14" y2="14" stroke="currentColor" stroke-width="1.9"/></svg>
+            <span class="cc-lbl">Thesis</span>
+          </button>
+          <button class="cc-slot" type="button" data-space="sidequest" title="5 · Sidequest" aria-label="Slot 5 Sidequest">
+            <span class="cc-key">5</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="2" y="8" width="20" height="11" rx="5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M6 12v3M4.5 13.5h3" stroke="currentColor" stroke-width="1.9"/><circle cx="16" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="15" r="1.4" fill="currentColor"/></svg>
+            <span class="cc-lbl">Side</span>
+          </button>
+          <button class="cc-slot" type="button" data-cc-act="reshape" title="6 · Reshape" aria-label="Slot 6 Reshape">
+            <span class="cc-key">6</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 4h18v16H3zM12 4v16M12 11h9" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>
+            <span class="cc-lbl">Reshape</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="cc-orb cc-orb-mana" aria-hidden="true">
+        <svg viewBox="0 0 76 76" width="68" height="68">
+          <defs>
+            <radialGradient id="ccManaGrad" cx="38%" cy="32%" r="68%">
+              <stop offset="0%" stop-color="#5a82ff"/>
+              <stop offset="48%" stop-color="#2244b5"/>
+              <stop offset="85%" stop-color="#0d1b5c"/>
+              <stop offset="100%" stop-color="#060b26"/>
+            </radialGradient>
+            <clipPath id="ccManaClip"><circle cx="38" cy="38" r="29"/></clipPath>
+          </defs>
+          <circle cx="38" cy="38" r="35" fill="#18171a" stroke="#5b5450" stroke-width="2.5"/>
+          <circle cx="38" cy="38" r="31.5" fill="#09080a" stroke="#2c282a" stroke-width="1.5"/>
+          <g clip-path="url(#ccManaClip)">
+            <rect x="8" y="8" width="60" height="60" fill="#060b1d"/>
+            <path class="cc-orb-liquid" d="M6 27 Q22 23 38 27 T70 27 L70 70 L6 70 Z" fill="url(#ccManaGrad)"/>
+            <path class="cc-orb-wave" d="M6 27 Q22 31 38 27 T70 27 L70 32 Q54 35 38 31 T6 32 Z" fill="#82a8ff" opacity="0.34"/>
+            <ellipse cx="29" cy="24" rx="10" ry="6" transform="rotate(-24 29 24)" fill="#d6e4ff" opacity="0.28"/>
+            <circle cx="24" cy="21" r="2.5" fill="#eef4ff" opacity="0.48"/>
+          </g>
+          <circle cx="38" cy="38" r="29.5" fill="none" stroke="#857766" stroke-width="1.2" opacity="0.65"/>
+          <circle cx="38" cy="4.5" r="2" fill="#8f867c"/><circle cx="38" cy="71.5" r="2" fill="#8f867c"/>
+          <circle cx="4.5" cy="38" r="2" fill="#8f867c"/><circle cx="71.5" cy="38" r="2" fill="#8f867c"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/panes.js"></script>
+  <script src="assets/arrange.js"></script>
+  <script src="assets/lazy.js"></script>
+  <script src="assets/data.js"></script>
+  <script src="assets/repos.js"></script>
+  <script src="assets/visuals.js"></script>
+  <script src="assets/charts3d.js"></script>
+  <script src="assets/charts-allotrope.js"></script>
+  <script src="assets/reel.js"></script>
+  <script src="assets/allotrope.js"></script>
+  <script src="assets/gridbreaker.js"></script>
+  <script src="assets/sidequest.js"></script>
+  <script src="assets/content.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

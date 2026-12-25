@@ -1,0 +1,568 @@
+/* Layout-specific art & chrome for tukucorp.github.io
+   Every .art-only element is hidden unless its owning layout is active. */
+.art-only { display: none; }
+
+/* ---------------- TUI subtle framing ---------------- */
+:root[data-layout="tuitrix"] .pane { box-shadow: none; }
+
+/* ---------------- POKEDEX HANDHELD ART ---------------- */
+:root[data-layout="pokedev"] .art-pokedex-top {
+  display: block;
+  max-width: 1180px;
+  margin: 8px auto 0;
+  padding: 0 16px;
+}
+:root[data-layout="pokedev"] .dex-lens-row {
+  background: var(--shell);
+  border: 2px solid var(--line);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  padding: 6px 12px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+:root[data-layout="pokedev"] .dex-lens-svg { display: block; height: 34px; width: auto; max-width: 150px; }
+:root[data-layout="pokedev"] .dex-top-r { display: flex; align-items: center; gap: 10px; min-width: 0; }
+:root[data-layout="pokedev"] .dex-spr {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  background-image: url('../media/dex-sprites.webp');
+  background-size: 1600% 1000%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+:root[data-layout="pokedev"] .dex-enc {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 9px 0 3px;
+  background: #1a2c24;
+  border: 2px solid #4d1220;
+  border-radius: 8px;
+  color: #b7f5d2;
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+:root[data-layout="pokedev"] .dex-enc:hover { border-color: #ffd07a; color: #ffd07a; }
+:root[data-layout="pokedev"] .dex-enc.pop .dex-spr { animation: dex-pop 0.24s ease-out; }
+:root[data-layout="pokedev"] .dex-party {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:root[data-layout="pokedev"] .dex-slot {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #b7cb98;
+  border: 2px solid #16221c;
+  border-radius: 7px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+:root[data-layout="pokedev"][data-mode="dark"] .dex-slot { background: #26342e; border-color: #0e1612; }
+:root[data-layout="pokedev"] .dex-slot:hover { border-color: #ffd07a; }
+:root[data-layout="pokedev"] .dex-slot[aria-current="true"] {
+  border-color: #ffd07a;
+  box-shadow: 0 0 0 1px #ffd07a, inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+:root[data-layout="pokedev"] .dex-slot[aria-current="true"] .dex-spr { animation: dex-bob 1.6s ease-in-out infinite; }
+@keyframes dex-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes dex-pop { 0% { transform: scale(0.72); } 65% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-layout="pokedev"] .dex-slot[aria-current="true"] .dex-spr,
+  :root[data-layout="pokedev"] .dex-enc.pop .dex-spr { animation: none; }
+}
+@media (max-width: 540px) {
+  :root[data-layout="pokedev"] .dex-serial { display: none; }
+  :root[data-layout="pokedev"] .dex-grille { display: none; }
+}
+:root[data-layout="pokedev"] .dex-serial {
+  font-family: var(--f-mono);
+  font-size: 0.68rem;
+  color: #ffd07a;
+  letter-spacing: 0.08em;
+}
+:root[data-layout="pokedev"] .dex-hinge-svg {
+  display: block;
+  width: 100%;
+  height: 12px;
+  background: var(--shell);
+  border-left: 2px solid var(--line);
+  border-right: 2px solid var(--line);
+}
+:root[data-layout="pokedev"] .stage-grid {
+  padding: 8px;
+  background: #b7cb98;
+  border: 3px solid #d5ded8;
+  border-radius: 8px 8px 8px 22px;
+  box-shadow: inset 0 0 0 2px #101915;
+}
+:root[data-layout="pokedev"][data-mode="dark"] .stage-grid { background: #2b3530; }
+:root[data-layout="pokedev"] .pane {
+  background-image: linear-gradient(rgba(113, 213, 223, 0.03) 50%, transparent 50%);
+  background-size: 100% 4px;
+}
+:root[data-layout="pokedev"] .art-pokedex-bot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--shell);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14);
+}
+:root[data-layout="pokedev"] .dex-dpad {
+  display: inline-flex;
+  align-items: center;
+  background: #262b30;
+  border: 2px solid #121518;
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+:root[data-layout="pokedev"] .dex-d-btn {
+  width: 30px;
+  height: 28px;
+  border: 0;
+  background: #363d44;
+  color: #e5f4ec;
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+  border-radius: 4px;
+}
+:root[data-layout="pokedev"] .dex-d-btn:hover { background: var(--accent); color: #0e1c1a; }
+:root[data-layout="pokedev"] .dex-d-mid { width: 10px; height: 10px; border-radius: 50%; background: #191d20; }
+:root[data-layout="pokedev"] .dex-ab { display: flex; gap: 8px; align-items: center; }
+:root[data-layout="pokedev"] .dex-round {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #16221c;
+  font-family: var(--f-mono);
+  font-weight: 700;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+:root[data-layout="pokedev"] .dex-a { background: #8ee06a; color: #102016; }
+:root[data-layout="pokedev"] .dex-b { background: #ffd07a; color: #241908; }
+:root[data-layout="pokedev"] .dex-grille { display: block; flex: none; }
+
+/* Phones: d-pad and A/B cannot share one row with five party sprites (they ran past the
+   right edge at 360px). Two rows: party on top, controls underneath, each row fits at 320px. */
+@media (max-width: 560px) {
+  :root[data-layout="pokedev"] .dex-serial { display: none; }
+  :root[data-layout="pokedev"] .dex-grille { display: none; }
+  :root[data-layout="pokedev"] .art-pokedex-bot {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: "party party" "dpad ab";
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 8px 10px;
+  }
+  :root[data-layout="pokedev"] .dex-party {
+    grid-area: party;
+    justify-self: center;
+    min-width: 0;
+    max-width: 100%;
+    gap: 5px;
+  }
+  :root[data-layout="pokedev"] .dex-slot { flex: none; }
+  :root[data-layout="pokedev"] .dex-dpad { grid-area: dpad; justify-self: start; }
+  :root[data-layout="pokedev"] .dex-ab { grid-area: ab; justify-self: end; }
+}
+
+/* ---------------- WIN98 DESKTOP & TASKBAR ART ---------------- */
+:root[data-layout="vim98"] {
+  --w-hi: #ffffff; --w-lo: #404040; --w-mid: #808080; --w-soft: #dfdfdf; --w-face: #c0c0c0; --w-text: #111111; --w-desk: #008080;
+}
+:root[data-layout="vim98"][data-mode="dark"] {
+  --w-hi: #6e6e6e; --w-lo: #050505; --w-mid: #161616; --w-soft: #3d3d3d; --w-face: #2b2b2b; --w-text: #f0f0f0; --w-desk: #0b3b3b;
+}
+:root[data-layout="vim98"] body { padding-bottom: 46px; }
+:root[data-layout="vim98"] .panel-box,
+:root[data-layout="vim98"] .pane,
+:root[data-layout="vim98"] .status-foot {
+  box-shadow: inset -2px -2px 0 var(--w-lo), inset 2px 2px 0 var(--w-hi), inset -1px -1px 0 var(--w-mid), inset 1px 1px 0 var(--w-soft);
+}
+:root[data-layout="vim98"] .btn,
+:root[data-layout="vim98"] .chip {
+  border-radius: 0;
+  box-shadow: inset -1px -1px 0 var(--w-lo), inset 1px 1px 0 var(--w-hi);
+}
+:root[data-layout="vim98"] .pane-head {
+  background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+  color: #ffffff;
+  font-weight: 600;
+  padding: 5px 8px;
+}
+:root[data-layout="vim98"] .pane-head-r > span:first-child {
+  color: #e8f4ff !important;
+}
+:root[data-layout="vim98"] .art-win98-icons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  background: var(--w-desk);
+  border: 2px solid var(--w-mid);
+  box-shadow: inset 1px 1px 0 var(--w-lo), inset -1px -1px 0 var(--w-hi);
+}
+:root[data-layout="vim98"] .w98-ico {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  background: transparent;
+  border: 1px dotted transparent;
+  color: #ffffff;
+  font-family: var(--f-mono);
+  font-size: 0.68rem;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+:root[data-layout="vim98"] .w98-ico:hover {
+  background: rgba(0, 0, 128, 0.55);
+  border-color: #ffffff;
+}
+:root[data-layout="vim98"] .art-win98-taskbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  height: 36px;
+  padding: 3px 8px;
+  background: var(--w-face);
+  border-top: 2px solid var(--w-hi);
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  color: var(--w-text);
+}
+:root[data-layout="vim98"] .w98-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  height: 26px;
+  background: var(--w-face);
+  color: var(--w-text);
+  font-family: var(--f-mono);
+  font-weight: 700;
+  font-size: 0.72rem;
+  border: 0;
+  box-shadow: inset -2px -2px 0 var(--w-lo), inset 2px 2px 0 var(--w-hi);
+  cursor: pointer;
+  flex: none;
+}
+:root[data-layout="vim98"] .w98-task-active {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 220px;
+  height: 26px;
+  line-height: 24px;
+  padding: 0 8px;
+  background: var(--w-soft);
+  box-shadow: inset 1px 1px 0 var(--w-lo), inset -1px -1px 0 var(--w-hi);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root[data-layout="vim98"] .w98-tray {
+  margin-left: auto;
+  height: 26px;
+  line-height: 24px;
+  padding: 0 8px;
+  background: var(--w-face);
+  box-shadow: inset 1px 1px 0 var(--w-mid), inset -1px -1px 0 var(--w-hi);
+  flex: none;
+}
+
+/* ---------------- DIFFABLO GOTHIC ACTION-RPG ART ---------------- */
+:root[data-layout="diffablo"] {
+  --cc-gold: #c7b377;
+  --cc-frame: #4c484a;
+  --cc-bevel-hi: #6a6466;
+  --cc-bevel-lo: #1c1a1d;
+  --cc-outline: #060608;
+  --cc-drop: rgba(0, 0, 0, 0.62);
+  --cc-bar: linear-gradient(180deg, #1d1b1f 0%, #111013 100%);
+  --cc-pane: linear-gradient(180deg, #131216 0%, #0d0c0f 100%);
+  --cc-head: linear-gradient(180deg, #28262a 0%, #171619 52%, #1d1b1f 100%);
+  --cc-btn: linear-gradient(180deg, #242226 0%, #141316 100%);
+  --cc-sel: linear-gradient(180deg, #3c1c19 0%, #1e1010 100%);
+  --cc-sel-ink: #e9d9a4;
+  --cc-shadow-text: #000000;
+  --cc-card: rgba(6, 6, 9, 0.9);
+  --cc-card-text: #d6d0c4;
+  --cc-magic: #8a90ff;
+  --cc-rare: #ecda6c;
+  --cc-set: #52d462;
+  --cc-grid: #08080b;
+  --cc-cell: linear-gradient(180deg, #17161b 0%, #0d0c10 100%);
+}
+:root[data-layout="diffablo"][data-mode="light"] {
+  --cc-gold: #5e3d05;
+  --cc-frame: #8a7352;
+  --cc-bevel-hi: #fff6dc;
+  --cc-bevel-lo: #a58d62;
+  --cc-outline: #6e5838;
+  --cc-drop: rgba(70, 45, 15, 0.22);
+  --cc-bar: linear-gradient(180deg, #ead9b0 0%, #dbc592 100%);
+  --cc-pane: linear-gradient(180deg, #f7eed6 0%, #efe2bf 100%);
+  --cc-head: linear-gradient(180deg, #ecdcb2 0%, #dcc591 52%, #e3cf9f 100%);
+  --cc-btn: linear-gradient(180deg, #f6ebcd 0%, #e2cd9c 100%);
+  --cc-sel: linear-gradient(180deg, #8c231c 0%, #5e1410 100%);
+  --cc-sel-ink: #fbf0d2;
+  --cc-shadow-text: transparent;
+  --cc-card: rgba(252, 246, 228, 0.94);
+  --cc-card-text: #33241a;
+  --cc-magic: #2a2f9e;
+  --cc-rare: #5c4800;
+  --cc-set: #14521d;
+  --cc-grid: #d8c391;
+  --cc-cell: linear-gradient(180deg, #faf3df 0%, #ecdfbb 100%);
+}
+:root[data-layout="diffablo"][lang="vi"] {
+  --f-display: "Alegreya", Georgia, serif;
+}
+:root[data-layout="diffablo"] body {
+  padding-bottom: 108px;
+}
+:root[data-layout="diffablo"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 55% 28% at 15% 0%, rgba(216, 128, 48, 0.12), transparent 70%),
+    radial-gradient(ellipse 55% 28% at 85% 0%, rgba(168, 44, 24, 0.11), transparent 70%);
+  animation: ccTorchFlicker 5.5s ease-in-out infinite alternate;
+}
+:root[data-layout="diffablo"][data-mode="light"] body::before { display: none; }
+@keyframes ccTorchFlicker {
+  0% { opacity: 0.72; }
+  35% { opacity: 1; }
+  65% { opacity: 0.82; }
+  100% { opacity: 0.96; }
+}
+@keyframes ccOrbGlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(1.4px); }
+}
+
+:root[data-layout="diffablo"] .top-chrome {
+  background: var(--cc-bar);
+  border-bottom: 2px solid #593b2c;
+  box-shadow: 0 3px 16px rgba(124, 22, 18, 0.26);
+}
+:root[data-layout="diffablo"] .title-txt,
+:root[data-layout="diffablo"] .side-sec-h {
+  font-family: var(--f-display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cc-gold);
+}
+
+/* Chiseled stone & riveted iron frames */
+:root[data-layout="diffablo"] .panel-box,
+:root[data-layout="diffablo"] .status-foot,
+:root[data-layout="diffablo"] .pane {
+  border: 2px solid var(--cc-frame);
+  box-shadow:
+    inset 1px 1px 0 var(--cc-bevel-hi),
+    inset -1px -1px 0 var(--cc-bevel-lo),
+    0 0 0 1px var(--cc-outline),
+    0 8px 22px var(--cc-drop);
+}
+:root[data-layout="diffablo"] .pane {
+  background: var(--cc-pane);
+}
+:root[data-layout="diffablo"] .pane-head {
+  background:
+    radial-gradient(circle 2.5px at 8px 50%, #7d756e 60%, #1c1a1c 96%, transparent 100%),
+    radial-gradient(circle 2.5px at calc(100% - 8px) 50%, #7d756e 60%, #1c1a1c 96%, transparent 100%),
+    var(--cc-head);
+  border-bottom: 2px solid #5b4536;
+  box-shadow: inset 0 1px 0 rgba(199, 179, 119, 0.2), inset 0 -1px 0 var(--cc-outline);
+  padding: 8px 18px;
+  font-family: var(--f-display);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cc-gold);
+  text-shadow: 0 1px 3px var(--cc-shadow-text);
+}
+:root[data-layout="diffablo"] .btn,
+:root[data-layout="diffablo"] .chip {
+  border-radius: 0;
+  border-color: var(--cc-frame);
+  color: var(--ink);
+  background: var(--cc-btn);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.08), inset -1px -1px 0 var(--cc-bevel-lo);
+}
+:root[data-layout="diffablo"] .btn:hover,
+:root[data-layout="diffablo"] .btn[aria-expanded="true"],
+:root[data-layout="diffablo"] .btn[aria-pressed="true"],
+:root[data-layout="diffablo"] .chip[aria-pressed="true"],
+:root[data-layout="diffablo"] .nav-btn[aria-current="true"] {
+  border-color: #c7b377;
+  color: var(--cc-sel-ink);
+  background: var(--cc-sel);
+  box-shadow: inset 0 0 8px rgba(199, 179, 119, 0.16);
+}
+:root[data-layout="diffablo"] .btn-accent {
+  background: linear-gradient(180deg, #8c231c 0%, #52110e 100%);
+  border-color: #c7b377;
+  color: #f3e8ce;
+}
+
+/* Item-tooltip cards with rarity colours */
+
+/* Rarity colour tiers: Unique gold, Magic blue, Rare yellow, Set green */
+
+/* Inventory-grid look for skills pills */
+
+/* Fixed gothic bottom HUD: life orb, belt slots, mana orb */
+:root[data-layout="diffablo"] .art-cc-hud {
+  display: block;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: linear-gradient(180deg, #211f23 0%, #100f12 100%);
+  border-top: 2px solid #59514b;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.84), inset 0 1px 0 rgba(199, 179, 119, 0.24);
+}
+:root[data-layout="diffablo"] .cc-hud-inner {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 6px 10px 7px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+}
+:root[data-layout="diffablo"] .cc-orb {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  margin-top: -16px;
+  line-height: 0;
+}
+:root[data-layout="diffablo"] .cc-orb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+:root[data-layout="diffablo"] .cc-orb-life {
+  filter: drop-shadow(0 0 10px rgba(176, 28, 22, 0.5));
+}
+:root[data-layout="diffablo"] .cc-orb-mana {
+  filter: drop-shadow(0 0 10px rgba(48, 92, 224, 0.48));
+}
+:root[data-layout="diffablo"] .cc-orb-wave {
+  animation: ccOrbGlow 3.6s ease-in-out infinite;
+}
+:root[data-layout="diffablo"] .cc-belt-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+:root[data-layout="diffablo"] .cc-hud-meta {
+  font-family: var(--f-display);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #c7b377;
+  text-align: center;
+  text-shadow: 0 1px 2px #000000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root[data-layout="diffablo"] .cc-slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+:root[data-layout="diffablo"] .cc-slot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  padding: 5px 2px 4px;
+  min-height: 44px;
+  background: linear-gradient(180deg, #1b1a1f 0%, #0d0c0f 100%);
+  border: 2px solid #4e494a;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.08), inset -1px -1px 0 #050507;
+  color: #d6d0c4;
+  font-family: var(--f-mono);
+  font-size: 0.62rem;
+  cursor: pointer;
+  min-width: 0;
+}
+:root[data-layout="diffablo"] .cc-slot:hover,
+:root[data-layout="diffablo"] .cc-slot[aria-current="true"],
+:root[data-layout="diffablo"] .cc-slot[aria-pressed="true"] {
+  border-color: #c7b377;
+  color: #f0dfa8;
+  background: linear-gradient(180deg, #3c1b18 0%, #1d0e0e 100%);
+  box-shadow: inset 0 0 8px rgba(216, 140, 58, 0.25);
+}
+:root[data-layout="diffablo"] .cc-key {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 0.56rem;
+  color: #9e988e;
+  line-height: 1;
+}
+:root[data-layout="diffablo"] .cc-lbl {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+@media (max-width: 460px) {
+  :root[data-layout="diffablo"] .cc-lbl { display: none; }
+  :root[data-layout="diffablo"] .cc-slot { min-height: 36px; padding: 6px 2px 4px; }
+}
+@media (max-width: 400px) {
+  :root[data-layout="diffablo"] body { padding-bottom: 82px; }
+  :root[data-layout="diffablo"] .cc-hud-inner { padding: 5px 6px 6px; gap: 6px; }
+  :root[data-layout="diffablo"] .cc-orb { width: 42px; height: 42px; margin-top: -6px; }
+  :root[data-layout="diffablo"] .cc-slots { gap: 3px; }
+  :root[data-layout="diffablo"] .cc-hud-meta { font-size: 0.58rem; letter-spacing: 0.06em; }
+  
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-layout="diffablo"] body::before,
+:root[data-layout="diffablo"] .cc-orb-wave {
+    animation: none;
+  }
+  
+}

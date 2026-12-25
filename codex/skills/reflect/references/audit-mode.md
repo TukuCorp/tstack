@@ -44,7 +44,7 @@ Put the registry changes this calls for in the report as one suggestion named `p
 
 ## 1d. Personal site calendar
 
-If `$HOME/Downloads/tukucorp.github.io/scripts/update_contributions.py` exists, run `python -X utf8 "$HOME/Downloads/tukucorp.github.io/scripts/update_contributions.py" --push` once per audit. It refreshes the GitHub contribution calendar on the Sidequest page, checks the page, commits and publishes. The user asked for this on every reflect, so don't wait for approval. If it stops (uncommitted work, unpushed commits, a failed check), change nothing in that repo and put its message in the final summary.
+If `$HOME/Downloads/tstack/site/scripts/update_contributions.py` exists, run `python -X utf8 "$HOME/Downloads/tstack/site/scripts/update_contributions.py" --push` once per audit. It refreshes the GitHub contribution calendar on the Sidequest page, checks the page, commits and publishes. The user asked for this on every reflect, so don't wait for approval. If it stops (uncommitted work, unpushed commits, a failed check), change nothing in that repo and put its message in the final summary.
 
 ## 2. Score each transcript
 

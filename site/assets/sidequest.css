@@ -1,0 +1,89 @@
+/* Sidequest: the tah-allotrope calendar and four visual repo panes. */
+.sq-src { flex: none; font-family: var(--f-mono); font-size: 0.66rem; line-height: 1.3; }
+.sq-src a { color: var(--muted); text-decoration: none; }
+.sq-src a:hover, .sq-src a:focus-visible { color: var(--accent); text-decoration: underline; }
+.sq-cap { font-size: 0.7rem; line-height: 1.28; }
+
+/* tah-allotrope: stat row, contribution calendar, monthly bars */
+#pane-sq-tah-allotrope .pane-body { gap: 5px; padding: 8px 12px 10px; }
+.sq-heat-top { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.sq-heat-kpi { min-width: 0; background: var(--raised); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.4); padding: 3px 6px; }
+.sq-heat-kpi b { display: block; font-family: var(--f-mono); font-size: 0.98rem; line-height: 1.08; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sq-heat-kpi span { display: block; font-family: var(--f-mono); font-size: 0.53rem; line-height: 1.25; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-heat-wrap { flex: 1 1 0; min-height: 58px; position: relative; }
+.sq-heat-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sq-month-wrap { flex: none; width: 100%; max-width: 360px; margin: 0 auto; }
+.sq-month-wrap svg { display: block; width: 100%; height: auto; }
+.sq-heat-foot { flex: none; margin: 0; font-family: var(--f-mono); font-size: 0.6rem; line-height: 1.35; color: var(--muted); }
+.sq-heat-foot a { color: var(--muted); text-decoration: none; }
+.sq-heat-foot a:hover, .sq-heat-foot a:focus-visible { color: var(--accent); text-decoration: underline; }
+.sq-cell { shape-rendering: geometricPrecision; }
+.sq-lv0 { fill: var(--line); }
+.sq-lv1 { fill: var(--accent); fill-opacity: 0.24; }
+.sq-lv2 { fill: var(--accent); fill-opacity: 0.45; }
+.sq-lv3 { fill: var(--accent); fill-opacity: 0.7; }
+.sq-lv4 { fill: var(--accent); }
+.sq-month { font-size: 6.4px; fill: var(--muted); }
+.sq-wd { font-size: 6.1px; fill: var(--muted); }
+.sq-bar { fill: var(--accent); fill-opacity: 0.62; }
+.sq-bar-hot { fill: var(--amber); fill-opacity: 0.9; }
+.sq-val { font-size: 5.9px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.sq-val-hot { fill: var(--amber); }
+.sq-mname { font-size: 5.9px; fill: var(--muted); }
+.sq-axis { stroke: var(--line); stroke-width: 0.8; }
+
+/* the three repo panes: one diagram, stat chips, one caption */
+.sq-viz { flex: 1 1 0; min-height: 0; }
+.sq-viz > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sq-eyebrow { font-size: 7px; fill: var(--muted); letter-spacing: 0.8px; }
+.sq-txt { font-size: 7.8px; fill: var(--ink); }
+.sq-sub { font-size: 6.9px; fill: var(--muted); }
+.sq-hot { font-size: 7.1px; fill: var(--accent); letter-spacing: 0.5px; }
+.sq-big { font-size: 15px; fill: var(--ink); }
+.sq-lbl { font-size: 7.6px; fill: var(--ink); }
+.sq-num { font-size: 7.6px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.sq-stk { font-size: 6.8px; fill: var(--ink); }
+.sq-chip { font-size: 7px; fill: #e8eef4; }
+.sq-pipe { font-size: 6px; fill: var(--muted); }
+.sq-rule { fill: none; stroke: var(--accent); stroke-width: 1.2; }
+.sq-stats { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.sq-stat {
+  background: var(--raised); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.4);
+  padding: 2px 5px; font-family: var(--f-mono); color: var(--muted); min-width: 0;
+}
+.sq-stat b { display: block; font-size: 0.8rem; line-height: 1.15; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sq-stat span { display: block; font-size: 0.5rem; line-height: 1.3; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 300px) {
+  .sq-stat { padding: 2px 3px; }
+  .sq-stat b { font-size: 0.72rem; }
+  .sq-heat-kpi span { text-transform: none; }
+}
+
+/* Grid Breaker: the art drifts until the clip starts, one brick per era under it */
+.gb { display: flex; flex-direction: column; gap: 6px; container-type: inline-size; }
+.gb-stage { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; border-radius: calc(var(--radius) * 0.5); background: #14100c; }
+.gb-stage > img, .gb-stage > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gb-art { object-position: 62% 50%; animation: gb-drift 14s ease-in-out infinite alternate; }
+.gb-clip { opacity: 0; transition: opacity 0.6s; }
+.gb-clip.on { opacity: 1; }
+.gb-play {
+  position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px;
+  background: #b3261e; color: #fff; border: 2px solid #ffd84a; border-radius: calc(var(--radius) * 0.4);
+  font-family: var(--f-mono); font-size: 0.78rem; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.gb-play:hover, .gb-play:focus-visible { background: #d2342a; }
+.gb-eras { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+.gb-era {
+  min-width: 0; min-height: 34px; padding: 3px 4px; cursor: pointer; text-align: center; font-family: var(--f-mono); line-height: 1.2;
+  background: var(--raised); color: var(--ink); border: 1px solid var(--line); border-bottom: 3px solid var(--brick); border-radius: calc(var(--radius) * 0.3);
+  transition: background 0.25s, color 0.25s, transform 0.25s;
+}
+.gb-era b { display: block; font-size: 0.68rem; font-weight: 600; }
+.gb-era span { display: block; font-size: 0.56rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gb-era[aria-pressed="true"] { background: var(--brick); border-color: var(--brick); color: #fff; transform: translateY(-2px); }
+.gb-e0 { --brick: #b83a22; } .gb-e1 { --brick: #7a3fb0; } .gb-e2 { --brick: #1f6fa8; }
+.gb-e3 { --brick: #0f766e; } .gb-e4 { --brick: #a8480c; } .gb-e5 { --brick: #a3275c; }
+@container (max-width: 400px) { .gb-era span { display: none; } }
+@keyframes gb-drift { from { transform: scale(1); } to { transform: scale(1.08) translateX(-1.5%); } }
+@media (prefers-reduced-motion: reduce) { .gb-art { animation: none; } .gb-clip, .gb-era { transition: none; } }
+.gb-clip[controls] ~ .gb-play { top: 8px; bottom: auto; } /* reduced motion shows the clip's own controls */
