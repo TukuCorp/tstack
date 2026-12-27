@@ -114,7 +114,8 @@ def new_file(before, *exts, timeout_s=300):
     """The file that appeared since the listing, once its size stops changing."""
     t0 = time.time()
     while time.time() - t0 < timeout_s:
-        fresh = [p for p, m in listing(*exts).items() if before.get(p) != m]
+        # The user's own screenshots land in the same folder; two were once taken for Flow's picture and deleted.
+        fresh = [p for p, m in listing(*exts).items() if before.get(p) != m and not p.name.lower().startswith("screenshot")]
         if len(fresh) > 1:
             raise Stop("several new downloads, cannot tell which is ours: " + ", ".join(p.name for p in fresh))
         if fresh:

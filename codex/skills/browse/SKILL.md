@@ -26,8 +26,9 @@ after an update. Its core rules, for harnesses or CLI runs that don't show them:
   Options set "Name for agents" = Helium). Chrome is paired too and may be open.
   Without a `browser`, a new tab lands on whichever browser connected first.
 - MCP: `tabs { action: "new", browser: "helium", url, id? }` returns a `tab`;
-  pass it as `tab` to every `execute`. Close it when done (`page.close()` or
-  `tabs { action: "close", tab }`).
+  pass it as `tab` to every `execute`. Close it when done with
+  `tabs { action: "close", tab }`, in its own call after `execute` returns: `page.close()`
+  inside `execute` errors, leaves the tab open and loses the script's return value.
 - CLI: `browse tabs --action new --browser helium --url <url>` prints the tab id;
   then `browse execute --tab <id> --file step.js`. From PowerShell always use
   `--file` (it mangles quotes in native-exe arguments).
@@ -37,7 +38,7 @@ after an update. Its core rules, for harnesses or CLI runs that don't show them:
 
 ## Local install
 
-- CLI/relay 0.3.1: native `~/.local/bin/browse.exe` (installed by `browse install`,
+- CLI/relay 0.5.1: native `~/.local/bin/browse.exe` (installed by `browse install`,
   not npm; `autoUpdate=notify`, so run `browse update` only when the user agrees).
   Relay `http://127.0.0.1:19988`; data in `~/.config/browse`, `~/.local/share/browse`,
   logs in `~/.local/state/browse/logs/relay.log`.

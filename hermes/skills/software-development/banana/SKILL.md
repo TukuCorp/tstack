@@ -34,7 +34,7 @@ One tool makes the assets: `scripts/banana.py` next to this file. Run it with `p
 3. **Pilot.** Make one to three assets, open them, then run the rest.
 4. **Look at every result** before using it: open the image, the `.strip.png` that `video` writes, and the sprite sheet on a loud background colour. You cannot hear audio: report the measured numbers and ask the user to listen.
 5. **Review with the user.** See below. Wait for the verdict at each gate: the style image and character sheets, the pilot, then the final set.
-6. **Hand over** the files, the prompts, and the credits spent (`banana.py ledger`).
+6. **Hand over** the files, the prompts, and the credits spent (`banana.py ledger`). Send the finished piece with `review` too, without waiting to be asked, and give the album name.
 
 Read only what you need: `references/images.md` (prompts, edits, sprites, textures), `references/video.md` (clips that move well), `references/music.md` (scores and loops).
 

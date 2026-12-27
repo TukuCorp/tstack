@@ -10,6 +10,8 @@ Run from anywhere inside the target git repo. Exit codes: 0 verified, 1 partial,
 never from judgment, so the same commit and checks file give the same verdict.
 """
 import argparse
+import ast
+import collections
 import datetime as dt
 import fnmatch
 import json
@@ -81,7 +83,7 @@ def tail(text):
 
 
 def is_test_path(path):
-    return any(fnmatch.fnmatch(path, g) for g in TEST_GLOBS)
+    return not path.endswith(".md") and any(fnmatch.fnmatch(path, g) for g in TEST_GLOBS)
 
 
 def load_checks(path):
@@ -157,9 +159,59 @@ def changed_vs_base(root, base, untracked):
     return rows
 
 
-def weakened_tests(changes):
-    return [f"{p} ({'deleted' if s == 'D' else f'{d} line(s) removed'})"
-            for p, s, d in changes if is_test_path(p) and (s == "D" or d > 0)]
+JS_CHECK = re.compile(r"\b(?:assert\w*|expect\w*|should|it|test|describe)\b\s*[.(]")
+
+
+def checks_in(path, text):
+    """Multiset of the checks in a test file: test names, assertions, parametrize cases.
+
+    Other file types, and Python that does not parse, count every line as a check.
+    """
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if re.search(r"\.[cm]?[jt]sx?$", path):
+        return collections.Counter(ln for ln in lines if JS_CHECK.search(ln))
+    if not path.endswith(".py"):
+        return collections.Counter(lines)
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return collections.Counter(lines)
+    found = collections.Counter()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
+            found["def " + node.name] += 1
+        elif isinstance(node, ast.Assert):
+            found["assert " + ast.unparse(node.test)] += 1
+        elif isinstance(node, ast.Call):
+            name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+            if name.startswith("assert") or name in ("raises", "parametrize", "fail"):
+                found[ast.unparse(node)] += 1
+    return found
+
+
+def weakened_tests(changes, read_base, read_head):
+    """(flagged, edited): test files that lost a check, and ones that lost only other lines.
+
+    A check that moved to another changed test file is not lost.
+    """
+    tests = [(p, s, d) for p, s, d in changes if is_test_path(p)]
+    now = collections.Counter()
+    for p, s, _ in tests:
+        if s != "D":
+            now += checks_in(p, read_head(p))
+    flagged, edited = [], []
+    for p, s, d in tests:
+        if s == "D":
+            flagged.append(f"{p} (deleted)")
+        elif d > 0:
+            before = checks_in(p, read_base(p))
+            lost = before - now
+            now -= before
+            if lost:
+                flagged.append(f"{p} ({sum(lost.values())} check(s) lost or changed, first: {next(iter(lost))[:120]})")
+            else:
+                edited.append(f"{p} ({d} line(s) removed, every check kept)")
+    return flagged, edited
 
 
 def run_on_base(root, base, claim, changes, timeout):
@@ -238,7 +290,7 @@ def ensure_ignored(root, report_dir):
                        encoding="utf-8")
 
 
-def write_report(root, args, data, state, results, flagged, verdict):
+def write_report(root, args, data, state, results, flagged, edited, verdict):
     report_dir = (root / args.report_dir).resolve()
     report_dir.mkdir(parents=True, exist_ok=True)
     ensure_ignored(root, report_dir)
@@ -263,10 +315,10 @@ def write_report(root, args, data, state, results, flagged, verdict):
             lines += [f"- [{c['id']}, {side}] `{r['cmd']}` -> {code} in {r['secs']}s",
                       "", "  ```", *("  " + ln for ln in (tail(r["out"]) or "(no output)").splitlines()), "  ```", ""]
     lines += ["## Test files with removed lines", ""]
-    lines += [f"- {f}" for f in flagged] or ["- none"]
+    lines += [f"- {f}" for f in flagged + edited] or ["- none"]
     lines += ["", "## Verdict",
               f"{verdict} — computed by verify_run.py from the claim statuses above"
-              + ("; capped at partial because existing tests lost lines" if flagged and verdict == "partial"
+              + ("; capped at partial because existing tests lost checks" if flagged and verdict == "partial"
                  and all(s == "reproduced" for _, s, _, _ in results) else "") + "."]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path.relative_to(root).as_posix()
@@ -285,13 +337,15 @@ def main():
         root = Path(git(Path(args.checks).resolve().parent, "rev-parse", "--show-toplevel").strip())
         state = repo_state(root, args.base)
         changes = changed_vs_base(root, state["base"], state["untracked"])
-        flagged = weakened_tests(changes)
+        flagged, edited = weakened_tests(
+            changes, lambda p: git(root, "show", f"{state['base']}:{p}"),
+            lambda p: (root / p).read_text(encoding="utf-8", errors="replace"))
         results = [(c, *judge(root, c, state, changes, args.timeout)) for c in data["claims"]]
     except InputError as e:
         print(f"verify_run: {e}", file=sys.stderr)
         return 3
     verdict = verdict_of([s for _, s, _, _ in results], flagged)
-    report = write_report(root, args, data, state, results, flagged, verdict)
+    report = write_report(root, args, data, state, results, flagged, edited, verdict)
     print(f"VERDICT: {verdict}")
     print(f"CLAIMS_CHECKED: {len(results)}")
     print("EVIDENCE:")
@@ -299,7 +353,9 @@ def main():
         cmd = ev[0][1]["cmd"] if ev else "(no check)"
         print(f"- {cmd} -> {status}: {reason}")
     for f in flagged:
-        print(f"- test file lost lines: {f}")
+        print(f"- test file lost checks: {f}")
+    for f in edited:
+        print(f"- test file edited: {f}")
     print(f"REPORT: {report}")
     return {"verified": 0, "partial": 1, "refuted": 2}[verdict]
 

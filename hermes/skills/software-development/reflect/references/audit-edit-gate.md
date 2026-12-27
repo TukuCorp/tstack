@@ -29,7 +29,7 @@ Do not file when:
 - The failure is model variance: same prompt, same tools, different choice.
 - The only available edit is restating, hedging, or adding examples from these runs.
 - The real fix is product, infra, scorer or code outside instruction surfaces.
-- A lint rule, script, hook, metadata flag or runtime check would enforce the rule more reliably than prose. Route it to Backlog instead.
+- A lint rule, script, metadata flag or runtime check would enforce the rule more reliably than prose. Route it to Backlog instead.
 
 An installed skill that never triggered in a failed conversation is usually a description problem: propose a `tune description` edit that front-loads the trigger phrases the user actually used. When the model skipped the skill because the user pasted code, diffs, or text inline ("I can just handle this myself"), add an explicit clause that the skill applies even when the input is pasted inline. Re-run `scripts/check_catalog.py` after drafting to verify the new description does not collide with an adjacent skill.
 

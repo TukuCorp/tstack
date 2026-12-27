@@ -21,7 +21,7 @@ Three modes. All end in proposed edits (skills, rule files, checks) that the use
 | Session | `/reflect --session` | The current session only | Accepted / Rejected / Backlog table, skill edits |
 | Social | `/reflect --social` | New X bookmarks and GitHub stars since the last run | Ranked adopt table, edits for tips your sessions back |
 
-Invoke only when the user says "reflect" or "/reflect". Without `--session` or `--social`, run audit mode. Skip any mode when the work is trivial or already covered by an existing skill that was followed correctly. One-offs are not learnings.
+Invoke only when the user says "reflect" or "/reflect". Without `--session` or `--social`, run audit mode. Skip any mode when the work is trivial or already covered by an existing skill that was followed correctly. One-offs are not learnings. Never propose a hook, new or changed, as a fix: the user ruled hooks out on 2026-12-28. Use a script, lint rule, test, CI job or skill text instead.
 
 ## Doctor checks (every mode)
 
@@ -66,7 +66,7 @@ One more `delegate_task` runs `references/synthesizer.md` verbatim with each rev
 
 ### 4. Structural enforcement check
 
-Sanity-check the Accepted list. Any item that a lint rule, script, hook, test or CI job would enforce more reliably than prose becomes a `check:` row; it moves to Backlog only when the check can't be built cheaply now. Prose is for judgment calls that mechanisms can't enforce. Check the reverse too: a hook, rule or rule-file line that only states a preference, or one written for older models (ALL CAPS, "think harder", "don't be lazy"), is a removal candidate. Newer models need fewer instructions, so prune and add back only what the model then misses.
+Sanity-check the Accepted list. Any item that a lint rule, script, test or CI job would enforce more reliably than prose becomes a `check:` row; it moves to Backlog only when the check can't be built cheaply now. Prose is for judgment calls that mechanisms can't enforce. Check the reverse too: a hook, rule or rule-file line that only states a preference, or one written for older models (ALL CAPS, "think harder", "don't be lazy"), is a removal candidate. Newer models need fewer instructions, so prune and add back only what the model then misses.
 
 ### 5. Approval
 
@@ -88,7 +88,7 @@ For each approved Accepted row, follow its Routing exactly:
 - Substantive edit (a new section, a pattern table, more than ~10 lines): follow `hermes-agent-skill-authoring`, show the draft, then apply with `skill_manage`. In audit mode the drafted file is already in `reports/reflect-<date>/proposed/`.
 - `tune description: <skill path>`: rewrite the description to front-load the trigger phrases the user actually used. If the model bypassed the skill on inline-pasted code, diffs, or text, state explicitly that the skill applies even when input is pasted inline. Re-run `scripts/check_catalog.py` to confirm no description collision with adjacent skills.
 - `new skill: <kebab-name>`: `skill_manage(action='create')`, following `hermes-agent-skill-authoring` and the frontmatter of the user's existing skills. Don't invent a shape ad hoc.
-- `check: <mechanism>`: add it to the repo's existing linter, pre-commit hook or CI job before creating a new one. Prove it red then green: run it against the session's mistake (reintroduce the mistake in a scratch copy if it is already fixed) and show it fail, then pass on the fixed code.
+- `check: <mechanism>`: add it to the repo's existing linter, tests or CI job before creating a new one. Prove it red then green: run it against the session's mistake (reintroduce the mistake in a scratch copy if it is already fixed) and show it fail, then pass on the fixed code.
 - `steering: <rule file path>`: make the edit, keeping the file to navigation pointers and rules every session needs. If the user mirrors that rule file in other harnesses, list the matching edit for each copy, as for skill mirrors below.
 - `review: <path>`: add the standard to the repo's `REVIEW.md`, creating it if needed, so the review step enforces it.
 

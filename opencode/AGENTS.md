@@ -14,7 +14,7 @@
 - Check in with the user before beginning implementation when plan mode is active.
 - Mark items complete as you go.
 - Add a review/results section to `activeContext.md` after completion.
-- When I correct the same thing twice: record the pattern and a rule that prevents recurrence, as a hook or lint rule if it must never bend. Project-specific → `lessons.md` at project root. Applies across projects → this global file (and the other harnesses' global rule files).
+- When I correct the same thing twice: record the pattern and a rule that prevents recurrence, as a lint rule or test (never a hook) if it must never bend. Project-specific → `lessons.md` at project root. Applies across projects → this global file (and the other harnesses' global rule files).
 - Review `lessons.md` at session start for project-relevant rules.
 
 ## Implementation Standards
@@ -34,7 +34,7 @@
 - `PYTHONUTF8=1` is set for my user, so plain `python` runs in UTF-8. Add `-I` only for scripts that read untrusted downloads, and then add `-X utf8` too: `-I` ignores `PYTHONUTF8` and drops the script's own folder from imports.
 
 ## Verification
-- End each task with a runnable check (test, build, script, screenshot) and show the command and its output as proof; "looks done" is not done.
+- End each task with a runnable check (test, build, script, screenshot) and show the command and its output as proof; "looks done" is not done. In the final message, name anything that failed, was skipped or was not checked, even when the main result passed.
 - Run the final check where the reader will open the result: Google Sheets for a Drive upload, the live URL for a deploy (page weight included), a phone for a mobile page. A passing local build does not prove it works there.
 - For rendered output (HTML pages, artifacts, decks, anything "mobile friendly"), run `python -X utf8 C:/Users/<USER>/.config/opencode/skills/verify/scripts/shot.py <url-or-file>` (add `--artifact` for an artifact's local source) and look at the PNGs. It emulates real phones, not a narrow window, and flags overflow and off-screen controls.
 - When a result falls short, escalate in order: add or tighten that check, then raise effort one level, then move up a model.
@@ -64,7 +64,7 @@
 - In scripts, call the native `C:/Users/<USER>/AppData/Roaming/npm/node_modules/@googleworkspace/cli/bin/gws.exe` with an argument list, never `gws`/`gws.cmd` (`shutil.which` finds the shim, which breaks quoted queries and `--json`). Other syntax, accounts and Windows quirks: `~/wiki/wiki/gws-cli.md`.
 
 ## Browser Use
-- Everything browser-side goes through `browse` (anomalyco), the only browser tool here: logged-in tabs, localhost, scraping, screenshots and downloads. Load the browse skill first. Helium is my real profile and I use it at the same time: it is paired as browser id `helium`, so open your tab there with MCP `tabs { action: "new", browser: "helium", url }` (CLI: `browse tabs --action new --browser helium --url <url>`) and pass the returned `tab` to `execute` (a bare `page.goto` lands on whichever browser connected first), work only in tabs you opened or I lent you with the toolbar button, and close yours when done (`page.close()`).
+- Everything browser-side goes through `browse` (anomalyco), the only browser tool here: logged-in tabs, localhost, scraping, screenshots and downloads. Load the browse skill first. Helium is my real profile and I use it at the same time: it is paired as browser id `helium`, so open your tab there with MCP `tabs { action: "new", browser: "helium", url }` (CLI: `browse tabs --action new --browser helium --url <url>`) and pass the returned `tab` to `execute` (a bare `page.goto` lands on whichever browser connected first), work only in tabs you opened or I lent you with the toolbar button, and close yours when done (`tabs { action: "close", tab }`, not `page.close()`, which fails).
 - Local pages and artifacts: serve with `lavish-axi <file>` and open that URL through browse. browse refuses `file://`, and `Start-Process` or `explorer.exe` often miss Helium.
 - Downloads: prefer routes that need no browser (`gws` for Google files, `curl -L -o <path> <url>` for direct links); when a page must be clicked, drive it with browse and save the bytes through the page (`files.write`), because Playwright downloads do not work through extension-backed tabs.
 - For Google files, add `authuser=<EMAIL>` (the work account is not the default).

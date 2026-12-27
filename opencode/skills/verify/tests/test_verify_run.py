@@ -144,6 +144,34 @@ class VerifyRunTest(unittest.TestCase):
         self.assertIn("VERDICT: partial", out)
         self.assertIn("tests/test_old.py", out)
 
+    def edit_old_test(self, new_text, **new_files):
+        (self.repo / "calc.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+        (self.repo / "tests").mkdir()
+        (self.repo / "tests" / "test_old.py").write_text(OLD_TEST, encoding="utf-8")
+        (self.repo / "tests" / "README.md").write_text("old line\n", encoding="utf-8")
+        commit_all(self.repo, "add old test")
+        (self.repo / "tests" / "test_old.py").write_text(new_text, encoding="utf-8")
+        (self.repo / "tests" / "README.md").write_text("new line\n", encoding="utf-8")
+        for name, text in new_files.items():
+            (self.repo / "tests" / f"{name}.py").write_text(text, encoding="utf-8")
+        commit_all(self.repo, "edit the test")
+        claim = {"id": "old", "claim": "old test passes", "run": "python tests/test_old.py"}
+        return run(self.repo, write_checks(self.repo, [claim]))
+
+    def test_edited_import_keeps_verified_and_is_listed(self):
+        code, out = self.edit_old_test(OLD_TEST.replace("import sys, os\n", "import os\nimport sys\n"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("test file edited: tests/test_old.py", out)
+
+    def test_assertion_moved_to_another_test_file_is_not_lost(self):
+        code, out = self.edit_old_test(OLD_TEST.replace("assert add(2, 3) == 5\n", ""), test_new=OLD_TEST)
+        self.assertEqual(code, 0, out)
+
+    def test_changed_expected_value_caps_at_partial(self):
+        code, out = self.edit_old_test(OLD_TEST.replace("add(0, 0) == 0", "add(0, 0) >= 0"))
+        self.assertEqual(code, 1, out)
+        self.assertIn("test file lost checks: tests/test_old.py", out)
+
     def test_uncommitted_fix_uses_head_as_base(self):
         self.add_fix_and_test()
         code, out = run(self.repo, write_checks(self.repo, [FIX_CLAIM]))

@@ -80,4 +80,4 @@ Write `$REPORT_DIR/report.json` (the renderer's schema: title, generated_at, har
 python -I "$SKILL_ROOT/scripts/render_report.py" "$REPORT_DIR/report.json" --open
 ```
 
-Tell the user the overall grade, the three findings and the report path as plain text, and list anything better enforced by a lint, hook or script as a Backlog candidate (see Applying edits in `SKILL.md`). End by asking whether to apply the suggestions.
+Tell the user the overall grade, the three findings and the report path as plain text, and list anything better enforced by a lint rule or script (never a hook) as a Backlog candidate (see Applying edits in `SKILL.md`). End by asking whether to apply the suggestions.

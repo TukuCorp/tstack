@@ -165,8 +165,10 @@ Add `--base <ref>` only when the default base is wrong for this task. The runner
   files never change the base (checks leave artifacts behind), so stage new files of
   uncommitted work (`git add -N <file>`).
 - Runs every check on head, and the `fails_on_base` checks again on base.
-- Flags existing test files that were deleted or lost lines since base (`tests/**`,
-  `test_*`, `*_test.*`, `*.test.*`, `*.spec.*`, `conftest.py`).
+- Flags existing test files that were deleted or lost a check since base: a test, an
+  assertion or a parametrize case that is gone or changed (`tests/**`, `test_*`,
+  `*_test.*`, `*.test.*`, `*.spec.*`, `conftest.py`). Other removed lines, such as
+  imports or fixtures, are listed as edited and don't count.
 - Computes the verdict:
   - **verified**: every claim reproduced and no test file flagged.
   - **partial**: at least one reproduced, but some claim was not reproduced, or a test
