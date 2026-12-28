@@ -41,6 +41,19 @@ Name the concrete check for this repo in `enforcement_detail`, at the highest le
 4. **test** through the interface;
 5. **docs**: only for judgment calls.
 
+## Test through the new interface
+
+What the module depends on decides how to test it:
+
+| Dependency | Test with |
+| --- | --- |
+| Only its own code and memory | The module directly; no adapter |
+| Something with a local stand-in (a temp folder, PGLite for Postgres) | The stand-in; keep that seam inside the module |
+| Your own service over a network | An in-memory adapter at the seam; the real transport in production |
+| A third party (Stripe, Twilio) | An adapter passed in, plus one end-to-end check on a test account |
+
+Replace tests, do not stack them: once tests at the new interface exist, delete the ones for the parts it swallowed. A test that breaks when only the implementation changes is reaching past the interface.
+
 ## When the user picks one
 
 Ask the design questions together in your harness's question tool (one call, up to 4 questions, recommended option first and labelled so); in chat only when there is no such tool: constraints, dependencies, what moves behind the interface, which tests survive. Ask a second batch only for questions the first answers opened. Never ask one question per turn. For an important interface, sketch two or three different shapes and compare them before choosing.

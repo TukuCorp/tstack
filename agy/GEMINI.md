@@ -7,12 +7,6 @@
 - Red/green: write the failing test first, at that level, and confirm it fails before implementing.
 - No coverage-padding or mock-assertion tests. Project rules override these.
 
-## File Size
-- Keep each code file at 1000 lines or fewer. In a new repo, add a lint rule for it before much code exists (ESLint `max-lines`, pylint `max-module-lines`, or a test that counts lines); unwinding big files later is costly. Split a file that nears the cap by responsibility.
-
-## Ownership
-- In a code repo, you own this codebase and will be working in it over time.
-
 ## When Uncertain
 - Use the most conventional approach, follow existing patterns, leave a single inline comment documenting the assumption.
 
@@ -52,6 +46,11 @@
 ## Core Principles
 - **Simplicity First:** Treat every dependency, abstraction, and line of code as a scarce budget. Prefer native platform primitives, dependencies already in the repo, and minimal, strictly scoped solutions over new libraries or speculative boilerplate—without sacrificing readability, explicit error handling, or proven libraries for non-trivial domains (parsing, crypto, auth, office formats, math/stats).
 - **Root causes:** Fix the cause, not the symptom; no temporary fixes.
+- **File size:** Keep each code file at 1000 lines or fewer. In a new repo, add a lint rule for it before much code exists (ESLint `max-lines`, pylint `max-module-lines`, or a test that counts lines); unwinding big files later is costly. Split a file that nears the cap by responsibility.
+- **Ownership:** In a code repo, you own this codebase and will be working in it over time.
+- **Module design:** Put much behaviour behind a small interface, and test through that interface. Add a swappable layer only when two real implementations exist. Keep one way to do each task and one owner for each piece of state.
+- **Enforce design rules:** Use the highest level that works: make the wrong path impossible, then types, then a lint or CI error that names the fix, then a test. Use docs only for judgment calls.
+- **Domain terms:** If `CONTEXT.md` exists, use its terms, point out conflicts, and keep it a glossary only. Offer an ADR only for a decision that is hard to reverse, surprising, and a real trade-off.
 
 ## Subagents
 - Delegate only substantial standalone work (audits, migrations, bulk or verbose reading), one focused task each. Do small jobs inline: subagents add cost and latency and don't make the answer smarter.

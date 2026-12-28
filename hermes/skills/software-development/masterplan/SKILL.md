@@ -1,13 +1,13 @@
 ---
 name: masterplan
-description: Build and update one living HTML overview for a repo showing structure, research, workflow, skills, artifacts, progress, vision, and codebase improvements. Use on /masterplan or when asked for a single living project hub. Also use to create, stress-test or revise the project vision, including an optional VISION.md or STRATEGY.md Vision section. Also use for an architecture review, finding refactors, a health check, or questions about how the code fits together, what uses a file and what a change could break.
+description: Build and update one living HTML overview for a repo showing structure, research, workflow, skills, artifacts, progress, vision, and codebase improvements. Use on /masterplan or when asked for a single living project hub. Also use to create, stress-test or revise the project vision, including an optional VISION.md or STRATEGY.md Vision section. Also use for an architecture review, finding refactors, designing or improving a module's interface, a health check, or questions about how the code fits together, what uses a file and what a change could break.
 ---
 
 # Masterplan
 
 Build one offline, phone-friendly HTML page (`reports/masterplan.html` by default) with a sibling state file (`reports/masterplan.state.json`). Scripts extract repo facts and render the page; you write frank, technical notes for the owner and coding agents (file paths, weak spots, open tasks).
 
-For a single question about the code, an architecture review or a vision session alone, go straight to the matching file in `references/`; a full run is not needed.
+For a single question about the code, an architecture review, one module's interface or a vision session alone, go straight to the matching file in `references/`; a full run is not needed.
 
 ## First run vs update run
 

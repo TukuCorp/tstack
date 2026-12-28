@@ -38,6 +38,14 @@ class RuleFileTests(unittest.TestCase):
         self.assertIn("`gws` also keeps my name on the work", sections[RULE_FILES[0]])
         self.assertEqual(len(set(sections.values())), 1, "Google Workspace section differs between rule files")
 
+    def test_module_design_rules_match(self):
+        # Moved here from the retired codebase-design and domain-modeling skills (2026-12-28).
+        for name in ("Module design", "Enforce design rules", "Domain terms"):
+            found = {rel: re.findall(rf"^- \*\*{name}:\*\* .+$", (ROOT / rel).read_text(encoding="utf-8"), re.M)
+                     for rel in RULE_FILES}
+            self.assertEqual({rel: len(v) for rel, v in found.items()}, dict.fromkeys(RULE_FILES, 1), name)
+            self.assertEqual(len({v[0] for v in found.values()}), 1, f"{name} differs between rule files")
+
     def test_agy_rules_contain_codex(self):
         # agy (~/.gemini/GEMINI.md) carries every Codex rule verbatim, in any section, plus the
         # Claude Code workflow sections and its own rules; a Codex rule edit must be copied into agy too.

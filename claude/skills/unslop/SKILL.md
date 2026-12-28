@@ -23,7 +23,7 @@ If `HC_TERMINAL_ID` is empty, agy will not start, or `quota-axi --provider agy` 
 ## Process
 
 1. Find the house voice. If the text belongs to an organization or a series, such as a training deck, a client report or a docs site, read that organization's existing documents of the same kind first. Note how they title things, how long headings run and what register the body uses. Where the house style contradicts a rule below, the house style wins.
-2. Respect defined vocabulary. A domain glossary (such as a project's `CONTEXT.md`) or a skill's glossary overrides the rules below. If codebase-design defines "leverage" and "surface" as terms, keep them, even though rules 26 and 31 would cut them.
+2. Respect defined vocabulary. A domain glossary (such as a project's `CONTEXT.md`) or a skill's glossary overrides the rules below. If masterplan defines "leverage" as a term, keep it, even though rules 26 and 31 would cut it.
 3. Check structure before words. Read `references/overcompletion.md`. Where notes, transcripts or research exist, compare the draft against them for added details, inflated certainty and false closure. On every draft, cut argument self-commentary, ration voice moves and check the ending.
 4. Scan for the patterns below.
 5. Rewrite. Preserve meaning, match intended tone.

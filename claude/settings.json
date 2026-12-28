@@ -63,10 +63,7 @@
     "explain": "off",
     "quota-axi": "off",
     "excel-automation": "off",
-    "legal": "off",
-    "codebase": "off",
-    "domain-modeling": "off",
-    "vision": "off"
+    "legal": "off"
   },
   "hooks": {
     "SessionStart": [

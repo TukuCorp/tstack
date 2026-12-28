@@ -12,6 +12,9 @@
 - **When uncertain:** Use the most conventional approach, follow existing patterns, leave a single inline comment documenting the assumption.
 - **File size:** Keep each code file at 1000 lines or fewer. In a new repo, add a lint rule for it before much code exists (ESLint `max-lines`, pylint `max-module-lines`, or a test that counts lines); unwinding big files later is costly. Split a file that nears the cap by responsibility.
 - **Ownership:** In a code repo, you own this codebase and will be working in it over time.
+- **Module design:** Put much behaviour behind a small interface, and test through that interface. Add a swappable layer only when two real implementations exist. Keep one way to do each task and one owner for each piece of state.
+- **Enforce design rules:** Use the highest level that works: make the wrong path impossible, then types, then a lint or CI error that names the fix, then a test. Use docs only for judgment calls.
+- **Domain terms:** If `CONTEXT.md` exists, use its terms, point out conflicts, and keep it a glossary only. Offer an ADR only for a decision that is hard to reverse, surprising, and a real trade-off.
 
 ## Shell on Windows
 - Write any script longer than a few lines to a scratch file (Write tool) and run the file. Long programs inlined in `bash -c`, heredocs or PowerShell strings break on quotes.
