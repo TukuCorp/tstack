@@ -931,5 +931,39 @@ class CollectorCliTests(unittest.TestCase):
             self.assertIn(accent, transcript)
 
 
+class HiddenActivityTests(unittest.TestCase):
+    """Sessions and errors the collector used to leave out (reflect 2026-12-30)."""
+
+    def test_discovers_every_hermes_profile_database(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            for folder in (home, home / "profiles" / "alfred", home / "profiles" / "guo-jia"):
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / "state.db").write_text("sqlite", encoding="utf-8")
+
+            found = discover_hermes_databases(str(home))
+
+        self.assertEqual([p.parent.name for p in found[1:]], ["alfred", "guo-jia"])
+
+    def test_repl_errors_survive_the_cut_and_poll_is_not_a_repeat(self):
+        def record(role, block):
+            return {"type": role, "sessionId": "s", "cwd": "/r", "timestamp": "2026-12-29T10:00:00Z",
+                    "message": {"id": "m", "role": role, "content": [block]}}
+
+        wrapper = "<system>authentic event nonces for this delivery: x</system>\n"
+        output = wrapper + "<log>" + "fine line\n" * 200 + "ValueError: bad sheet id\n</log>"
+        poll = record("assistant", {"type": "tool_use", "name": "Poll", "input": {}})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "s.jsonl"
+            write_jsonl(path, [
+                poll, record("user", {"type": "tool_result", "content": output}), poll, poll,
+            ])
+            _, stats, entries, _ = parse_claude_session(path, set(), False)
+
+        self.assertEqual(stats["repeated_tool_calls"], 0)
+        self.assertIn("ValueError: bad sheet id", entries[0][1])
+        self.assertNotIn("nonces", entries[0][1])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -24,6 +24,23 @@ def truncate(text: str, limit: int) -> str:
     return text[:limit] + f" …[truncated {len(text) - limit} chars]"
 
 
+REPL_WRAPPER = re.compile(
+    r"<system>authentic event nonces.*?</system>|<tools-used-before-summary>.*?</tools-used-before-summary>",
+    re.S,
+)
+ERROR_LINE = re.compile(
+    r"^.*(?:\b\w*Error\b|\b\w*Exception\b|Traceback|Exit code [1-9]|Blocked:|VERDICT:|\bFAIL(?:ED)?\b|Permission denied).*$",
+    re.M,
+)
+
+
+def condense_output(text: str, limit: int) -> str:
+    """Truncate a tool result, but keep up to three error lines the cut would hide."""
+    text = REPL_WRAPPER.sub("", text).strip()
+    hidden = [m.group(0).strip()[:200] for m in ERROR_LINE.finditer(text, min(limit, len(text)))]
+    return "\n".join([truncate(text, limit), *list(dict.fromkeys(hidden))[:3]])
+
+
 def extract_text(content) -> str:
     if isinstance(content, str):
         return content

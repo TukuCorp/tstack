@@ -37,10 +37,12 @@ Keep the format (Markdown, email, slide lines) and roughly the length unless the
 When done, reply with the single word DONE.
 ```
 
+For table cells and slides, give the limit as lines that fit the box, not a tight character count: a 95-character cap turned every cell into two clipped sentences (2026-12-29).
+
 For Vietnamese, or text the user already called slop, replace the first line of the prompt with this, give agy the facts as a list instead of the old sentences, and run `fact_guard.py` on that list against the new text (a figure used more or less often is fine, a missing or new one is not):
 
 ```
-Use your unslop skill. Write the text from scratch from the facts in <dir>/<name>.facts.md: do not translate from English and do not polish old sentences. One idea per sentence, plain titles, no slogans or question titles. Write it to <dir>/<name>.clean.md, then read it cold as <the reader> and fix what sounds translated.
+Use your unslop skill. Write the text from scratch from the facts in <dir>/<name>.facts.md: do not translate from English and do not polish old sentences. Join facts that depend on each other (because, so, if, before), but add no cause the facts don't give. Write in the register <the reader> expects from this kind of document. Plain titles, no slogans or question titles. Write it to <dir>/<name>.clean.md, then read it cold as <the reader> and fix what sounds translated.
 ```
 
 `hc wait` returns when agy stops working, blocks or exits (`reason: timeout` is a check-in: wait again). Then check that `<name>.clean.md` exists. If agy is `blocked`, read its screen and answer it. If the file is missing, send the prompt once more, then fall back to doing the rewrite yourself.

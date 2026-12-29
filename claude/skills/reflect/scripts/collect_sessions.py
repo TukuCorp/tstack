@@ -42,6 +42,7 @@ from session_common import (
     TRANSCRIPT_HEAD,
     TRANSCRIPT_TAIL,
     TranscriptBuffer,
+    condense_output,
     detect_skill_candidates,
     extract_text,
     iter_jsonl_records,
@@ -372,6 +373,8 @@ def parse_claude_session(path: Path, skill_names, include_subagents: bool):
                 stats["tool_calls"] += 1
                 name = str(block.get("name") or "unknown")
                 args = block.get("input") or {}
+                if name == "Poll" and not args:
+                    continue  # waiting for a REPL script: not a repeat, and it crowds out real entries
                 args_text = args if isinstance(args, str) else json.dumps(args, ensure_ascii=False)
                 key = hashlib.sha1((name + args_text).encode()).hexdigest()
                 seen_calls[key] = seen_calls.get(key, 0) + 1
@@ -392,7 +395,7 @@ def parse_claude_session(path: Path, skill_names, include_subagents: bool):
                 low = result[:2000].lower()
                 if block.get("is_error") or "error" in low or "failed" in low or "traceback" in low:
                     stats["error_outputs"] += 1
-                entries.append(("output", truncate(result, MAX_TOOL_CHARS)))
+                entries.append(("output", condense_output(result, MAX_TOOL_CHARS)))
 
         if role == "user" and has_user_text:
             stats["user_turns"] += 1

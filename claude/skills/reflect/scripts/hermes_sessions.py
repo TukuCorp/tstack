@@ -75,7 +75,7 @@ def resolve_hermes_home(explicit_path=None):
 
 
 def discover_hermes_databases(explicit_path=None):
-    """Find Hermes Agent ``state.db`` files (HERMES_HOME, %LOCALAPPDATA%/hermes, ~/.hermes, ~)."""
+    """Find Hermes Agent ``state.db`` files, including each profile's own database."""
     if explicit_path:
         roots = [Path(explicit_path).expanduser()]
     else:
@@ -87,11 +87,11 @@ def discover_hermes_databases(explicit_path=None):
             resolved_root = root.resolve()
         except OSError:
             continue
-        candidate = resolved_root / "state.db"
-        if candidate in seen or not candidate.is_file():
-            continue
-        seen.add(candidate)
-        databases.append(candidate)
+        for candidate in (resolved_root / "state.db", *sorted(resolved_root.glob("profiles/*/state.db"))):
+            if candidate in seen or not candidate.is_file():
+                continue
+            seen.add(candidate)
+            databases.append(candidate)
     return databases
 
 
