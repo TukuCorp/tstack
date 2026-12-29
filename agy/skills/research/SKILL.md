@@ -153,10 +153,17 @@ Use this exact top-level structure:
 
 <mode sections in execution order>
 
+## Vocabulary
+| Term | Meaning | Say this | Watch out | Source |
+|---|---|---|---|---|
+<5-8 rows; omit section if codebase-only adds no new term>
+
 ## Sources
 - [Title](URL) - source type; why it matters
 <exhaustive only: end with a pointer to the full ledger at research/sources/YYYY-MM-DD_slug.sources.jsonl>
 ```
+
+Pick terms of art that steer an agent toward better work, including words for failures and costs.
 
 ## Mode Section Contract
 

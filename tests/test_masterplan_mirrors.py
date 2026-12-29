@@ -17,6 +17,7 @@ FILES = (
     "scripts/render.py",
     "assets/template.html",
     "scripts/graph.py",
+    "scripts/words.py",
     "references/vision-session.md",
     "references/improvements.md",
     "references/understanding.md",

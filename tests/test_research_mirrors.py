@@ -41,6 +41,14 @@ class ResearchMirrorTests(unittest.TestCase):
         self.assertIn("check_quotes.py --ledger", lanes)
         self.assertIn("not its DOI", lanes)
 
+    def test_vocabulary_block_in_every_harness(self):
+        all_dirs = {**DIRS, "hermes": ROOT / "hermes/skills/opencode/research"}
+        for name, d in all_dirs.items():
+            src = text(d / "SKILL.md")
+            self.assertIn("## Vocabulary", src, f"{name}: missing ## Vocabulary in Brief Structure")
+            self.assertIn("Term | Meaning | Say this | Watch out | Source", src, f"{name}: missing Vocabulary table columns")
+            self.assertLess(src.index("## Vocabulary"), src.index("## Sources"), f"{name}: ## Vocabulary must appear before ## Sources")
+
 
 if __name__ == "__main__":
     unittest.main()

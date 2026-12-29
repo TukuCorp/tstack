@@ -66,8 +66,23 @@ def _obsolete_drawer(items: list[dict], heading: str = "Archived / obsolete") ->
     )
 
 
-def _render_link(href: str | None, text: str) -> str:
+def _repo_href(href: str | None, repo_rel: str = "") -> str | None:
     safe = safe_href(href)
+    if not safe:
+        return None
+    if safe.lower().startswith(("http://", "https://")):
+        return safe
+    # Strip trailing :line or :line-line suffix from relative file hrefs (keep it in the label)
+    clean = re.sub(r":\d+(?:-\d+)?$", "", safe)
+    if clean.startswith(("../", "./", "/")):
+        return clean
+    if repo_rel and repo_rel != ".":
+        return f"{repo_rel.rstrip('/')}/{clean}"
+    return clean
+
+
+def _render_link(href: str | None, text: str, repo_rel: str = "") -> str:
+    safe = _repo_href(href, repo_rel)
     if safe:
         attrs = ' target="_blank" rel="noopener noreferrer"' if safe.startswith(("http://", "https://")) else ""
         return f'<a href="{esc(safe)}"{attrs}>{esc(text)}</a>'
@@ -245,7 +260,7 @@ def _render_lesson_li(text: str) -> str:
     return f"<li><span>{esc(text)}</span></li>"
 
 
-def render_html(state: dict) -> str:
+def render_html(state: dict, repo_rel: str = "") -> str:
     scan = state["scan"]
     nar = state.get("narrative") if isinstance(state.get("narrative"), dict) else {}
     archived = list(state.get("archived") or [])
@@ -320,9 +335,25 @@ def render_html(state: dict) -> str:
     def skill_row(sk: dict) -> str:
         fn_idx = add_source(sk["path"], sk["path"])
         desc = esc(sk["description"] or "Project skill.")
-        return f'<li><b>{_render_link(sk["path"], sk["name"])}</b> <sup class="cite">[{fn_idx}]</sup> <span class="sk-desc">{desc}</span></li>'
+        return f'<li><b>{_render_link(sk["path"], sk["name"], repo_rel)}</b> <sup class="cite">[{fn_idx}]</sup> <span class="sk-desc">{desc}</span></li>'
 
-    if skills:
+    skill_matches = _dicts(nar.get("skill_matches"))
+    if skill_matches:
+        kind_cls = {"repo": "chip-ok", "global": "chip-mut", "gap": "chip-warn"}
+        m_rows = []
+        for sm in skill_matches:
+            knd = str(sm.get("kind") or "global").lower()
+            chip = f'<span class="chip {kind_cls.get(knd, "chip-mut")}">{esc(knd)}</span>'
+            use_when = esc(sm.get("use_when") or "")
+            m_rows.append(f'<li><b>{esc(sm.get("name", ""))}</b> {chip} <span class="sk-desc">{use_when}</span></li>')
+        matched_block = f'<h3>Skills for this project ({len(skill_matches)})</h3><ul class="sk-list">{"".join(m_rows)}</ul>'
+        if skills:
+            all_sk = "".join(skill_row(s) for s in skills)
+            repo_sk_block = f'<details class="more"><summary>All repo skills ({len(skills)})</summary><ul class="sk-list">{all_sk}</ul></details>'
+        else:
+            repo_sk_block = ""
+        skills_block = matched_block + repo_sk_block
+    elif skills:
         vis_sk = "".join(skill_row(s) for s in skills[:8])
         more_sk = ""
         if len(skills) > 8:
@@ -337,6 +368,71 @@ def render_html(state: dict) -> str:
         + skills_block
         + _obsolete_drawer(by_kind("skill"), "Removed skills")
     )
+
+    # 3b. Words to use (#words)
+    raw_vocab = _dicts(nar.get("vocabulary"))
+    active_vocab = [
+        v for v in raw_vocab
+        if str(v.get("term") or "").strip().lower() not in arch_keys["word"]
+        and str(v.get("id") or "").strip().lower() not in arch_keys["word"]
+    ]
+
+    def word_row_html(v: dict) -> str:
+        term = esc(v.get("term", ""))
+        meaning = esc(v.get("meaning", ""))
+        say = str(v.get("say") or "").strip()
+        watch = str(v.get("watch") or "").strip()
+        where = str(v.get("where") or "").strip()
+        src = str(v.get("source") or "").strip()
+        safe_src = safe_href(src)
+        cite = ""
+        if safe_src:
+            fn_idx = add_source(safe_src, safe_src)
+            cite = f' <sup class="cite">[{fn_idx}]</sup>'
+        say_html = f'<span class="word-lbl">Say this</span><code class="say-line">{esc(say)}</code>' if say else ""
+        watch_html = f'<div class="word-meta"><b>Watch out:</b> {esc(watch)}</div>' if watch else ""
+        where_html = f'<div class="word-meta"><b>Where:</b> <code>{esc(where)}</code></div>' if where else ""
+        return f'<li class="word-row"><div class="word-term">{term}{cite}</div><div class="word-mean">{meaning}</div>{say_html}{watch_html}{where_html}</li>'
+
+    def render_grouped_words(items: list[dict]) -> str:
+        groups: dict[str, list[dict]] = defaultdict(list)
+        order: list[str] = []
+        for it in items:
+            g = str(it.get("group") or "Domain").strip() or "Domain"
+            if g not in groups:
+                order.append(g)
+            groups[g].append(it)
+        blocks = []
+        for g in order:
+            rows = "".join(word_row_html(it) for it in groups[g])
+            blocks.append(f'<h3>{esc(g)}</h3><ul class="word-list">{rows}</ul>')
+        return "".join(blocks)
+
+    if active_vocab:
+        vis_words = render_grouped_words(active_vocab[:8])
+        more_words = ""
+        if len(active_vocab) > 8:
+            rest_words = render_grouped_words(active_vocab[8:])
+            more_words = f'<details class="more"><summary>{len(active_vocab) - 8} more words</summary>{rest_words}</details>'
+        vocab_block = vis_words + more_words
+    else:
+        vocab_block = '<p class="muted">No field words recorded yet. Run /research or refresh /masterplan.</p>'
+
+    pterms = _dicts(scan.get("project_terms"))
+    if pterms:
+        add_source("CONTEXT.md", "CONTEXT.md")
+        pt_rows = []
+        for pt in pterms:
+            avoid = f' <span class="word-meta">Avoid: {esc(pt["avoid"])}</span>' if pt.get("avoid") else ""
+            pt_rows.append(f'<li><b>{esc(pt.get("term", ""))}:</b> {esc(pt.get("definition", ""))}{avoid}</li>')
+        project_words_drawer = (
+            f'<details class="more"><summary>Project words ({len(pterms)})</summary>'
+            f'<ul class="plain">{"".join(pt_rows)}</ul></details>'
+        )
+    else:
+        project_words_drawer = ""
+
+    words_html = vocab_block + project_words_drawer + _obsolete_drawer(by_kind("word"), "Archived words")
 
     # 4. Progress & Lessons (R5 + R8 + R11)
     ac = scan["active_context"]
@@ -406,7 +502,7 @@ def render_html(state: dict) -> str:
         fn_idx = add_source(d["path"], d["path"])
         doc_rows.append(
             f'<tr><td><span class="chip chip-ok">{esc(d["kind"])}</span></td>'
-            f'<td>{_render_link(d["path"], d["title"])} <sup class="cite">[{fn_idx}]</sup></td>'
+            f'<td>{_render_link(d["path"], d["title"], repo_rel)} <sup class="cite">[{fn_idx}]</sup></td>'
             f'<td><code>{esc(d["path"])}</code></td></tr>'
         )
     raw_notes = nar.get("research_notes")
@@ -420,7 +516,7 @@ def render_html(state: dict) -> str:
         fn_idx = add_source(title if safe else (note.get("url") or title), safe)
         doc_rows.append(
             f'<tr><td><span class="chip chip-ok">ref</span></td>'
-            f'<td>{_render_link(note.get("url"), title)} <sup class="cite">[{fn_idx}]</sup></td>'
+            f'<td>{_render_link(note.get("url"), title, repo_rel)} <sup class="cite">[{fn_idx}]</sup></td>'
             f'<td>{esc(note.get("takeaway", ""))}</td></tr>'
         )
 
@@ -543,7 +639,7 @@ def render_html(state: dict) -> str:
 
     # 8. Sources (R11: collapsed drawer)
     if sources:
-        src_li = "".join(f'<li>{_render_link(href, label)}</li>' for label, href in sources)
+        src_li = "".join(f'<li>{_render_link(href, label, repo_rel)}</li>' for label, href in sources)
         sources_html = f'<details class="more"><summary>Sources ({len(sources)})</summary><ol class="sources">{src_li}</ol></details>'
     else:
         sources_html = '<p class="muted">No external or file citations recorded.</p>'
@@ -559,6 +655,7 @@ def render_html(state: dict) -> str:
         "{{DELTA}}": delta_html,
         "{{STRUCTURE}}": structure_html,
         "{{WORKFLOW}}": workflow_html,
+        "{{WORDS}}": words_html,
         "{{PROGRESS}}": progress_html,
         "{{RESEARCH}}": research_html,
         "{{VISION}}": vision_html,

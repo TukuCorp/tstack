@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from graph import file_edges
+from words import hash_word_sources, parse_context_terms, validate_words_and_skills
 
 SKIP_DIRS = {
     ".git",
@@ -509,6 +510,7 @@ def scan_repo(repo: Path, out_html: Path) -> dict:
         except json.JSONDecodeError:
             floorplan_hint = {"present": True, "nodes": 0}
 
+    docs = _scan_docs_and_artifacts(repo, all_files, out_rel)
     return {
         "project_name": repo.name,
         "scanned_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -523,7 +525,9 @@ def scan_repo(repo: Path, out_html: Path) -> dict:
         "lessons": _parse_lessons(repo),
         "vision": _parse_vision(repo),
         "skills": _scan_skills(repo, all_files),
-        "docs": _scan_docs_and_artifacts(repo, all_files, out_rel),
+        "docs": docs,
+        "project_terms": parse_context_terms(repo),
+        "word_sources": hash_word_sources(repo, docs["research"]),
         "workflow": _scan_workflow(repo, all_files),
         "floorplan_hint": floorplan_hint,
     }
@@ -545,6 +549,8 @@ def _default_narrative(scan: dict) -> dict:
         "flows": [],
         "health": [],
         "recent_work": [],
+        "vocabulary": [],
+        "skill_matches": [],
         "agent_archived": [],
     }
 
@@ -573,7 +579,7 @@ def merge_state(prev: dict | None, scan: dict) -> tuple[dict, dict]:
             "user_answers": [],
             "done_since_last": [],
             "archived": init_archived,
-            "delta": {"is_first_run": True},
+            "delta": {"is_first_run": True, "words_changed": True},
         }
         return state, state["delta"]
 
@@ -670,6 +676,7 @@ def merge_state(prev: dict | None, scan: dict) -> tuple[dict, dict]:
         )
 
     prev_sha = prev_scan.get("git", {}).get("head_sha")
+    prev_word_sources = prev_scan.get("word_sources") or {}
     delta = {
         "is_first_run": False,
         "prev_sha": prev_sha,
@@ -679,6 +686,7 @@ def merge_state(prev: dict | None, scan: dict) -> tuple[dict, dict]:
         "done_since_last": len(done_since_last),
         "resurrected": len(resurrected),
         "archived_total": len(archived),
+        "words_changed": prev_word_sources != scan.get("word_sources", {}),
     }
 
     runs = list(prev.get("runs", []))
@@ -721,7 +729,7 @@ def vision_session(state: dict) -> str:
     return "done" if file_ok or page_vision_date(state) else "needed"
 
 
-def validate_narrative(state: dict) -> list[str]:
+def validate_narrative(state: dict, repo: Path | None = None) -> list[str]:
     warnings: list[str] = []
     nar = state.get("narrative")
     if not isinstance(nar, dict):
@@ -744,4 +752,5 @@ def validate_narrative(state: dict) -> list[str]:
             for fld in ("problem", "solution"):
                 if len(str(imp.get(fld, "")).split()) > 35:
                     warnings.append(f"improvement '{imp.get('title', '?')}' {fld} exceeds 35 words.")
+    warnings.extend(validate_words_and_skills(state, repo))
     return warnings

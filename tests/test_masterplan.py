@@ -629,6 +629,212 @@ class MasterplanE2ETests(unittest.TestCase):
             self.assertIn("cli caller", visible)
             self.assertIn("core.app", visible)
 
+    def test_words_and_skill_matches_lifecycle_validation_and_safety(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            init_fixture_repo(repo)
+            (repo / "CONTEXT.md").write_text(
+                "# Lantern\n\n## Language\n\n"
+                "**Pipeline**:\nA fixed chain of build steps.\n_Avoid_: workflow, dag\n\n"
+                "**Artifact**:\nOne immutable output produced by a step.\n",
+                encoding="utf-8",
+            )
+            out_html = repo / "reports" / "masterplan.html"
+            st_path = repo / "reports" / "masterplan.state.json"
+            args = ["--repo", str(repo), "--out", str(out_html)]
+
+            # First scan prints words=needed and parses CONTEXT.md + word_sources
+            r1 = run_cli("scan", *args)
+            self.assertIn("words=needed", r1.stdout)
+            state = json.loads(st_path.read_text(encoding="utf-8"))
+            pterms = state["scan"]["project_terms"]
+            self.assertEqual(len(pterms), 2)
+            self.assertEqual(pterms[0]["term"], "Pipeline")
+            self.assertIn("workflow", pterms[0]["avoid"])
+            self.assertIn("CONTEXT.md", state["scan"]["word_sources"])
+            self.assertIn("research/2026-10-01_pipelines.md", state["scan"]["word_sources"])
+
+            # Empty state renders muted line and closed Project words (2) drawer
+            rr0 = run_cli("render", *args)
+            self.assertEqual(rr0.returncode, 0, rr0.stderr)
+            html0 = out_html.read_text(encoding="utf-8")
+            self.assertIn('id="words"', html0)
+            self.assertIn('href="#words"', html0)
+            self.assertIn("Project words (2)", html0)
+
+            # Populate 10 vocabulary terms (9 active + 1 archived) and 3 skill matches
+            vocab = []
+            for i in range(1, 10):
+                vocab.append({
+                    "term": f"Build Term {i}",
+                    "group": "Build Graph" if i <= 5 else "Caching",
+                    "meaning": f"Short meaning for build term {i}.",
+                    "say": f"Use build term {i} in src/core/engine.py.",
+                    "where": "src/core/engine.py",
+                    "source": "research/2026-10-01_pipelines.md",
+                    "watch": f"Watch cost {i}." if i == 1 else "",
+                })
+            vocab.append({
+                "term": "Stale Term",
+                "group": "Caching",
+                "meaning": "Old term no longer needed.",
+                "say": "Do not use stale term.",
+                "where": "src/core/engine.py",
+                "source": "research/2026-10-01_pipelines.md",
+            })
+            state["narrative"]["vocabulary"] = vocab
+            state["narrative"]["agent_archived"] = [
+                {"kind": "word", "key": "stale term", "label": "Stale Term", "reason": "Superseded", "date": "2026-12-29"}
+            ]
+            state["narrative"]["skill_matches"] = [
+                {"name": "lint-check", "kind": "repo", "use_when": "Check style rules before commits."},
+                {"name": "verify", "kind": "global", "use_when": "Run independent checks on build output."},
+                {"name": "cache-audit", "kind": "gap", "use_when": "No skill checks remote cache hit rates yet."},
+            ]
+            st_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+            rr1 = run_cli("render", *args)
+            self.assertEqual(rr1.returncode, 0, rr1.stderr)
+            self.assertEqual(rr1.stderr.strip(), "", f"Unexpected warnings: {rr1.stderr}")
+            html1 = out_html.read_text(encoding="utf-8")
+            drawers = "".join(re.findall(r"<details.*?</details>", html1, flags=re.S))
+            visible = re.sub(r"<details.*?</details>", "", html1, flags=re.S)
+
+            # First 8 visible, 9th in more drawer, archived term out of visible and in drawer
+            self.assertIn("Build Term 1", visible)
+            self.assertIn("Build Term 8", visible)
+            self.assertNotIn("Build Term 9", visible)
+            self.assertIn("Build Term 9", drawers)
+            self.assertNotIn("Stale Term", visible)
+            self.assertIn("Stale Term", drawers)
+            self.assertIn("user-select:all", html1.replace(" ", ""))
+            # R2: labeled Say this box, no dash joining term/meaning or middle dot joining watch/where
+            self.assertIn("Say this", visible)
+            self.assertNotIn("Build Term 1</b> <sup", html1.split(" — ")[0] if "Build Term 1</b> <sup" in html1 and " — Short meaning" in html1 else "")
+            self.assertNotIn(" — Short meaning for build term 1.", visible)
+            self.assertNotIn("Watch cost 1. · <b>Where:</b>", visible)
+            self.assertIn("<b>Pipeline:</b>", drawers)
+            self.assertIn("Skills for this project", visible)
+            self.assertIn("cache-audit", visible)
+            # Full repo skill list moves into drawer when matches exist
+            self.assertIn("All repo skills (1)", drawers)
+
+            # Unchanged rescan prints words=done
+            r2 = run_cli("scan", *args)
+            self.assertIn("words=done", r2.stdout)
+
+            # Editing research brief triggers words=needed
+            (repo / "research" / "2026-10-01_pipelines.md").write_text(
+                "# Pipeline Notes\n\nCompare Make, Ninja, and Bazel.\n", encoding="utf-8"
+            )
+            r3 = run_cli("scan", *args)
+            self.assertIn("words=needed", r3.stdout)
+
+            # Hostile input escaped or dropped, plus validation warnings
+            bad_vocab = [{
+                "term": "<script>alert(1)</script>",
+                "group": "Security",
+                "meaning": " ".join(["word"] * 25),
+                "say": "<img src=x onerror=alert(1)>",
+                "where": "no/such/file.py",
+                "source": "javascript:alert(1)",
+            }]
+            for i in range(16):
+                bad_vocab.append({
+                    "term": f"Extra {i}",
+                    "group": "Extra",
+                    "meaning": "Short.",
+                    "say": "Say it.",
+                    "where": "src/core",
+                    "source": "https://example.com/spec",
+                })
+            state = json.loads(st_path.read_text(encoding="utf-8"))
+            state["narrative"]["vocabulary"] = bad_vocab
+            state["narrative"]["skill_matches"] = [
+                {"name": f"sk{i}", "kind": "unknown" if i == 0 else "global", "use_when": "Short."}
+                for i in range(9)
+            ]
+            st_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+            rr_bad = run_cli("render", *args)
+            self.assertEqual(rr_bad.returncode, 0)
+            self.assertIn("16", rr_bad.stderr)
+            self.assertIn("no/such/file.py", rr_bad.stderr)
+            self.assertIn("8", rr_bad.stderr)
+            self.assertIn("unknown", rr_bad.stderr)
+            html_bad = out_html.read_text(encoding="utf-8")
+            self.assertNotIn("<script>alert(1)</script>", html_bad)
+            self.assertNotIn("javascript:alert(1)", html_bad)
+            self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html_bad)
+
+    def test_old_state_file_without_word_keys_scans_and_renders(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            init_fixture_repo(repo)
+            out_html = repo / "reports" / "masterplan.html"
+            st_path = repo / "reports" / "masterplan.state.json"
+            args = ["--repo", str(repo), "--out", str(out_html)]
+
+            run_cli("scan", *args)
+            old = json.loads(st_path.read_text(encoding="utf-8"))
+            old["scan"].pop("project_terms", None)
+            old["scan"].pop("word_sources", None)
+            old["narrative"].pop("vocabulary", None)
+            old["narrative"].pop("skill_matches", None)
+            st_path.write_text(json.dumps(old, indent=2), encoding="utf-8")
+
+            self.assertEqual(run_cli("status", *args).returncode, 0)
+            self.assertEqual(run_cli("render", *args).returncode, 0)
+            r_scan = run_cli("scan", *args)
+            self.assertEqual(r_scan.returncode, 0)
+            self.assertIn("words=needed", r_scan.stdout)
+
+    def test_relative_links_resolve_for_default_and_external_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo = tmp_path / "repo"
+            repo.mkdir()
+            init_fixture_repo(repo)
+            (repo / "CONTEXT.md").write_text("**Pipeline**:\nA fixed chain.\n", encoding="utf-8")
+
+            default_html = repo / "reports" / "masterplan.html"
+            ext_html = tmp_path / "elsewhere" / "nested" / "plan.html"
+
+            for out_html in (default_html, ext_html):
+                st_path = out_html.with_name(f"{out_html.stem}.state.json")
+                args = ["--repo", str(repo), "--out", str(out_html)]
+                self.assertEqual(run_cli("scan", *args).returncode, 0)
+                state = json.loads(st_path.read_text(encoding="utf-8"))
+                state["narrative"]["vocabulary"] = [{
+                    "term": "Incremental build",
+                    "group": "Build",
+                    "meaning": "Rebuilds only files whose inputs changed.",
+                    "say": "Add incremental build caching to src/core/engine.py.",
+                    "where": "src/core/engine.py",
+                    "source": "research/2026-10-01_pipelines.md:1",
+                }]
+                if out_html == default_html:
+                    state["narrative"]["research_notes"] = [{
+                        "title": "Existing relative note",
+                        "url": "../research/2026-10-01_pipelines.md",
+                        "takeaway": "Already relative to reports/.",
+                    }]
+                st_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+                rr = run_cli("render", *args)
+                self.assertEqual(rr.returncode, 0, rr.stderr)
+                html_out = out_html.read_text(encoding="utf-8")
+                hrefs = re.findall(r'href="([^"]+)"', html_out)
+                rel_hrefs = [h for h in hrefs if not h.startswith(("#", "http://", "https://"))]
+                self.assertTrue(rel_hrefs, f"Expected relative hrefs in {out_html}")
+                for h in rel_hrefs:
+                    self.assertNotIn(":1", h, f"Line suffix leaked into href: {h}")
+                    target = (out_html.parent / h).resolve()
+                    self.assertTrue(target.is_file(), f"Broken relative link {h} from {out_html} -> {target}")
+                # Label keeps :1
+                self.assertIn("research/2026-10-01_pipelines.md:1", html_out)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 ---
 name: masterplan
-description: Build and update one living HTML overview for a repo showing structure, research, workflow, skills, artifacts, progress, vision, and codebase improvements. Use on /masterplan or when asked for a single living project hub. Also use to create, stress-test or revise the project vision, including an optional VISION.md or STRATEGY.md Vision section. Also use for an architecture review, finding refactors, designing or improving a module's interface, a health check, or questions about how the code fits together, what uses a file and what a change could break.
+description: Build and update one living HTML overview for a repo showing structure, research, workflow, skills, vocabulary, artifacts, progress, vision, and codebase improvements. Use on /masterplan or when asked for a single living project hub. Also use to create, stress-test or revise the project vision, including an optional VISION.md or STRATEGY.md Vision section. Also use for an architecture review, finding refactors, designing or improving a module's interface, a health check, or questions about how the code fits together, what uses a file and what a change could break.
 ---
 
 # Masterplan
@@ -31,7 +31,11 @@ For a single question about the code, an architecture review, one module's inter
    - `vision_draft`: `identity`, `principles`, `non_goals`, `accept_when`, `resist_when`, and `approved_date` from step 3. An approved `VISION.md` or `STRATEGY.md` Vision section wins and is shown instead. No vision file is needed; write one only when the user agrees to it.
    - `flows`, `recent_work`, `health` and `health_checked`: follow `references/understanding.md`.
    - `improvements`: 3-5 candidates found with `references/improvements.md`, with `title`, `files`, `problem`, `solution`, `strength` (`Strong`, `Worth exploring`, `Speculative`), `enforcement` (`architecture`, `types`, `lint`, `test`, `docs`), `enforcement_detail`, optional `before` (list of real files or callers) and `after` (`{"module": "...", "internals": [...]}`), and `first: true` on one. Keep `problem` and `solution` under 35 words each.
-   - `agent_archived`: add entries (`kind`, `key`, `label`, `reason`, `date`) only when you explicitly judge a research brief superseded, a lesson resolved, or an improvement resolved/rejected. Never infer these from topic names alone.
+   - `vocabulary` and `skill_matches`: fill or refresh when `scan` prints `words=needed`.
+     - For `vocabulary` (12-16 items max): read `## Vocabulary` blocks in `research/*.md` first, then older briefs. Prefer field terms the owner probably does not know (including failure and cost words); never repeat `CONTEXT.md` terms (those render in the closed "Project words" drawer). Write `meaning` in plain words a non-specialist understands (never jargon explaining jargon), and leave out—or mark "unverified"—any claim a brief marks `[unverified]`. Each item has `term`, `group`, `meaning` (<=20 words), `say` (<=20 words, a plain line to paste to an agent), `where` (real file, module or task in this repo), `source` (path or URL), and optional `watch`. If the repo has no brief yet, run a short web search citing original URLs and offer `/research` at the end.
+     - For `skill_matches` (up to 8): pick from your own available skill list only skills with a concrete job in this repo (`name`, `kind`: `repo` | `global` | `gap`, `use_when` <=20 words; names only, never home-folder paths). Skip generic process skills; note real gaps, never install anything.
+     - Do not copy these words into `CLAUDE.md`, `AGENTS.md`, or `CONTEXT.md`.
+   - `agent_archived`: add entries (`kind`, `key`, `label`, `reason`, `date`) only when you explicitly judge a research brief superseded, a lesson resolved, a word stale (`kind: "word"`), or an improvement resolved/rejected. Never infer these from topic names alone.
 5. Render the page:
    `python -X utf8 <skill_dir>/scripts/cli.py render --repo <root> [--out <html_path>]`
    Fix any warnings printed to stderr.
