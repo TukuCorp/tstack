@@ -2,15 +2,15 @@
 window.TAH = {
   user: "tah-allotrope",
   url: "https://github.com/tah-allotrope",
-  start: "2025-12-29",
-  end: "2026-12-28",
-  fetched: "2026-12-28",
-  total: 1534,
+  start: "2025-12-31",
+  end: "2026-12-30",
+  fetched: "2026-12-30",
+  total: 1551,
   publicCommits: 47,
-  activeDays: 201,
+  activeDays: 203,
   spanDays: 365,
   maxDay: {"date": "2026-09-11", "count": 106},
-  streak: 40,
+  streak: 42,
   weeks: [
     ["2025-12-28", [0,0,0,0,0,0,0]],
     ["2026-01-04", [0,0,0,0,0,0,0]],
@@ -64,7 +64,7 @@ window.TAH = {
     ["2026-12-06", [12,9,15,5,4,8,27]],
     ["2026-12-13", [6,15,9,29,20,13,9]],
     ["2026-12-20", [9,6,9,8,13,92,87]],
-    ["2026-12-27", [9,0,0,0,0,0,0]]
+    ["2026-12-27", [9,11,6,0,0,0,0]]
   ]
 };
 /* END tah-allotrope calendar */
