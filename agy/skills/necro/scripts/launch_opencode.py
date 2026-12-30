@@ -65,6 +65,14 @@ def build_model_state(model_slug, user_model_json=None, allow_opencode=False, va
     }
 
 
+def lane_flags(current):
+    """OPENCODE_FLAGS with full Code Mode on (off in OpenCode releases): shell, files and web run as scripts in `execute`."""
+    flags = [f for f in (current or "").split(",") if f]
+    if not {"full_codemode", "-full_codemode"} & set(flags):
+        flags.append("full_codemode")
+    return ",".join(flags)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Launch an interactive OpenCode necro lane.")
     ap.add_argument("--model", default=DEFAULT_MODEL,
@@ -85,8 +93,10 @@ def main(argv=None):
 
     exe = resolve_opencode_exe()
     cmd = [exe, "--standalone", "--auto", "-p", a.prompt]
+    # No auto-update in lanes: closing one mid-update left opencode.exe a stub (2026-12-30).
+    lane_env = {"OPENCODE_FLAGS": lane_flags(os.environ.get("OPENCODE_FLAGS")), "OPENCODE_DISABLE_AUTOUPDATE": "1"}
     if a.dry_run:
-        print(json.dumps({"cmd": cmd, "model_state": state}, indent=2))
+        print(json.dumps({"cmd": cmd, "model_state": state, "env": lane_env}, indent=2))
         return 0
 
     tmp = tempfile.mkdtemp(prefix="necro-oc-")
@@ -96,6 +106,7 @@ def main(argv=None):
         (oc_state / "model.json").write_text(json.dumps(state), encoding="utf-8")
         env = os.environ.copy()
         env["XDG_STATE_HOME"] = tmp
+        env.update(lane_env)
         env["WIKI_NO_NOTE"] = "lane"  # lanes don't log to the wiki timeline; note.py honours this
         return subprocess.call(cmd, env=env)
     finally:

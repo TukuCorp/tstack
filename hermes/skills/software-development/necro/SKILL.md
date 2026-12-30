@@ -25,7 +25,7 @@ Four switches, read from the request before §1.
 
 | Switch | Values | Default |
 |---|---|---|
-| Agent | `--opencode`: OpenCode v2 (`--standalone --auto` via `scripts/launch_opencode.py`), direct to OpenCode Go, native `/goal`, `websearch`/`webfetch`. `--codex`: Codex (`--no-daemon`), routed through the local `opencodex` proxy. | opencode |
+| Agent | `--opencode`: OpenCode v2 (`--standalone --auto` via `scripts/launch_opencode.py`), direct to OpenCode Go, native `/goal`, web search and fetch, full Code Mode. `--codex`: Codex (`--no-daemon`), routed through the local `opencodex` proxy. | opencode |
 | Prompt | `--plain`: the lane gets "Read the brief … and execute it fully." `--goal`: the same text behind `/goal`, so the lane keeps going until the brief's "Done when" passes. | plain |
 | Code | `--code`: lanes edit code in a git repo, each in its own treehouse worktree and branch (§3b). Off: lanes write only their own output files in the project folder. | off |
 | Scale | normal: 2-3 lanes split by angle. `--horde` or `--horde=N`: 5-10 identical lanes, each on a shard of one item list (§1b). | normal |
@@ -84,6 +84,8 @@ MSYS_NO_PATHCONV=1 hc run --bg --name <lane> --cwd "<abs project dir>" --label h
   python -X utf8 "<skill dir>/scripts/launch_opencode.py" --model opencode-go/<model> \
   --prompt "[/goal ]Read the brief <prefix>-brief-<lane>.md in this folder and execute it fully. As your last action, send the report-back command it specifies."
 ```
+
+The wrapper turns on OpenCode's full Code Mode (`OPENCODE_FLAGS=full_codemode`, a work-in-progress flag that is off in releases): a lane runs shell, files and web as scripts inside `execute`. If it misbehaves, start the lane with `OPENCODE_FLAGS=-full_codemode`.
 
 Why the wrapper: full `opencode --standalone --auto` reports `working`/`idle` status to `hc` and supports `/goal`, whereas `opencode mini` leaves `hc get` `status: null` (breaking `hc wait --children all` and the stall watcher). Full `opencode` has no `-m` flag and reads its startup model from `$XDG_STATE_HOME/opencode/model.json`, so `launch_opencode.py` pins the model in an isolated temp state dir (preserving your `variant` settings) without mutating your real `model.json`. `--standalone` keeps `HC_TERMINAL_ID` and cleanup inside `hc`.
 

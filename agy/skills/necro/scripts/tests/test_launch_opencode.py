@@ -1,5 +1,6 @@
 """Tests for launch_opencode.py (model pinning, opencode-go guard, dry-run)."""
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -74,6 +75,23 @@ class LaunchOpencodeTests(unittest.TestCase):
         self.assertIn("--auto", out["cmd"])
         self.assertEqual(out["cmd"][-2:], ["-p", "/goal Read brief.md"])
         self.assertEqual(out["model_state"]["recent"][0]["modelID"], "glm-5.3-flash")
+
+    def test_lanes_run_in_full_code_mode_and_keep_other_flags(self):
+        def flags(value):
+            env = {k: v for k, v in os.environ.items() if k != "OPENCODE_FLAGS"}
+            if value:
+                env["OPENCODE_FLAGS"] = value
+            p = subprocess.run([sys.executable, "-X", "utf8", str(SCRIPTS / "launch_opencode.py"), "--prompt", "hi", "--dry-run"],
+                               capture_output=True, text=True, encoding="utf-8", env=env)
+            return json.loads(p.stdout)["env"]["OPENCODE_FLAGS"]
+        self.assertEqual(flags(None), "full_codemode")
+        self.assertEqual(flags("todo"), "todo,full_codemode")
+        self.assertEqual(flags("-full_codemode"), "-full_codemode")  # the user's opt-out wins
+
+    def test_lanes_never_auto_update_opencode(self):
+        p = subprocess.run([sys.executable, "-X", "utf8", str(SCRIPTS / "launch_opencode.py"), "--prompt", "hi", "--dry-run"],
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(json.loads(p.stdout)["env"].get("OPENCODE_DISABLE_AUTOUPDATE"), "1")
 
     def test_cli_exits_2_on_disallowed_provider(self):
         p = subprocess.run(
