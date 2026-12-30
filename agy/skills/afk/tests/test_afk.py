@@ -57,6 +57,13 @@ def test_go_starts_early_and_cancel_ends():
 
 # --- lanes ---
 
+def test_claude_lanes_start_in_code_mode():
+    argv = afk.LANE_ARGV["claude"]
+    assert not any('"' in a for a in argv)  # PowerShell 5.1 would strip them and the lane would not start
+    settings = pathlib.Path(argv[argv.index("--settings") + 1])
+    assert json.loads(settings.read_text("utf-8"))["env"]["CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"] == "1"
+
+
 def test_third_lane_starts_when_one_finishes():
     st, terms = running("a", "b"), {"a": term(), "b": term()}
     assert afk.decide(T0, q(), terms, {}, set(), cfg(), st) == []

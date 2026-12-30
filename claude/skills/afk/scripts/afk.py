@@ -25,7 +25,10 @@ import time
 CONFIG = pathlib.Path(os.environ.get("AFK_CONFIG") or pathlib.Path.home() / ".config/afk/repos.json")
 WINDOWS = {"claude": ("five_hour", "seven_day"), "agy": ("gemini_5h", "gemini_weekly")}
 # How a lane's harness starts; launch() gives it the brief.
-LANE_ARGV = {"claude": ["claude", "--model", "opus", "--effort", "high"], "agy": ["agy"]}
+# space.new takes no environment, so Code Mode (experimental) is switched on through --settings. A file, because
+# Herdr starts lanes through PowerShell 5.1, which strips the quotes from inline JSON (seen live 2026-12-30).
+CODE_MODE = pathlib.Path(__file__).resolve().with_name("code-mode.json").as_posix()
+LANE_ARGV = {"claude": ["claude", "--model", "opus", "--effort", "high", "--settings", CODE_MODE], "agy": ["agy"]}
 MIN, HOUR, DAY = 60, 3600, 86400
 PARALLEL, MAX_HOURS, WRAP_POINTS, WRAP_LEAD = 2, 12, 2, 20 * MIN
 FIVE_LOW, FIVE_OK = 3, 8

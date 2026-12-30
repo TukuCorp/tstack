@@ -6,7 +6,7 @@ argument-hint: "[stop level, e.g. 40] [repo ...] [--ban repo,repo]"
 
 # AFK
 
-You are the **boss**: you choose the work, write one brief per repo, start the run and close it out. `scripts/afk.py` (next to this file) does the rest without model calls: it scores repos, waits out the card, launches the lanes, watches quota and stops everything. Lanes run in the harness you are, and only that harness's quota is spent.
+You are the **boss**: you choose the work, write one brief per repo, start the run and close it out. `scripts/afk.py` (next to this file) does the rest without model calls: it scores repos, waits out the card, launches the lanes, watches quota and stops everything. Lanes run in the harness you are, and only that harness's quota is spent. Claude lanes start in Code Mode (experimental).
 
 The number is the **weekly level to stop at**, not points to spend: `/afk 40` stops when the week reads 40% used. No number means the current level plus 10, about one full five-hour window. The reading covers the whole account, so the owner's own use counts too.
 
@@ -77,4 +77,4 @@ Releases, tags, package publishing, force pushes, deleting data, one-way migrati
 {"root": "~/Downloads", "pool": ["picked by itself"], "named_only": ["client or personal, runs only when named"], "never": ["always refused"]}
 ```
 
-When the user says to add, move or drop a repo, edit that file. A repo in no list counts as `named_only`; `pick` lists those under `in_no_list`. An optional `"argv": {"claude": [...], "agy": [...]}` changes how lanes start.
+When the user says to add, move or drop a repo, edit that file. A repo in no list counts as `named_only`; `pick` lists those under `in_no_list`. An optional `"argv": {"claude": [...], "agy": [...]}` changes how lanes start; it replaces the whole default, so keep the `--settings` part to stay in Code Mode.
