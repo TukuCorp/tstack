@@ -35,6 +35,8 @@ FIVE_LOW, FIVE_OK = 3, 8
 IDLE_FIRST, IDLE_GAP = 10 * MIN, 30 * MIN
 BAD_WRAP, BAD_STOP, QUOTA_AGE = 5, 10, 10 * MIN
 PASS = 3 * MIN
+BOSS_TRIES = 11  # one per PASS, so 30 minutes
+RED = ("failure", "timed_out", "startup_failure")  # not "cancelled": a newer push cancels the older run
 
 WRAP_MSG = ("AFK WRAP UP ({why}). Start nothing new. Finish or park the current piece, merge and push only what passed "
             "review and checks, write your report, run the done command from your brief, then stop.")
@@ -208,6 +210,23 @@ def free():
     return {"ram_gb": round(m.b / 2**30, 1), "disk_gb": round(shutil.disk_usage(pathlib.Path.home()).free / 2**30, 1)}
 
 
+# --- GitHub ---
+
+def ci_runs(folder, since):
+    """(lines on red and unfinished runs on the default branch since then, links of workflows whose newest run is red)."""
+    try:
+        after = dt.datetime.fromtimestamp(since, dt.timezone.utc)
+        runs = json.loads(run(["gh", "run", "list", "--branch", default_branch(folder), "--created", f">={after:%Y-%m-%dT%H:%M:%SZ}",
+                               "--limit", "100", "--json", "databaseId,workflowName,status,conclusion,url"], folder))
+    except Exception as e:
+        return [f"GitHub runs not checked: {e}"], []
+    newest = {}
+    for r in runs:  # gh lists the newest first
+        newest.setdefault(r["workflowName"], r)
+    lines = [f"{r['conclusion'] or r['status']}: {r['workflowName']} {r['url']}" for r in runs if r["status"] != "completed" or r["conclusion"] in RED]
+    return lines or ["no red or unfinished GitHub runs"], [r["url"] for r in newest.values() if r["conclusion"] in RED]
+
+
 # --- the watcher ---
 
 def new_state(cfg):
@@ -216,7 +235,7 @@ def new_state(cfg):
 
 
 def decide(now, q, terms, done, flags, cfg, st):
-    """Pure apart from st. q: quota reading or None; terms: live lanes' {state, since}; done: {repo: result}.
+    """Pure apart from st. q: quota reading or None; terms: live lanes' {state, since, helper}; done: {repo: result}.
     Returns (launch|send|interrupt|kill|boss|end, repo or text, text) actions."""
     lanes = st["lanes"]
     if not st["started"]:
@@ -273,11 +292,14 @@ def decide(now, q, terms, done, flags, cfg, st):
         return acts
     for r in live:
         lane = lanes[r]
-        if state(r) in ("working", "unknown"):
+        helper = terms.get(r, {}).get("helper") and state(r) != "blocked"
+        if helper:  # it waits for a terminal it started, such as a coop peer; its idle time starts when that one stops
+            lane["helped"] = now
+        if helper or state(r) in ("working", "unknown"):
             if now - lane["last_msg"] >= IDLE_FIRST:  # really at work again, not just answering the reminder
                 lane["reminded"] = False
             continue
-        if now - max(terms[r]["since"], lane["last_msg"]) < (IDLE_GAP if lane["reminded"] else IDLE_FIRST):
+        if now - max(terms[r]["since"], lane["last_msg"], lane.get("helped", 0)) < (IDLE_GAP if lane["reminded"] else IDLE_FIRST):
             continue
         if lane["reminded"]:
             lane["status"] = "stalled"
@@ -304,6 +326,36 @@ def terminal(t):
     if d.get("state") != "live":
         return {"state": "gone", "since": 0}
     return {"state": (d.get("status") or {}).get("state", "unknown"), "since": (d.get("status_ms") or 0) / 1000}
+
+
+def helped_lanes():
+    """Terminals that have a child at work."""
+    return {t.get("parent") for t in json.loads(run(["hc", "ls"]))["terminals"] if t["state"] == "live" and t.get("status") == "working"} - {None}
+
+
+def tell_boss(cfg, msg):
+    if json.loads(run(["hc", "send", cfg["boss"], msg])).get("started") is False:  # typed in, but the chat did not pick it up
+        raise RuntimeError(f"{cfg['boss']} did not start on it")
+
+
+def finish(cfg, here, why, push, log):
+    """Tell the boss chat, then the owner's phone, then keep trying a stuck boss."""
+    for n in range(BOSS_TRIES):
+        if n:
+            time.sleep(PASS)
+        try:
+            tell_boss(cfg, f"afk: run over, {why}. Close out {here.as_posix()} as SKILL.md step 5 says.")
+            stuck = ""
+        except Exception as e:
+            log("FAILED end", e)
+            stuck = f" Its chat {cfg['boss']} is stuck: open it to get the report."
+        if push and not n:
+            try:
+                run(["hermes", "send", "-q", "-t", "push", push + stuck])
+            except Exception as e:
+                log("FAILED phone", e)
+        if not stuck or terminal(cfg["boss"])["state"] == "gone":
+            return
 
 
 def launch(cfg, here, repo):
@@ -350,24 +402,33 @@ def watch(here):
             q = None
             log("quota:", e)
         terms = {r: terminal(x["t"]) for r, x in st["lanes"].items() if x["t"] and x["status"] == "running"}
+        try:
+            helped = helped_lanes() if terms else set()
+        except Exception as e:
+            helped = set()
+            log("helpers:", e)
+        for r in terms:
+            terms[r]["helper"] = st["lanes"][r]["t"] in helped
         done = {f.stem: f.read_text("utf-8").strip() for f in here.glob("*.done")}
         acts = decide(time.time(), q, terms, done, flags, cfg, st)
-        log(f"5h left {q['five_left']}% week used {q['week_used']}%" if q else "no reading", {r: s["state"] for r, s in terms.items()}, [a[:2] for a in acts])
+        log(f"5h left {q['five_left']}% week used {q['week_used']}%" if q else "no reading", {r: s["state"] + "+helper" * s["helper"] for r, s in terms.items()}, [a[:2] for a in acts])
         for kind, who, text in acts:
             try:
                 if kind == "launch":
                     st["lanes"][who]["t"] = launch(cfg, here, who)
                 elif kind in ("send", "interrupt", "kill"):
                     run(["hc", kind, st["lanes"][who]["t"], *([text] if text else [])])
-                else:
-                    msg = f"afk: run over, {who}. Close out {here.as_posix()} as SKILL.md step 5 says." if kind == "end" else f"afk: {who}"
-                    run(["hc", "send", cfg["boss"], msg])
+                elif kind == "boss":
+                    tell_boss(cfg, f"afk: {who}")
             except Exception as e:
                 log("FAILED", kind, who, e)
                 if kind == "launch":  # never retry: the space may exist, and a second copy would fight the first
                     st["lanes"][who]["status"] = "failed"
         sp.write_text(json.dumps(st, indent=1), "utf-8")
-        if any(a[0] == "end" for a in acts):
+        end = next((a[1] for a in acts if a[0] == "end"), None)
+        if end:
+            week = f", week at {q['week_used']}%" if q else ""
+            finish(cfg, here, end, f"AFK run over: {end}{week}." if st["started"] else None, log)
             return
         time.sleep(PASS)
 
@@ -421,8 +482,18 @@ def main():
             return
         print((a.run / "state.json").read_text("utf-8"))
         print("\n".join((a.run / "watch.log").read_text("utf-8").splitlines()[-5:]))
+        cfg = json.loads((a.run / "run.json").read_text("utf-8"))
+        for r in cfg["repos"]:
+            print(f"{r}:", *ci_runs(cfg["folders"][r], cfg["created"])[0], sep="\n  ")
     else:
         name, text = (f"{a.repo}.done", a.result) if a.cmd == "done" else (a.cmd, "")
+        if a.cmd == "done":
+            cfg = json.loads((a.run / "run.json").read_text("utf-8"))
+            lines, red = ci_runs(cfg["folders"][a.repo], cfg["created"])
+            if red and a.result == "merged":
+                sys.exit(f"Not recorded: the newest GitHub run failed on the default branch: {', '.join(red)}. "
+                         "Fix or revert it and push, or use --result parked and say why in the report.")
+            print("Put these in your report:", *lines, sep="\n  ")
         (a.run / name).write_text(text, "utf-8")
         print("ok:", name)
 

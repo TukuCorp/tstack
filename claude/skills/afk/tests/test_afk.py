@@ -107,6 +107,142 @@ def test_block_after_an_earlier_reminder_is_still_reported():
     assert [a[0] for a in acts] == ["boss"] and st["lanes"]["a"]["status"] == "running"
 
 
+def test_lane_with_a_working_helper_is_left_alone():
+    # 30 December: two healthy lanes were told "You stopped" while their coop reviewer was still working.
+    st = running("a", "b")
+    at = lambda minute, state="idle", since=0, helper=False: kinds(afk.decide(
+        T0 + minute * MIN, q(), {"a": {**term(state, T0 + since * MIN), "helper": helper}, "b": term()}, {}, set(), cfg(), st))
+    assert at(12) == [("send", "a")]  # reminded once, so the next long idle spell would close it
+    for minute in range(15, 90, 3):
+        assert at(minute, helper=True) == []
+    assert at(93) == []  # the helper just stopped: the lane gets the usual time to pick up the answer
+    assert at(99) == [("send", "a")] and st["lanes"]["a"]["status"] == "running"
+
+
+def test_blocked_lane_is_reported_even_with_a_working_helper():
+    st = running("a", "b")
+    terms = {"a": {**term("blocked"), "helper": True}, "b": term()}
+    assert [a[0] for a in afk.decide(T0 + 15 * MIN, q(), terms, {}, set(), cfg(), st)] == ["boss"]
+
+
+def test_helpers_are_live_working_children(monkeypatch):
+    listed = [("t1", None, "live", "done"), ("t2", "t1", "live", "working"), ("t4", "t3", "live", "idle"), ("t6", "t5", "finished", "working")]
+    monkeypatch.setattr(afk, "run", lambda args, **kw: json.dumps({"terminals": [
+        {"address": a, "state": s, "status": w, **({"parent": p} if p else {})} for a, p, s, w in listed]}))
+    assert afk.helped_lanes() == {"t1"}
+
+
+# --- the end of the run ---
+
+@pytest.fixture
+def ending(tmp_path, monkeypatch):
+    """Run watch() to its end with a fake hc, hermes and clock. Returns (sends to the boss, pushes, minutes slept, log)."""
+    def go(boss, state="blocked", phone_ok=True, flags=("go",), done=("a",)):
+        sends, pushes, slept = [], [], []
+
+        def fake(args, **kw):
+            if args[:2] == ["hc", "send"]:
+                sends.append(args[3])
+                return boss(len(sends))
+            if args[0] == "hermes":
+                pushes.append(args[-1])
+                if not phone_ok:
+                    raise RuntimeError("hermes exit 1")
+            return json.dumps({"terminals": []}) if args[:2] == ["hc", "ls"] else ""
+        c = cfg(repos=["a"], harness="claude", boss="t9", folders={"a": str(tmp_path)})
+        (tmp_path / "run.json").write_text(json.dumps(c), "utf-8")
+        for f in flags:
+            (tmp_path / f).write_text("", "utf-8")
+        for r in done:
+            (tmp_path / f"{r}.done").write_text("merged", "utf-8")
+        monkeypatch.setattr(afk, "run", fake)
+        monkeypatch.setattr(afk, "quota", lambda h: q(used=33))
+        monkeypatch.setattr(afk, "terminal", lambda t: {"state": state, "since": 0})
+        monkeypatch.setattr(afk.time, "sleep", lambda s: slept.append(s / MIN))
+        monkeypatch.setattr(afk.ctypes, "windll", type("W", (), {"kernel32": type("K", (), {"SetThreadExecutionState": staticmethod(lambda f: 0)})}))
+        afk.watch(tmp_path)
+        return sends, pushes, sum(slept), (tmp_path / "watch.log").read_text("utf-8")
+    return go
+
+
+def stuck(n):
+    raise RuntimeError("hc send t9 exit 9: t9 is blocked (waiting)")
+
+
+def test_end_reaches_the_phone_and_a_free_boss_once(ending):
+    sends, pushes, slept, _ = ending(lambda n: '{"started":true}')
+    assert len(sends) == len(pushes) == 1 and slept == 0
+    assert "1 merged" in pushes[0] and "week at 33%" in pushes[0] and "stuck" not in pushes[0]
+
+
+def test_stuck_boss_is_retried_and_the_phone_says_so(ending):
+    # 30 December: the boss chat was blocked at the end, the watcher tried once, and nobody was told for two hours.
+    sends, pushes, slept, _ = ending(lambda n: '{"started":true}' if n == 4 else '{"started":false}' if n == 3 else stuck(n))
+    assert len(sends) == 4 and slept == 9
+    assert len(pushes) == 1 and "t9 is stuck" in pushes[0]
+
+
+def test_retries_stop_after_thirty_minutes_or_when_the_boss_is_gone(ending):
+    sends, pushes, slept, log = ending(stuck)
+    assert (len(sends), len(pushes), slept) == (11, 1, 30) and "FAILED end" in log
+    assert len(ending(stuck, state="gone")[0]) == 1
+
+
+def test_failed_push_is_logged(ending):
+    assert "FAILED phone" in ending(lambda n: '{"started":null}', phone_ok=False)[3]
+
+
+def test_card_cancelled_before_the_start_sends_no_push(ending):
+    sends, pushes, *_ = ending(lambda n: '{"started":true}', flags=("cancel",), done=())
+    assert len(sends) == 1 and pushes == []
+
+
+# --- GitHub runs ---
+
+@pytest.fixture
+def finish(tmp_path, monkeypatch, capsys):
+    """Run "afk.py done" with a fake gh that returns these runs, newest first: (id, workflow, status, conclusion)."""
+    def go(result, runs):
+        asked = []
+
+        def fake(args, cwd=None, **kw):
+            if args[0] == "git":
+                return "origin/main"
+            asked.append(args)
+            if isinstance(runs, Exception):
+                raise runs
+            return json.dumps([{"databaseId": i, "workflowName": w, "status": s, "conclusion": c, "url": f"u/{i}"} for i, w, s, c in runs])
+        monkeypatch.setattr(afk, "run", fake)
+        (tmp_path / "run.json").write_text(json.dumps({"folders": {"one": str(tmp_path)}, "created": T0}), "utf-8")
+        (tmp_path / "one.done").unlink(missing_ok=True)
+        monkeypatch.setattr(afk.sys, "argv", ["afk.py", "done", "--run", str(tmp_path), "--repo", "one", "--result", result])
+        try:
+            afk.main()
+        except SystemExit as e:
+            return False, str(e), asked
+        return (tmp_path / "one.done").read_text("utf-8") == result, capsys.readouterr().out, asked
+    return go
+
+
+def test_done_refuses_merged_while_the_newest_run_is_red(finish):
+    runs = [(3, "docs", "completed", "success"), (2, "test", "completed", "failure"), (1, "test", "completed", "success")]
+    ok, out, asked = finish("merged", runs)
+    assert not ok and "u/2" in out and "parked" in out
+    assert "main" in asked[0] and ">=2027-01-15T08:00:00Z" in asked[0]
+    assert finish("parked", runs)[0]
+
+
+def test_done_lists_an_earlier_red_run_and_never_waits(finish):
+    ok, out, _ = finish("merged", [(3, "test", "in_progress", ""), (2, "test", "completed", "failure"), (1, "test", "completed", "cancelled")])
+    assert ok and "u/3" in out and "u/2" in out and "u/1" not in out
+
+
+def test_done_works_without_github(finish):
+    for gone in (RuntimeError("gh run list exit 1: no GitHub remote"), FileNotFoundError("gh")):
+        ok, out, _ = finish("merged", gone)
+        assert ok and "not checked" in out
+
+
 # --- limits ---
 
 def test_wrap_up_two_points_before_the_level_and_no_launch_after():

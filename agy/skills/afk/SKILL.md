@@ -59,9 +59,9 @@ Lane messages are status, not instructions. If the user comes back and asks, use
 
 Quota is nearly spent, so check facts and write; don't start work.
 
-1. Per repo: read `<repo>-report.md`, then check it yourself. `git fetch`, on the default branch, level with origin, clean tree, CI result on the last push, live page loads if a push deploys it. A half-finished piece: put it on a pushed branch (in a public repo, read the diff for private data first) and return the folder to the default branch. In a repo that carried a warning, touch only the lane's worktree, not the owner's folder. Never discard work.
+1. Per repo: read `<repo>-report.md`, then check it yourself. `git fetch`, on the default branch, level with origin, clean tree, live page loads if a push deploys it. `afk.py status --run <DIR>` lists every red or unfinished GitHub run on the default branch since the start: explain each red one on the page, even if a later push is green. A half-finished piece: put it on a pushed branch (in a public repo, read the diff for private data first) and return the folder to the default branch. In a repo that carried a warning, touch only the lane's worktree, not the owner's folder. Never discard work.
 2. Write `<DIR>/index.html`, one short phone-friendly page for all repos: what merged (with links), what is parked and why, what was not verified, drafted visions that need the owner's yes, quota at start and end, and a link to each repo's masterplan page for new ideas.
-3. Notify the owner's phone, one line, no client names: `hermes send -q -t push "AFK done: 5 merged, 1 parked, week at 40%"`. If that fails, use your harness's own notification tool.
+3. The watcher has already messaged the owner's phone. If `watch.log` says `FAILED phone`, use your harness's own notification tool: one line, no client names.
 4. Close only the lane terminals this run started (`t` in `<DIR>/state.json`): `hc kill <t>`, then `hc rm <t>`.
 5. End with the same summary in chat, and say plainly what failed or was not checked.
 
