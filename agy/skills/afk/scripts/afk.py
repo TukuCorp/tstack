@@ -1,15 +1,19 @@
 """Mechanical half of /afk: score repos, start a run, watch quota, launch and stop lanes. No model calls.
 
   afk.py pick  --harness claude|agy [--level N] [--ban a,b] [repo ...]
-  afk.py start --run DIR --harness claude|agy [--level N] --repos a,b,c [--wait MIN] [--boss tN]
+  afk.py start --run DIR --harness claude|agy [--level N] --repos a,b,c [--reserves d,e] [--peer agy --peer-left N] [--wait MIN] [--boss tN]
   afk.py go | cancel | status --run DIR
-  afk.py done  --run DIR --repo NAME --result merged|parked|nothing
+  afk.py refill  --run DIR --lanes a.2,d | --none     (the boss answers a request for more work)
+  afk.py builder --run DIR                            (a lane asks which side builds its next task)
+  afk.py done  --run DIR --repo LANE --result merged|parked|nothing
   afk.py watch --run DIR        (started by "start"; do not run it by hand)
 
 Files in DIR: run.json (written once by start), state.json and watch.log (watcher only),
-go / cancel / <repo>.done (markers), <repo>.md (brief), <repo>-report.md (lane).
+go / cancel / <lane>.done / <lane>.refill / refill-none (markers), <lane>.md (brief), <lane>-report.md (lane).
+A repo's first lane is named after it; later ones are <repo>.2, <repo>.3.
 """
 import argparse
+import ast
 import concurrent.futures
 import ctypes
 import datetime as dt
@@ -30,12 +34,15 @@ WINDOWS = {"claude": ("five_hour", "seven_day"), "agy": ("gemini_5h", "gemini_we
 CODE_MODE = pathlib.Path(__file__).resolve().with_name("code-mode.json").as_posix()
 LANE_ARGV = {"claude": ["claude", "--model", "opus", "--effort", "high", "--settings", CODE_MODE], "agy": ["agy"]}
 MIN, HOUR, DAY = 60, 3600, 86400
-PARALLEL, MAX_HOURS, WRAP_POINTS, WRAP_LEAD = 2, 12, 2, 20 * MIN
+PARALLEL, MAX_HOURS, WRAP_LEAD = 2, 12, 20 * MIN
+# Points left when lanes are told to wrap up. Two agy lanes use a point in about 10 minutes, two Claude lanes in about 35 (30 and 31 December).
+WRAP_POINTS = {"claude": 1, "agy": 2}
 FIVE_LOW, FIVE_OK = 3, 8
 IDLE_FIRST, IDLE_GAP = 10 * MIN, 30 * MIN
 BAD_WRAP, BAD_STOP, QUOTA_AGE = 5, 10, 10 * MIN
 PASS = 3 * MIN
 BOSS_TRIES = 11  # one per PASS, so 30 minutes
+REFILL_WAIT, REFILL_TRIES = 30 * MIN, 2  # no answer in that time counts as "nothing found"; that many in a row end the run
 RED = ("failure", "timed_out", "startup_failure")  # not "cancelled": a newer push cancels the older run
 
 WRAP_MSG = ("AFK WRAP UP ({why}). Start nothing new. Finish or park the current piece, merge and push only what passed "
@@ -43,6 +50,10 @@ WRAP_MSG = ("AFK WRAP UP ({why}). Start nothing new. Finish or park the current 
 GO_MSG = "The five-hour limit has reset. Continue your brief where you left off; check git status first."
 IDLE_MSG = ("You stopped without running the done command. If work is left, continue your brief. "
             "If you are finished or stuck, write your report and run the done command.")
+PEER_MSG = "{peer} has nearly reached its quota floor. Let it finish what it is doing, give it no new task, and do the rest without it."
+ASK_MSG = ("refill. The run is below its target: {left} points of the week left to spend, {slots} free slot(s). Lanes so far: {lanes}. "
+           "Write the next brief as SKILL.md step 4 says.")
+ASK_AGAIN = " The last request brought nothing, so look further: every reserve repo, the masterplan improvements, the approved visions."
 
 
 def run(args, cwd=None, timeout=90):
@@ -77,9 +88,61 @@ def quota(harness):
 
 def pick_level(level, used):
     level = min(used + 10, 100) if level is None else level
-    if used >= level - WRAP_POINTS:
+    if used >= level - max(WRAP_POINTS.values()):
         sys.exit(f"Not started: the week is already {used}% used and the stop level is {level}%.")
     return level
+
+
+def builder(q, peer, cfg):
+    """Which side builds the next task: the one with more points left to spend."""
+    p = cfg.get("peer")
+    if not p:
+        return f"No peer in this run: build with {cfg['harness']}."
+    if not q or not peer:
+        return f"{p['harness'] if q else cfg['harness']}'s quota could not be read: build with {cfg['harness']}."
+    mine = cfg["level"] - q["week_used"]
+    theirs = 100 - peer["week_used"] - p["left"]
+    side = cfg["harness"]
+    if theirs <= WRAP_POINTS[p["harness"]]:
+        note = f" Give {p['harness']} no new task: it is at its floor."
+    elif peer["five_left"] < 10:
+        note = f" Leave {p['harness']} alone for now: its five-hour window is nearly empty."
+    else:
+        note, side = "", p["harness"] if theirs > mine else side
+    return f"{cfg['harness']} has {mine} points left to spend, {p['harness']} {theirs}: build with {side}.{note}"
+
+
+def result_line(cfg, used, peer=None):
+    """used: the highest week reading of the run, so an unreadable quota or a weekly reset at the end does not blur it."""
+    line = (f"used {used - cfg['week_used']} of {cfg['level'] - cfg['week_used']} points, "
+            f"target {'reached' if used >= cfg['level'] - WRAP_POINTS[cfg['harness']] else 'missed'}")
+    return line + (f"; {cfg['peer']['harness']} {100 - peer['week_used']}% left, floor {cfg['peer']['left']}%" if peer else "")
+
+
+def burn(cfg, harness):
+    """What past runs of this harness used, from their logs: one line per pass with the week's use and the running lanes."""
+    out = {"runs": 0, "points": 0, "lanes": 0, "lane_hours": 0.0}
+    for f in pathlib.Path(cfg["runs"]).expanduser().glob("afk-*/run.json"):
+        past, log, state = json.loads(f.read_text("utf-8")), f.with_name("watch.log"), f.with_name("state.json")
+        if past["harness"] != harness or not log.exists() or not state.exists():
+            continue
+        passes = re.findall(r"week used (\d+)% (\{.*?\}) \[", log.read_text("utf-8"))
+        lanes = sum(bool(x["t"]) for x in json.loads(state.read_text("utf-8"))["lanes"].values())
+        if passes and lanes:
+            out["runs"] += 1
+            out["points"] += max(0, max(int(p[0]) for p in passes) - past["week_used"])
+            out["lanes"] += lanes
+            out["lane_hours"] += sum(len(ast.literal_eval(p[1])) for p in passes) * PASS / HOUR
+    return out
+
+
+def forecast(past, lanes, points):
+    if past["points"] <= 0 or not past["lane_hours"]:
+        return f"Forecast: no past runs to go by; {points} points to spend."
+    each, rate = past["points"] / past["lanes"], past["points"] / past["lane_hours"] * PARALLEL
+    line = (f"Forecast: past lanes used {each:.1f} points each, so {lanes} lanes use about {lanes * each:.0f} of {points} points. "
+            f"All of it takes about {points / rate:.1f} hours with {PARALLEL} lanes at work.")
+    return line + (" This card is too small by itself: put more work in the briefs, and expect refills." if lanes * each < 1.5 * points else "")
 
 
 # --- picking repos ---
@@ -93,6 +156,10 @@ def config():
 
 def folder(cfg, name):
     return pathlib.Path(cfg["root"]).expanduser() / name
+
+
+def repo_of(cfg, lane):
+    return lane if lane in cfg["folders"] else lane.rpartition(".")[0]
 
 
 def trusted(harness, d):
@@ -147,9 +214,11 @@ def last_runs(cfg):
     for f in pathlib.Path(cfg["runs"]).expanduser().glob("afk-*/run.json"):
         state = f.with_name("state.json")
         if state.exists():  # none when the run was cancelled on the card
-            created = json.loads(f.read_text("utf-8"))["created"]
+            past = json.loads(f.read_text("utf-8"))
+            created = past["created"]
             for name, lane in json.loads(state.read_text("utf-8"))["lanes"].items():
                 if lane["t"]:
+                    name = repo_of(past, name)
                     out[name] = max(out.get(name, 0), created)
     return out
 
@@ -229,14 +298,19 @@ def ci_runs(folder, since):
 
 # --- the watcher ---
 
+def new_lane():
+    return {"status": "queued", "t": None, "reminded": False, "last_msg": 0}
+
+
 def new_state(cfg):
     return {"started": None, "deadline": None, "wrapped": None, "limited": False, "bad": 0,
-            "lanes": {r: {"status": "queued", "t": None, "reminded": False, "last_msg": 0} for r in cfg["repos"]}}
+            "ask": None, "empty": 0, "ended": 0, "peer_off": False, "peak": cfg["week_used"], "lanes": {r: new_lane() for r in cfg["repos"]}}
 
 
-def decide(now, q, terms, done, flags, cfg, st):
-    """Pure apart from st. q: quota reading or None; terms: live lanes' {state, since, helper}; done: {repo: result}.
-    Returns (launch|send|interrupt|kill|boss|end, repo or text, text) actions."""
+def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
+    """Pure apart from st. q: quota reading or None; terms: live lanes' {state, since, helper}; done: {lane: result};
+    more: every lane the boss has added; peer: the second quota or None.
+    Returns (launch|send|interrupt|kill|boss|ask|end, lane or text, text) actions."""
     lanes = st["lanes"]
     if not st["started"]:
         if "cancel" in flags:
@@ -252,6 +326,10 @@ def decide(now, q, terms, done, flags, cfg, st):
         elif lane["status"] == "running" and terms.get(r, {}).get("state") == "gone":
             lane["status"] = "gone"
             acts.append(("boss", f"{r}: its terminal is gone and it left no done marker.", ""))
+    for r in more:
+        if r not in lanes:
+            lanes[r] = new_lane()
+            st["ask"], st["empty"] = None, 0
     live = [r for r, lane in lanes.items() if lane["status"] == "running"]
 
     def state(r):
@@ -262,13 +340,14 @@ def decide(now, q, terms, done, flags, cfg, st):
         acts.append(("send", r, text))
 
     st["bad"] = 0 if q else st["bad"] + 1
+    st["peak"] = max(st["peak"], q["week_used"] if q else 0)
     stop = (f"level reached, {q['week_used']}% of the week used" if q and q["week_used"] >= cfg["level"]
             else "time is up" if now >= st["deadline"]
             else "quota could not be read for 30 minutes" if st["bad"] >= BAD_STOP else None)
     if stop:
         return acts + [("interrupt", r, "") for r in live if state(r) == "working"] + [("end", stop, "")]
     if not st["wrapped"]:
-        st["wrapped"] = (f"{q['week_used']}% of the week used, stop level {cfg['level']}%" if q and q["week_used"] >= cfg["level"] - WRAP_POINTS
+        st["wrapped"] = (f"{q['week_used']}% of the week used, stop level {cfg['level']}%" if q and q["week_used"] >= cfg["level"] - WRAP_POINTS[cfg["harness"]]
                          else "the time limit is close" if now >= st["deadline"] - WRAP_LEAD
                          else "quota cannot be read" if st["bad"] >= BAD_WRAP
                          else "stopped by the owner" if "cancel" in flags else None)
@@ -276,14 +355,28 @@ def decide(now, q, terms, done, flags, cfg, st):
             for r in live:
                 if state(r) != "blocked":
                     tell(r, WRAP_MSG.format(why=st["wrapped"]))
-    if not live and (st["wrapped"] or all(x["status"] != "queued" for x in lanes.values())):
+    ended = sum(x["status"] not in ("queued", "running") for x in lanes.values())
+    if ended != st["ended"]:  # its report may hold new work, so an earlier "nothing found" no longer counts
+        st["ended"], st["empty"] = ended, 0
+    silent = st["ask"] and q and q["five_left"] > FIVE_LOW and not st["limited"] and now - st["ask"]["at"] >= REFILL_WAIT
+    if st["ask"] and ("refill-none" in flags or silent):
+        st["ask"], st["empty"] = None, st["empty"] + 1
+        st["why"] = "no new brief came" if silent else "no more work worth doing was found"
+    queued = [r for r, x in lanes.items() if x["status"] == "queued"]
+    if not live and (st["wrapped"] or (not queued and st["empty"] >= REFILL_TRIES)):
         results = [done.get(r) or x["status"] for r, x in lanes.items()]
         count = ", ".join(f"{results.count(k)} {k}" for k in dict.fromkeys(results))
-        return acts + [("end", f"{st['wrapped'] or 'nothing left to run'} ({count})", "")]
+        return acts + [("end", f"{st['wrapped'] or st['why']} ({count})", "")]
+    if peer and not st["peer_off"] and 100 - peer["week_used"] <= cfg["peer"]["left"] + WRAP_POINTS[cfg["peer"]["harness"]]:
+        st["peer_off"] = True
+        for r in live:
+            if state(r) != "blocked":
+                tell(r, PEER_MSG.format(peer=cfg["peer"]["harness"]))
     if q and q["five_left"] <= FIVE_LOW:
         st["limited"] = True
     elif q and q["five_left"] >= FIVE_OK and st["limited"]:
         st["limited"] = False
+        st["ask"] = None  # the boss spends the same quota, so it could not answer: ask again
         for r in live:
             lanes[r]["reminded"] = False
             if state(r) not in ("working", "blocked"):
@@ -311,10 +404,22 @@ def decide(now, q, terms, done, flags, cfg, st):
             tell(r, IDLE_MSG)
         lane["reminded"] = True
     if not st["wrapped"]:
-        slots = PARALLEL - sum(x["status"] == "running" for x in lanes.values())
-        for r in [r for r, x in lanes.items() if x["status"] == "queued"][:max(slots, 0)]:
+        busy = [repo_of(cfg, r) for r, x in lanes.items() if x["status"] == "running"]
+        for r in queued:
+            repo = repo_of(cfg, r)
+            if len(busy) >= PARALLEL or repo in busy:
+                continue
+            # One agent per folder: the finished lane's terminal goes before the repo's next one starts.
+            acts += [("kill", x, "") for x in lanes if x != r and repo_of(cfg, x) == repo and lanes[x]["t"] and lanes[x]["status"] == "done"][-1:]
             lanes[r].update(status="running", last_msg=now)
+            busy.append(repo)
             acts.append(("launch", r, ""))
+        free_slots = PARALLEL - len(busy)
+        idle_repo = any(r not in busy for r in cfg["folders"])  # a repo with a running lane cannot take a second one
+        if st["ended"] and free_slots and idle_repo and st["empty"] < REFILL_TRIES and not any(x["status"] == "queued" for x in lanes.values()) and not (st["ask"] or {}).get("sent"):
+            st["ask"] = {"at": (st["ask"] or {"at": now})["at"], "sent": True}
+            so_far = ", ".join(f"{r} {done.get(r) or x['status']}" for r, x in lanes.items())
+            acts.append(("ask", ASK_MSG.format(left=cfg["level"] - q["week_used"], slots=free_slots, lanes=so_far) + ASK_AGAIN * bool(st["empty"]), ""))
     return acts
 
 
@@ -361,7 +466,7 @@ def finish(cfg, here, why, push, log):
 def launch(cfg, here, repo):
     task = (f"Read {(here / (repo + '.md')).as_posix()} first. It is the full brief from the owner: goal, tasks in order, limits, landing and "
             "report. Do the tasks in order, through to merge and push to the default branch as it describes. The owner is away: no questions.")
-    spec = {"name": repo, "folder": cfg["folders"][repo], "argv": cfg["argv"], "focus": False}
+    spec = {"name": repo, "folder": cfg["folders"][repo_of(cfg, repo)], "argv": cfg["argv"], "focus": False}
     if cfg["harness"] == "claude":
         spec["task"] = task
     t = json.loads(run(["herdr-app", "do", "space.new", json.dumps(spec)]))["terminal"]
@@ -401,6 +506,11 @@ def watch(here):
         except Exception as e:
             q = None
             log("quota:", e)
+        try:
+            peer = quota(cfg["peer"]["harness"]) if cfg.get("peer") else None
+        except Exception as e:
+            peer = None
+            log("peer quota:", e)
         terms = {r: terminal(x["t"]) for r, x in st["lanes"].items() if x["t"] and x["status"] == "running"}
         try:
             helped = helped_lanes() if terms else set()
@@ -410,25 +520,33 @@ def watch(here):
         for r in terms:
             terms[r]["helper"] = st["lanes"][r]["t"] in helped
         done = {f.stem: f.read_text("utf-8").strip() for f in here.glob("*.done")}
-        acts = decide(time.time(), q, terms, done, flags, cfg, st)
-        log(f"5h left {q['five_left']}% week used {q['week_used']}%" if q else "no reading", {r: s["state"] + "+helper" * s["helper"] for r, s in terms.items()}, [a[:2] for a in acts])
+        if (here / "refill-none").exists():
+            flags.add("refill-none")
+            (here / "refill-none").unlink()
+        more = [f.stem for f in sorted(here.glob("*.refill"), key=lambda f: f.stat().st_mtime)]
+        acts = decide(time.time(), q, terms, done, flags, cfg, st, more, peer)
+        log(f"5h left {q['five_left']}% week used {q['week_used']}%" if q else "no reading", {r: s["state"] + "+helper" * s["helper"] for r, s in terms.items()}, [a[:2] for a in acts],
+            f"{cfg['peer']['harness']} left {100 - peer['week_used']}%" if peer else "")
         for kind, who, text in acts:
             try:
                 if kind == "launch":
                     st["lanes"][who]["t"] = launch(cfg, here, who)
                 elif kind in ("send", "interrupt", "kill"):
                     run(["hc", kind, st["lanes"][who]["t"], *([text] if text else [])])
-                elif kind == "boss":
-                    tell_boss(cfg, f"afk: {who}")
+                elif kind in ("boss", "ask"):
+                    tell_boss(cfg, f"afk: {who}" + f" Run folder: {here.as_posix()}" * (kind == "ask"))
             except Exception as e:
                 log("FAILED", kind, who, e)
                 if kind == "launch":  # never retry: the space may exist, and a second copy would fight the first
                     st["lanes"][who]["status"] = "failed"
+                if kind == "ask":
+                    st["ask"]["sent"] = False
         sp.write_text(json.dumps(st, indent=1), "utf-8")
         end = next((a[1] for a in acts if a[0] == "end"), None)
         if end:
-            week = f", week at {q['week_used']}%" if q else ""
-            finish(cfg, here, end, f"AFK run over: {end}{week}." if st["started"] else None, log)
+            if st["started"]:
+                end = f"{result_line(cfg, st['peak'], peer)}: {end}"
+            finish(cfg, here, end, f"AFK run over, {end}." if st["started"] else None, log)
             return
         time.sleep(PASS)
 
@@ -444,6 +562,9 @@ def main():
     s = sub.add_parser("start")
     s.add_argument("--boss", default=os.environ.get("HC_TERMINAL_ID"))
     s.add_argument("--repos", required=True)
+    s.add_argument("--reserves", default="")
+    s.add_argument("--peer", choices=WINDOWS)
+    s.add_argument("--peer-left", type=int)
     s.add_argument("--wait", type=float, default=10)
     for x in (p, s):
         x.add_argument("--harness", choices=WINDOWS, required=True)
@@ -451,28 +572,58 @@ def main():
     d = sub.add_parser("done")
     d.add_argument("--repo", required=True)
     d.add_argument("--result", choices=("merged", "parked", "nothing"), required=True)
-    for x in (s, d, *(sub.add_parser(c) for c in ("go", "cancel", "status", "watch"))):
+    f = sub.add_parser("refill")
+    answer = f.add_mutually_exclusive_group(required=True)
+    answer.add_argument("--lanes")
+    answer.add_argument("--none", action="store_true")
+    for x in (s, d, f, *(sub.add_parser(c) for c in ("go", "cancel", "status", "builder", "watch"))):
         x.add_argument("--run", type=lambda p: pathlib.Path(p).expanduser().resolve(), required=True)
     a = ap.parse_args()
 
     if a.cmd == "pick":
         q = quota(a.harness)
-        print(json.dumps({"quota": q, "level": pick_level(a.level, q["week_used"]), "free": free(),
+        level = pick_level(a.level, q["week_used"])
+        print(json.dumps({"quota": q, "level": level, "free": free(), "forecast": forecast(burn(config(), a.harness), 3, level - q["week_used"]),
                           **scan(a.harness, a.names, a.ban.split(","))}, indent=1))
     elif a.cmd == "start":
+        if bool(a.peer) != (a.peer_left is not None) or a.peer == a.harness:
+            sys.exit("Not started: --peer names the other harness and needs --peer-left.")
         cfg, q, names = config(), quota(a.harness), a.repos.split(",")
+        reserves = [n for n in a.reserves.split(",") if n and n not in names]
         level = pick_level(a.level, q["week_used"])
-        bad = {n: blocker(a.harness, cfg, n) for n in names}
+        bad = {n: blocker(a.harness, cfg, n) for n in [*names, *reserves]}
         bad = {n: w for n, w in bad.items() if w} | {n: "no brief" for n in names if not (a.run / f"{n}.md").exists()}
         if bad or len(names) > 3 or not a.boss:
             sys.exit(f"Not started: {bad or ('at most 3 repos' if a.boss else 'HC_TERMINAL_ID is empty, so this is not a Herdr terminal')}")
         (a.run / "run.json").write_text(json.dumps({
             "harness": a.harness, "level": level, "week_used": q["week_used"], "week_resets": q["week_resets"], "boss": a.boss, "repos": names,
-            "folders": {n: folder(cfg, n).as_posix() for n in names}, "argv": cfg.get("argv", {}).get(a.harness, LANE_ARGV[a.harness]),
+            "reserves": reserves, "peer": {"harness": a.peer, "left": a.peer_left} if a.peer else None,
+            "folders": {n: folder(cfg, n).as_posix() for n in [*names, *reserves]}, "argv": cfg.get("argv", {}).get(a.harness, LANE_ARGV[a.harness]),
             "created": time.time(), "start_at": time.time() + a.wait * MIN}, indent=1), "utf-8")
         name = "watch-" + re.sub(r"[^a-z0-9_-]", "-", a.run.name.lower())[:26]
         print(run(["hc", "run", "--bg", "--rm", "--no-notify", "--outlive-parent", "--name", name, "--cwd", str(a.run), "--",
                    sys.executable, "-X", "utf8", str(pathlib.Path(__file__).resolve()), "watch", "--run", str(a.run)]))
+        print(forecast(burn(cfg, a.harness), len(names), level - q["week_used"]))
+    elif a.cmd == "refill":
+        cfg = json.loads((a.run / "run.json").read_text("utf-8"))
+        lanes = [] if a.none else a.lanes.split(",")
+        for n in lanes:
+            why = ("not on the card" if repo_of(cfg, n) not in cfg["folders"] else "no brief" if not (a.run / f"{n}.md").exists()
+                   else "already used, take the next number" if n in cfg["repos"] or (a.run / f"{n}.refill").exists() else None)
+            if why:
+                sys.exit(f"Nothing added: {n}: {why}.")
+        for name in [f"{n}.refill" for n in lanes] or ["refill-none"]:
+            (a.run / name).write_text("", "utf-8")
+            print("ok:", name)
+    elif a.cmd == "builder":
+        cfg = json.loads((a.run / "run.json").read_text("utf-8"))
+
+        def reading(harness):
+            try:
+                return quota(harness)
+            except Exception:  # a lane must get an answer even while quota-axi is rate limited
+                return None
+        print(builder(reading(cfg["harness"]), reading(cfg["peer"]["harness"]) if cfg["peer"] else None, cfg))
     elif a.cmd == "watch":
         watch(a.run)
     elif a.cmd == "status":
@@ -483,13 +634,16 @@ def main():
         print((a.run / "state.json").read_text("utf-8"))
         print("\n".join((a.run / "watch.log").read_text("utf-8").splitlines()[-5:]))
         cfg = json.loads((a.run / "run.json").read_text("utf-8"))
-        for r in cfg["repos"]:
+        st = json.loads((a.run / "state.json").read_text("utf-8"))
+        if "peak" in st:
+            print(result_line(cfg, st["peak"]))
+        for r in dict.fromkeys(repo_of(cfg, n) for n, x in st["lanes"].items() if x["t"]):
             print(f"{r}:", *ci_runs(cfg["folders"][r], cfg["created"])[0], sep="\n  ")
     else:
         name, text = (f"{a.repo}.done", a.result) if a.cmd == "done" else (a.cmd, "")
         if a.cmd == "done":
             cfg = json.loads((a.run / "run.json").read_text("utf-8"))
-            lines, red = ci_runs(cfg["folders"][a.repo], cfg["created"])
+            lines, red = ci_runs(cfg["folders"][repo_of(cfg, a.repo)], cfg["created"])
             if red and a.result == "merged":
                 sys.exit(f"Not recorded: the newest GitHub run failed on the default branch: {', '.join(red)}. "
                          "Fix or revert it and push, or use --result parked and say why in the report.")

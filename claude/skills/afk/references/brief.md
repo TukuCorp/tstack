@@ -1,6 +1,6 @@
 # Lane brief template
 
-Copy everything below the line into `<DIR>/<repo>.md` and fill the `<...>` slots. Keep the rules as they are.
+Copy everything below the line into `<DIR>/<repo>.md` and fill the `<...>` slots. Keep the rules as they are. Drop the section "Coop in this run" unless the user asked for coop. A repo's later lanes are named `<repo>.2`, `<repo>.3`: use that name for the brief file, the report and `--repo`.
 
 ---
 
@@ -13,17 +13,22 @@ Copy everything below the line into `<DIR>/<repo>.md` and fill the `<...>` slots
 ## Tasks, in order
 1. **<planned item>.** <what to change>. Check: <command or observation that proves it>
 2. ...
-3. **One new feature, only when the planned items are merged or parked:** <feature>. It serves this line of the vision: "<line>". Check: <...>
+3. **New features, only when the planned items are merged or parked:** <feature>. It serves this line of the vision: "<line>". Check: <...>. Add more in the same form while the approved vision calls for them.
 
 ## Limits special to this repo
 <private data, slow suites, generated files, pull requests only, branches to leave alone>
 
+## Coop in this run
+- Each task that changes code or public text is a coop run with `--review`; no labor lanes, no split. Keep one peer for the whole lane, named `coop-<peer>-<slug>`, in your own tab, at the tier in coop's table. End it when the lane is finished.
+- Before each task run `python -X utf8 "<skill dir>/scripts/afk.py" builder --run <DIR>` and pass the side it names as `--build`. If it says to give the peer no new task or to leave it alone, do that task without the peer: build it yourself and let one fresh read-only subagent review. The report says which pieces the peer did not touch. This replaces coop's "no substitution" rule for this run.
+- The owner's request includes the merge and the push, so coop does not stop to ask. Leave `.coop/` out of every commit.
+
 ## Rules for this run
 - The owner is away and has approved this run through to merge and push. No questions: take the conventional option, note the assumption in the report, park what truly needs them.
-- **Vision:** if the repo has no approved vision, or it no longer matches the code, draft or update it first with your masterplan skill in unattended mode: evidence from the repo, answers saved as guesses, `approved_date` left empty. You may build the one feature against that draft. Say in the report that the vision is a draft.
+- **Vision:** if the repo has no approved vision, or it no longer matches the code, draft or update it first with your masterplan skill in unattended mode: evidence from the repo, answers saved as guesses, `approved_date` left empty. You may build one feature against that draft. Say in the report that the vision is a draft.
 - **Ideas you do not build** go into the masterplan page: add them to `narrative.improvements`, then render the page. In a public repo, don't commit the masterplan page or state.
 - **Start from the latest main:** `git fetch`, then `git pull --ff-only` on the default branch. If the limits above give you your own worktree, make it from the default branch on origin instead and do everything there, landing included.
-- **Small pieces, each merged on its own.** For each: branch, failing test first, build, run the repo's checks. Then one fresh read-only subagent of your own harness reviews the diff for correctness and tries to prove it wrong. Fix real findings and run the checks again. At most one subagent at a time; no coop, no necro.
+- **Small pieces, each merged on its own.** For each: branch, failing test first, build, run the repo's checks. Then the coop peer, or without coop one fresh read-only subagent of your own harness, reviews the diff for correctness and tries to prove it wrong. Fix real findings and run the checks again. At most one subagent at a time; no necro, and no coop unless this brief has a section on it.
 - **Landing:** when review and checks pass, look at the staged diff, commit, merge into the default branch locally and push. Fetch first; if main moved, merge it in and rerun the checks. Never force. If the repo takes changes only through pull requests, follow that; if its gate needs another agent, leave the pull request open and report it.
 - **Deploys:** if a push deploys, open the live page afterwards. If it is broken, revert the commit and push. The done command refuses `merged` while the newest GitHub run is red, and lists earlier red and unfinished runs: put those in the report, don't wait for them.
 - **Public or unknown visibility (<visibility>):** before every push, read the diff for private data: client, supplier or personal names, emails, keys, real figures from private files. If in doubt, don't push it; park it.
@@ -36,6 +41,6 @@ Copy everything below the line into `<DIR>/<repo>.md` and fill the `<...>` slots
 
 ## Output
 - Before you start: a dated section in the repo's `activeContext.md` with the tasks, ticked as you go, results at the end.
-- `<DIR>/<repo>-report.md`, short and plain, updated after each piece: merged (commit links), proof (commands and output), parked and why, not verified, assumptions, ideas added to the masterplan.
+- `<DIR>/<repo>-report.md`, short and plain, updated after each piece: merged (commit links), proof (commands and output), parked and why, not verified, assumptions, ideas added to the masterplan, and **work left**: what this repo still needs that a next lane could do without the owner.
 - Last action, always, when finished, wrapped up or stuck. End on the default branch, level with origin (own worktree: remove it once its work is pushed), then run:
   `python -X utf8 "<skill dir>/scripts/afk.py" done --run <DIR> --repo <repo> --result <merged|parked|nothing>`
