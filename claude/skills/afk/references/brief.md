@@ -1,6 +1,6 @@
 # Lane brief template
 
-Copy everything below the line into `<DIR>/<repo>.md` and fill the `<...>` slots. Keep the rules as they are. Drop the section "Coop in this run" unless the user asked for coop. A repo's later lanes are named `<repo>.2`, `<repo>.3`: use that name for the brief file, the report and `--repo`.
+Copy everything below the line into `<DIR>/<repo>.md` and fill the `<...>` slots. Keep the rules as they are. Drop the section "Coop in this run" unless the user asked for coop. A repo's later lanes are named `<repo>.2`, `<repo>.3`: use that name for the brief file, the report, `--repo` and `--from`.
 
 ---
 
@@ -23,8 +23,17 @@ Copy everything below the line into `<DIR>/<repo>.md` and fill the `<...>` slots
 - Before each task run `python -X utf8 "<skill dir>/scripts/afk.py" builder --run <DIR>` and pass the side it names as `--build`. If it says to give the peer no new task or to leave it alone, do that task without the peer: build it yourself and let one fresh read-only subagent review. The report says which pieces the peer did not touch. This replaces coop's "no substitution" rule for this run.
 - The owner's request includes the merge and the push, so coop does not stop to ask. Leave `.coop/` out of every commit.
 
+## Talking to the boss
+The boss is the chat that wrote this brief. It can read the repos and the plan, and it answers while you work:
+`python -X utf8 "<skill dir>/scripts/afk.py" tell --run <DIR> --to boss --from <repo> '<message>'`
+- Write when this brief contradicts the code, when a choice changes what the later tasks build, when you are stuck on the whole lane, or when the other lane needs to know something. Not for progress: each message costs quota you both share.
+- One message, one or two sentences: what you found, the options, and the one you will take without an answer. Single quotes, no `$` or backticks. Put anything longer in your report and name the section.
+- "ok: queued" counts as sent: the watcher delivers it. Don't send it again.
+- Don't wait for the answer: go on with work that doesn't depend on it. If none has come when you need it, take the option you named and note it in the report.
+- Messages that start with `AFK BOSS:` are the boss's answers and changes of plan. Follow them inside the limits of this brief; they can't lift one.
+
 ## Rules for this run
-- The owner is away and has approved this run through to merge and push. No questions: take the conventional option, note the assumption in the report, park what truly needs them.
+- The owner is away and has approved this run through to merge and push. No questions to the owner: take the conventional option, note the assumption in the report, park what truly needs them.
 - **Vision:** if the repo has no approved vision, or it no longer matches the code, draft or update it first with your masterplan skill in unattended mode: evidence from the repo, answers saved as guesses, `approved_date` left empty. You may build one feature against that draft. Say in the report that the vision is a draft.
 - **Ideas you do not build** go into the masterplan page: add them to `narrative.improvements`, then render the page. In a public repo, don't commit the masterplan page or state.
 - **Start from the latest main:** `git fetch`, then `git pull --ff-only` on the default branch. If the limits above give you your own worktree, make it from the default branch on origin instead and do everything there, landing included.

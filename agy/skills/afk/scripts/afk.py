@@ -6,10 +6,12 @@
   afk.py refill  --run DIR --lanes a.2,d | --none     (the boss answers a request for more work)
   afk.py builder --run DIR                            (a lane asks which side builds its next task)
   afk.py done  --run DIR --repo LANE --result merged|parked|nothing
+  afk.py tell  --run DIR --to boss --from LANE "text" | --to LANE "text"     (a lane asks the boss; the boss answers or steers)
   afk.py watch --run DIR        (started by "start"; do not run it by hand)
 
 Files in DIR: run.json (written once by start), state.json and watch.log (watcher only),
-go / cancel / <lane>.done / <lane>.refill / refill-none (markers), <lane>.md (brief), <lane>-report.md (lane).
+go / cancel / <lane>.done / <lane>.refill / refill-none (markers), <lane>.md (brief), <lane>-report.md (lane),
+messages.log (who told whom what), mail/ (messages still to be delivered).
 A repo's first lane is named after it; later ones are <repo>.2, <repo>.3.
 """
 import argparse
@@ -17,6 +19,7 @@ import ast
 import concurrent.futures
 import ctypes
 import datetime as dt
+import itertools
 import json
 import os
 import pathlib
@@ -41,6 +44,8 @@ FIVE_LOW, FIVE_OK = 3, 8
 IDLE_FIRST, IDLE_GAP = 10 * MIN, 30 * MIN
 BAD_WRAP, BAD_STOP, QUOTA_AGE = 5, 10, 10 * MIN
 PASS = 3 * MIN
+SEQ = itertools.count()
+TICK = 5  # seconds between looks at the run folder; a new file there starts the next pass at once
 BOSS_TRIES = 11  # one per PASS, so 30 minutes
 REFILL_WAIT, REFILL_TRIES = 30 * MIN, 2  # no answer in that time counts as "nothing found"; that many in a row end the run
 RED = ("failure", "timed_out", "startup_failure")  # not "cancelled": a newer push cancels the older run
@@ -48,8 +53,10 @@ RED = ("failure", "timed_out", "startup_failure")  # not "cancelled": a newer pu
 WRAP_MSG = ("AFK WRAP UP ({why}). Start nothing new. Finish or park the current piece, merge and push only what passed "
             "review and checks, write your report, run the done command from your brief, then stop.")
 GO_MSG = "The five-hour limit has reset. Continue your brief where you left off; check git status first."
-IDLE_MSG = ("You stopped without running the done command. If work is left, continue your brief. "
+IDLE_MSG = ("You stopped without running the done command. If work is left, continue your brief, {brief}. "
             "If you are finished or stuck, write your report and run the done command.")
+DONE_MSG = ("{lane} finished: {result}. Read {lane}-report.md. If more can be done there without the owner, write its next brief and add it "
+            "with refill, as SKILL.md step 4 says.")
 PEER_MSG = "{peer} has nearly reached its quota floor. Let it finish what it is doing, give it no new task, and do the rest without it."
 ASK_MSG = ("refill. The run is below its target: {left} points of the week left to spend, {slots} free slot(s). Lanes so far: {lanes}. "
            "Write the next brief as SKILL.md step 4 says.")
@@ -307,6 +314,10 @@ def new_state(cfg):
             "ask": None, "empty": 0, "ended": 0, "peer_off": False, "peak": cfg["week_used"], "lanes": {r: new_lane() for r in cfg["repos"]}}
 
 
+def idle_msg(cfg, lane):
+    return IDLE_MSG.format(brief=f"{cfg.get('run', '')}/{lane}.md")  # the path, in case the first prompt never arrived
+
+
 def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
     """Pure apart from st. q: quota reading or None; terms: live lanes' {state, since, helper}; done: {lane: result};
     more: every lane the boss has added; peer: the second quota or None.
@@ -401,7 +412,7 @@ def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
             lane["last_msg"] = now
             acts.append(("boss", f"{r}: {lane['t']} waits at a prompt. Leave it unanswered and put it in the report.", ""))
         else:
-            tell(r, IDLE_MSG)
+            tell(r, idle_msg(cfg, r))
         lane["reminded"] = True
     if not st["wrapped"]:
         busy = [repo_of(cfg, r) for r, x in lanes.items() if x["status"] == "running"]
@@ -415,11 +426,16 @@ def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
             busy.append(repo)
             acts.append(("launch", r, ""))
         free_slots = PARALLEL - len(busy)
+        news = [r for r, x in lanes.items() if x["status"] == "done" and done.get(r) != "merged" and not x.get("told")]
+        for r in news:
+            lanes[r]["told"] = True
         idle_repo = any(r not in busy for r in cfg["folders"])  # a repo with a running lane cannot take a second one
         if st["ended"] and free_slots and idle_repo and st["empty"] < REFILL_TRIES and not any(x["status"] == "queued" for x in lanes.values()) and not (st["ask"] or {}).get("sent"):
             st["ask"] = {"at": (st["ask"] or {"at": now})["at"], "sent": True}
             so_far = ", ".join(f"{r} {done.get(r) or x['status']}" for r, x in lanes.items())
             acts.append(("ask", ASK_MSG.format(left=cfg["level"] - q["week_used"], slots=free_slots, lanes=so_far) + ASK_AGAIN * bool(st["empty"]), ""))
+        else:  # a request names every lane's result already; a merged lane can wait for the end, since each message costs quota
+            acts += [("boss", DONE_MSG.format(lane=r, result=done.get(r)), "") for r in news]
     return acts
 
 
@@ -438,9 +454,90 @@ def helped_lanes():
     return {t.get("parent") for t in json.loads(run(["hc", "ls"]))["terminals"] if t["state"] == "live" and t.get("status") == "working"} - {None}
 
 
+# --- messages between the boss chat, the lanes and the watcher ---
+
+def send(t, msg):
+    if json.loads(run(["hc", "send", t, msg])).get("started") is False:  # typed in, but the chat did not pick it up
+        raise RuntimeError(f"{t} did not start on it")
+
+
 def tell_boss(cfg, msg):
-    if json.loads(run(["hc", "send", cfg["boss"], msg])).get("started") is False:  # typed in, but the chat did not pick it up
-        raise RuntimeError(f"{cfg['boss']} did not start on it")
+    send(cfg["boss"], msg)
+
+
+def swap(path, text):
+    """Write a file in one step, so another process never reads half of it."""
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(text, "utf-8")
+    for n in range(20):
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:  # Windows: someone is reading it right now
+            if n == 19:
+                raise
+            time.sleep(0.1)
+
+
+def mail(here):
+    """Undelivered messages, oldest first."""
+    out = []
+    for f in sorted((here / "mail").glob("*.json")):
+        try:
+            out.append((f, json.loads(f.read_text("utf-8"))))
+        except FileNotFoundError:  # the watcher delivered it just now
+            pass
+    return out
+
+
+def note(here, state, sender, to, text):
+    with open(here / "messages.log", "a", encoding="utf-8") as f:
+        f.write(f"{dt.datetime.now():%m-%d %H:%M} {state} {sender} -> {to}: {text}\n")
+
+
+def post(here, cfg, st, sender, to, text):
+    """Send now. If that fails, queue it for the watcher; True when it arrived. to: "boss" or a lane."""
+    why = "the five-hour limit" if st["limited"] else "older messages wait" if any(m["to"] == to for _, m in mail(here)) else None
+    if not why:
+        try:
+            send(cfg["boss"] if to == "boss" else st["lanes"][to]["t"], text)
+            note(here, "sent", sender, to, text)
+            return True
+        except Exception as e:
+            why = str(e)[:160]
+    (here / "mail").mkdir(exist_ok=True)
+    swap(here / "mail" / f"{time.time_ns()}-{os.getpid()}-{next(SEQ):04d}.json", json.dumps({"from": sender, "to": to, "text": text}))
+    note(here, f"queued ({why})", sender, to, text)
+    return False
+
+
+def deliver(here, cfg, st, log):
+    """Send what is queued, in order for each target. What fails stays for the next pass."""
+    if st["limited"]:
+        return
+    stuck = set()
+    for f, m in mail(here):
+        to = m["to"]
+        if to in stuck:
+            continue
+        if to != "boss" and st["lanes"][to]["status"] != "running":
+            f.unlink()
+            note(here, "dropped, the lane has ended", m["from"], to, m["text"])
+            if m["from"] == "boss":
+                post(here, cfg, st, "watcher", "boss", f"afk: {to} ended before your message arrived: {m['text']}")
+            continue
+        try:
+            send(cfg["boss"] if to == "boss" else st["lanes"][to]["t"], m["text"])
+        except Exception as e:
+            stuck.add(to)
+            log("FAILED message to", to, e)
+            continue
+        f.unlink()
+        note(here, "sent", m["from"], to, m["text"])
+
+
+def markers(here):
+    """Files that ask the watcher to act."""
+    return {f.name for pattern in ("*.done", "*.refill", "refill-none", "cancel", "mail/*.json") for f in here.glob(pattern)}
 
 
 def finish(cfg, here, why, push, log):
@@ -485,7 +582,7 @@ def launch(cfg, here, repo):
 
 
 def watch(here):
-    cfg = json.loads((here / "run.json").read_text("utf-8"))
+    cfg = {**json.loads((here / "run.json").read_text("utf-8")), "run": here.as_posix()}
     sp = here / "state.json"
     st = json.loads(sp.read_text("utf-8")) if sp.exists() else new_state(cfg)
     ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)  # keep Windows awake while this process lives
@@ -496,21 +593,27 @@ def watch(here):
         with open(here / "watch.log", "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
+    q = peer = None
+    due = 0  # when the next full pass, with a quota reading, is due
     while True:
+        seen = markers(here)
         flags = {f for f in ("go", "cancel") if (here / f).exists()}
         if not (st["started"] or flags or time.time() >= cfg["start_at"]):
             time.sleep(5)
             continue
-        try:
-            q = quota(cfg["harness"])
-        except Exception as e:
-            q = None
-            log("quota:", e)
-        try:
-            peer = quota(cfg["peer"]["harness"]) if cfg.get("peer") else None
-        except Exception as e:
-            peer = None
-            log("peer quota:", e)
+        full = not q or time.time() >= due  # an early pass, for a new file, uses the last reading
+        if full:
+            due = time.time() + PASS
+            try:
+                q = quota(cfg["harness"])
+            except Exception as e:
+                q = None
+                log("quota:", e)
+            try:
+                peer = quota(cfg["peer"]["harness"]) if cfg.get("peer") else None
+            except Exception as e:
+                peer = None
+                log("peer quota:", e)
         terms = {r: terminal(x["t"]) for r, x in st["lanes"].items() if x["t"] and x["status"] == "running"}
         try:
             helped = helped_lanes() if terms else set()
@@ -525,30 +628,39 @@ def watch(here):
             (here / "refill-none").unlink()
         more = [f.stem for f in sorted(here.glob("*.refill"), key=lambda f: f.stat().st_mtime)]
         acts = decide(time.time(), q, terms, done, flags, cfg, st, more, peer)
-        log(f"5h left {q['five_left']}% week used {q['week_used']}%" if q else "no reading", {r: s["state"] + "+helper" * s["helper"] for r, s in terms.items()}, [a[:2] for a in acts],
+        # burn() counts every "week used" line as a full pass, so an early one is worded differently.
+        log("early pass" if not full else f"5h left {q['five_left']}% week used {q['week_used']}%" if q else "no reading", {r: s["state"] + "+helper" * s["helper"] for r, s in terms.items()}, [a[:2] for a in acts],
             f"{cfg['peer']['harness']} left {100 - peer['week_used']}%" if peer else "")
+        deliver(here, cfg, st, log)  # before the new messages, so each target gets them in order
         for kind, who, text in acts:
             try:
                 if kind == "launch":
                     st["lanes"][who]["t"] = launch(cfg, here, who)
-                elif kind in ("send", "interrupt", "kill"):
-                    run(["hc", kind, st["lanes"][who]["t"], *([text] if text else [])])
-                elif kind in ("boss", "ask"):
-                    tell_boss(cfg, f"afk: {who}" + f" Run folder: {here.as_posix()}" * (kind == "ask"))
+                elif kind in ("interrupt", "kill"):
+                    run(["hc", kind, st["lanes"][who]["t"]])
+                elif kind == "send":
+                    post(here, cfg, st, "watcher", who, text)
+                elif kind == "boss":
+                    post(here, cfg, st, "watcher", "boss", f"afk: {who} Run folder: {here.as_posix()}")
+                elif kind == "ask":
+                    tell_boss(cfg, f"afk: {who} Run folder: {here.as_posix()}")
             except Exception as e:
                 log("FAILED", kind, who, e)
                 if kind == "launch":  # never retry: the space may exist, and a second copy would fight the first
                     st["lanes"][who]["status"] = "failed"
                 if kind == "ask":
                     st["ask"]["sent"] = False
-        sp.write_text(json.dumps(st, indent=1), "utf-8")
+        swap(sp, json.dumps(st, indent=1))
         end = next((a[1] for a in acts if a[0] == "end"), None)
         if end:
             if st["started"]:
                 end = f"{result_line(cfg, st['peak'], peer)}: {end}"
             finish(cfg, here, end, f"AFK run over, {end}." if st["started"] else None, log)
             return
-        time.sleep(PASS)
+        seen &= markers(here)  # refill-none was used up above, and may come again
+        time.sleep(TICK)
+        while time.time() < due and not markers(here) - seen:
+            time.sleep(TICK)
 
 
 # --- commands ---
@@ -572,11 +684,15 @@ def main():
     d = sub.add_parser("done")
     d.add_argument("--repo", required=True)
     d.add_argument("--result", choices=("merged", "parked", "nothing"), required=True)
+    t = sub.add_parser("tell")
+    t.add_argument("--to", required=True, help="boss, or a lane")
+    t.add_argument("--from", dest="sender", default="boss", help="the lane that writes to the boss")
+    t.add_argument("text")
     f = sub.add_parser("refill")
     answer = f.add_mutually_exclusive_group(required=True)
     answer.add_argument("--lanes")
     answer.add_argument("--none", action="store_true")
-    for x in (s, d, f, *(sub.add_parser(c) for c in ("go", "cancel", "status", "builder", "watch"))):
+    for x in (s, d, t, f, *(sub.add_parser(c) for c in ("go", "cancel", "status", "builder", "watch"))):
         x.add_argument("--run", type=lambda p: pathlib.Path(p).expanduser().resolve(), required=True)
     a = ap.parse_args()
 
@@ -615,6 +731,18 @@ def main():
         for name in [f"{n}.refill" for n in lanes] or ["refill-none"]:
             (a.run / name).write_text("", "utf-8")
             print("ok:", name)
+    elif a.cmd == "tell":
+        if (a.to == "boss") == (a.sender == "boss"):
+            sys.exit("Not sent: a lane writes with --to boss --from <lane>, the boss with --to <lane>.")
+        if not (a.run / "state.json").exists():
+            sys.exit("Not sent: the run has not started.")
+        cfg, st = (json.loads((a.run / n).read_text("utf-8")) for n in ("run.json", "state.json"))
+        lane = a.sender if a.to == "boss" else a.to
+        x = st["lanes"].get(lane)
+        if not x or x["status"] != "running" or not x["t"]:
+            sys.exit(f"Not sent: {lane} is not running.")
+        text = f"afk {lane}: {a.text}" if a.to == "boss" else f"AFK BOSS: {a.text}"
+        print("ok: delivered" if post(a.run, cfg, st, a.sender, a.to, text) else "ok: queued, the watcher delivers it as soon as it can")
     elif a.cmd == "builder":
         cfg = json.loads((a.run / "run.json").read_text("utf-8"))
 

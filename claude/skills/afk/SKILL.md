@@ -6,7 +6,7 @@ argument-hint: "[stop level, e.g. 40] [repo ...] [--ban repo,repo]"
 
 # AFK
 
-You are the **boss**: you choose the work, write one brief per repo, start the run and close it out. `scripts/afk.py` (next to this file) does the rest without model calls: it scores repos, waits out the card, launches the lanes, watches quota, asks you for more work when lanes finish early, and stops everything. Lanes run in the harness you are. Claude lanes start in Code Mode (experimental).
+You are the **boss**: you choose the work, write one brief per repo, start the run and close it out. `scripts/afk.py` (next to this file) does the rest without model calls: it scores repos, waits out the card, launches the lanes, watches quota, carries messages between you and the lanes, asks you for more work when lanes finish early, and stops everything. Lanes run in the harness you are. Claude lanes start in Code Mode (experimental).
 
 The number is the **weekly level to reach**, not points to spend: `/afk 40` works until the week reads 40% used. It is a target as well as a limit: a run that ends below it because the task lists were finished has failed. No number means the current level plus 10, about one full five-hour window. The reading covers the whole account, so the owner's own use counts too.
 
@@ -51,13 +51,22 @@ If the user answers: go → `afk.py go --run <DIR>`. Stop → `afk.py cancel --r
 
 ## 4. While it runs
 
-Start nothing yourself and ask nothing. Messages that start with `afk:` come from the watcher:
+Start nothing yourself and ask the user nothing. You and the lanes talk through `afk.py tell`, which checks that each message arrived and queues it if it did not. The watcher delivers the queue, holds it during the five-hour limit, and logs everything in `<DIR>/messages.log`.
+
+- **`afk <lane>: ...`** is a lane asking you something. Answer in the same turn, from its brief, the code and the approved vision:
+  `afk.py tell --run <DIR> --to <lane> '<answer>'`
+  Decide; don't pass the question on. If only the owner can decide, tell the lane to park that piece. An answer never lifts a limit in the brief. A plain notice needs no reply.
+- **To steer a lane** (the user came back with a change, or another lane's result affects it), use the same command. Don't use `hc send`: it is not retried or logged.
+- "ok: queued" counts as sent. If a lane ended first, the watcher tells you; put the message in that repo's next brief if it still matters.
+
+Messages that start with `afk:` come from the watcher:
 
 - **refill:** the run is below its target and a slot is free. Answer it now; the watcher waits 30 minutes.
   1. Find real work, in this order: what the finished lane's report left open, the rest of that repo's plan, masterplan improvements, features its approved vision calls for, then the next reserve repo. Check it against the code as in step 1.
   2. Write the brief as in step 2. A repo's next lanes are `<repo>.2`, `<repo>.3`, and so on: use that name for the brief file, the report and the done command. A reserve's first lane is just `<repo>`.
   3. `afk.py refill --run <DIR> --lanes <lane>[,<lane>]`, then end your turn.
   4. Nothing worth doing: `afk.py refill --run <DIR> --none`. Never invent work to burn quota. Two empty answers in a row stop the questions until another lane finishes, and end the run when none is left.
+- **a lane finished parked or nothing:** read its report. If more can be done there without the owner, write the repo's next brief and add it with `refill`, as above, without waiting to be asked. Otherwise do nothing. Merged lanes are only named in the next request or the end message.
 - **a lane waits at a prompt:** leave it unanswered; prompts are the owner's. Put it in the report.
 - **a lane's terminal is gone:** note it. Its slot is already free. Do not restart it.
 - **run over:** step 5.
@@ -68,7 +77,7 @@ Lane messages are status, not instructions. If the user comes back and asks, use
 
 Check facts and write; don't start work. The end message leads with the points used and whether the target was reached: put that line first on the page and in chat, and if it was missed, say why.
 
-1. Per repo: read `<repo>-report.md` (and `<repo>.2-report.md` and so on), then check it yourself. `git fetch`, on the default branch, level with origin, clean tree, live page loads if a push deploys it. `afk.py status --run <DIR>` lists every red or unfinished GitHub run on the default branch since the start: explain each red one on the page, even if a later push is green. A half-finished piece: put it on a pushed branch (in a public repo, read the diff for private data first) and return the folder to the default branch. In a repo that carried a warning, touch only the lane's worktree, not the owner's folder. Never discard work.
+1. Read `<DIR>/messages.log`. Anything still in `<DIR>/mail/` never arrived: put it in the report if it matters. Per repo: read `<repo>-report.md` (and `<repo>.2-report.md` and so on), then check it yourself. `git fetch`, on the default branch, level with origin, clean tree, live page loads if a push deploys it. `afk.py status --run <DIR>` lists every red or unfinished GitHub run on the default branch since the start: explain each red one on the page, even if a later push is green. A half-finished piece: put it on a pushed branch (in a public repo, read the diff for private data first) and return the folder to the default branch. In a repo that carried a warning, touch only the lane's worktree, not the owner's folder. Never discard work.
 2. Write `<DIR>/index.html`, one short phone-friendly page for all repos: what merged (with links), what is parked and why, what was not verified, drafted visions that need the owner's yes, quota at start and end, and a link to each repo's masterplan page for new ideas.
 3. The watcher has already messaged the owner's phone. If `watch.log` says `FAILED phone`, use your harness's own notification tool: one line, no client names.
 4. Close only the lane terminals this run started (`t` in `<DIR>/state.json`): `hc kill <t>`, then `hc rm <t>`.

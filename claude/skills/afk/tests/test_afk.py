@@ -401,6 +401,8 @@ def test_a_run_that_finishes_its_list_early_goes_on_to_the_target(tmp_path, monk
             if "refill" in args[3]:
                 (tmp_path / f"{next(briefs)}.refill").write_text("", "utf-8")
             return '{"started":true}'
+        if args[:2] == ["hc", "send"]:
+            return '{"started":true}'
         if args[0] == "hermes":
             pushes.append(args[-1])
         return ""

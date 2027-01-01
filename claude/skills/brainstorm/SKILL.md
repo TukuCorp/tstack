@@ -9,6 +9,7 @@ allowed-tools:
   - Glob
   - Grep
   - Agent
+  - AskUserQuestion
 ---
 
 # Brainstorm
@@ -107,7 +108,7 @@ not what they literally asked for ("a dashboard" may really mean "a list").
 - Open with a one-sentence hypothesis of the real intent and an honest confidence
   number, e.g. `HYPOTHESIS: ... CONFIDENCE: ~30% — missing: who it's for, what success is`.
   Below ~70%, always name what is still missing.
-- Deliver **Batch 1** in a single turn (3–5 questions for `quick`, 4–6 for `standard`,
+- Deliver **Batch 1** in a single turn, through the picker as Step 4 describes (3–5 questions for `quick`, 4–6 for `standard`,
   5–8 for `deep`), covering:
   - The real problem and who has it; why solve it now.
   - What success looks like; how you would know it worked.
@@ -138,12 +139,13 @@ Batch 1).
   make relevant.
 - Within a batch, group only independent questions that do not depend on each other's
   answers; save dependent follow-ups for the next batch.
-- **Presentation:** Use a structured question tool when the harness offers one and the
-  batch fits its per-call cap (typically `<=4` questions). When a batch is larger (or no
-  structured tool is available), present a numbered markdown list in chat with labeled
-  options (`A`, `B`, `C`, ...) and invite a compact reply (e.g. `"1A, 2B, 3: custom..."`
-  or `"all recommended except 2B"`). (In `--auto` mode: answer every question internally
-  per Unattended Mode instead of asking.)
+- **Presentation (every batch, Batch 1 included):** ask through the `AskUserQuestion` tool, at most 4 questions per call with 2-4 options each. When your
+  tools run inside scripts (Code Mode), call it there: `await tools.AskUserQuestion({questions: [...]})`.
+  A batch with more questions than that takes several calls: wait for the answers to one before
+  you make the next. Never print the questions as a list the user has to type answers to.
+  Each question must make sense by itself: the user may see only the picker, often on a
+  phone, so put the finding it rests on in the question and the trade-off in each option.
+  (In `--auto` mode: answer every question internally per Unattended Mode instead.)
 - Make the recommended option the FIRST option on every question and append
   `"(Recommended)"` to its label.
 - Record each resolved answer as a decision (`DEC-001`, `DEC-002`, ...), and restate
@@ -169,8 +171,10 @@ Before writing anything, restate the intent in the user's own words, one line ea
 - Why now:      <what changed>
 - Success:      <how we know it worked>
 - Out of scope: <what we are explicitly not doing>
-Yes / no / refine?
 ```
+
+Then ask "Is this right?" through the same picker, with the options "Yes, save it" and
+"Refine", and the outcome and out-of-scope lines in the question.
 
 - `Out of scope` is mandatory: silent disagreement about non-goals causes half of
   misalignment.
