@@ -2,7 +2,9 @@
 
   afk.py pick  --harness claude|agy [--level N] [--ban a,b] [repo ...]
   afk.py start --run DIR --harness claude|agy [--level N] --repos a,b,c [--reserves d,e] [--peer agy --peer-left N] [--wait MIN] [--boss tN]
+               [--lanes N] [--updates MIN]            (lanes at once, default 2; minutes between phone summaries, default 60, 0 = none)
   afk.py go | cancel | status --run DIR
+  afk.py lanes   --run DIR N                          (run up to N lanes at once, 1 to 4, also in a run that has started)
   afk.py refill  --run DIR --lanes a.2,d | --none     (the boss answers a request for more work)
   afk.py builder --run DIR                            (a lane asks which side builds its next task)
   afk.py done  --run DIR --repo LANE --result merged|parked|nothing
@@ -10,7 +12,7 @@
   afk.py watch --run DIR        (started by "start"; do not run it by hand)
 
 Files in DIR: run.json (written once by start), state.json and watch.log (watcher only),
-go / cancel / <lane>.done / <lane>.refill / refill-none (markers), <lane>.md (brief), <lane>-report.md (lane),
+go / cancel / lanes / <lane>.done / <lane>.refill / refill-none (markers), <lane>.md (brief), <lane>-report.md (lane),
 messages.log (who told whom what), mail/ (messages still to be delivered).
 A repo's first lane is named after it; later ones are <repo>.2, <repo>.3.
 """
@@ -38,8 +40,10 @@ WINDOWS = {"claude": ("five_hour", "seven_day"), "agy": ("gemini_5h", "gemini_we
 CODE_MODE = pathlib.Path(__file__).resolve().with_name("code-mode.json").as_posix()
 LANE_ARGV = {"claude": ["claude", "--model", "opus", "--effort", "high", "--settings", CODE_MODE], "agy": ["agy"]}
 MIN, HOUR, DAY = 60, 3600, 86400
-PARALLEL, MAX_HOURS, WRAP_LEAD = 2, 12, 20 * MIN
+PARALLEL, MAX_LANES, MAX_HOURS, WRAP_LEAD = 2, 4, 12, 20 * MIN
+UPDATES = 60  # minutes between summaries on the owner's phone
 # Points left when lanes are told to wrap up. Two agy lanes use a point in about 10 minutes, two Claude lanes in about 35 (30 and 31 December).
+# More lanes burn faster, so wrap_points() raises this with the number of lanes.
 WRAP_POINTS = {"claude": 1, "agy": 2}
 FIVE_LOW, FIVE_OK = 3, 8
 FROZEN = 5 * MIN  # a working agent's screen always moves; one that stands still this long after a reset is stuck
@@ -88,7 +92,7 @@ def parse_quota(doc, harness):
     w = {x["id"]: x for x in p["windows"]}
     five, week = (w[k] for k in WINDOWS[harness])
     return {"five_left": five["percentRemaining"], "week_used": 100 - week["percentRemaining"],
-            "week_resets": epoch(week.get("resetsAt"))}
+            "week_resets": epoch(week.get("resetsAt")), "five_resets": epoch(five.get("resetsAt"))}
 
 
 def quota(harness):
@@ -100,6 +104,10 @@ def pick_level(level, used):
     if used >= level - max(WRAP_POINTS.values()):
         sys.exit(f"Not started: the week is already {used}% used and the stop level is {level}%.")
     return level
+
+
+def wrap_points(cfg):
+    return max(WRAP_POINTS[cfg["harness"]], WRAP_POINTS[cfg["harness"]] * cfg.get("parallel", PARALLEL) // PARALLEL)
 
 
 def builder(q, peer, cfg):
@@ -124,7 +132,7 @@ def builder(q, peer, cfg):
 def result_line(cfg, used, peer=None):
     """used: the highest week reading of the run, so an unreadable quota or a weekly reset at the end does not blur it."""
     line = (f"used {used - cfg['week_used']} of {cfg['level'] - cfg['week_used']} points, "
-            f"target {'reached' if used >= cfg['level'] - WRAP_POINTS[cfg['harness']] else 'missed'}")
+            f"target {'reached' if used >= cfg['level'] - wrap_points(cfg) else 'missed'}")
     return line + (f"; {cfg['peer']['harness']} {100 - peer['week_used']}% left, floor {cfg['peer']['left']}%" if peer else "")
 
 
@@ -145,12 +153,12 @@ def burn(cfg, harness):
     return out
 
 
-def forecast(past, lanes, points):
+def forecast(past, lanes, points, parallel=PARALLEL):
     if past["points"] <= 0 or not past["lane_hours"]:
         return f"Forecast: no past runs to go by; {points} points to spend."
-    each, rate = past["points"] / past["lanes"], past["points"] / past["lane_hours"] * PARALLEL
+    each, rate = past["points"] / past["lanes"], past["points"] / past["lane_hours"] * parallel
     line = (f"Forecast: past lanes used {each:.1f} points each, so {lanes} lanes use about {lanes * each:.0f} of {points} points. "
-            f"All of it takes about {points / rate:.1f} hours with {PARALLEL} lanes at work.")
+            f"All of it takes about {points / rate:.1f} hours with {parallel} lanes at work.")
     return line + (" This card is too small by itself: put more work in the briefs, and expect refills." if lanes * each < 1.5 * points else "")
 
 
@@ -360,7 +368,7 @@ def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
     if stop:
         return acts + [("interrupt", r, "") for r in live if state(r) == "working"] + [("end", stop, "")]
     if not st["wrapped"]:
-        st["wrapped"] = (f"{q['week_used']}% of the week used, stop level {cfg['level']}%" if q and q["week_used"] >= cfg["level"] - WRAP_POINTS[cfg["harness"]]
+        st["wrapped"] = (f"{q['week_used']}% of the week used, stop level {cfg['level']}%" if q and q["week_used"] >= cfg["level"] - wrap_points(cfg)
                          else "the time limit is close" if now >= st["deadline"] - WRAP_LEAD
                          else "quota cannot be read" if st["bad"] >= BAD_WRAP
                          else "stopped by the owner" if "cancel" in flags else None)
@@ -433,14 +441,14 @@ def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
         busy = [repo_of(cfg, r) for r, x in lanes.items() if x["status"] == "running"]
         for r in queued:
             repo = repo_of(cfg, r)
-            if len(busy) >= PARALLEL or repo in busy:
+            if len(busy) >= cfg.get("parallel", PARALLEL) or repo in busy:
                 continue
             # One agent per folder: the finished lane's terminal goes before the repo's next one starts.
             acts += [("kill", x, "") for x in lanes if x != r and repo_of(cfg, x) == repo and lanes[x]["t"] and lanes[x]["status"] == "done"][-1:]
             lanes[r].update(status="running", last_msg=now)
             busy.append(repo)
             acts.append(("launch", r, ""))
-        free_slots = PARALLEL - len(busy)
+        free_slots = cfg.get("parallel", PARALLEL) - len(busy)
         news = [r for r, x in lanes.items() if x["status"] == "done" and done.get(r) != "merged" and not x.get("told")]
         for r in news:
             lanes[r]["told"] = True
@@ -560,7 +568,88 @@ def deliver(here, cfg, st, log):
 
 def markers(here):
     """Files that ask the watcher to act."""
-    return {f.name for pattern in ("*.done", "*.refill", "refill-none", "cancel", "mail/*.json") for f in here.glob(pattern)}
+    return {f.name for pattern in ("*.done", "*.refill", "refill-none", "cancel", "lanes", "mail/*.json") for f in here.glob(pattern)}
+
+
+# --- updates on the owner's phone: no model calls, so they cost no quota ---
+
+ENDED = {"merged": "finished, merged", "parked": "finished, some work parked", "nothing": "finished, nothing to merge",
+         "gone": "stopped, its terminal is gone", "stalled": "stopped answering", "failed": "could not start"}
+
+
+def load_run(here):
+    cfg = json.loads((here / "run.json").read_text("utf-8"))
+    if (here / "lanes").exists():
+        cfg["parallel"] = int((here / "lanes").read_text("utf-8"))
+    return cfg
+
+
+def merges(folder, since):
+    """Commits that reached the default branch since then, by this clone's last fetch or push; None if unknown."""
+    try:
+        return int(run(["git", "rev-list", "--count", "--first-parent", f"--since=@{int(since)}", f"origin/{default_branch(folder)}"], folder))
+    except Exception:
+        return None
+
+
+def updates(now, q, terms, done, cfg, st, count=merges):
+    """What the owner has not been told yet, as lines; a summary every cfg["updates"] minutes, except during the five-hour limit."""
+    if not st["started"]:
+        return []
+    every = cfg.get("updates", UPDATES) * MIN
+    told = st.setdefault("phone", {"limited": False, "wrapped": False, "lanes": {}, "due": st["started"] + every, "unsent": []})
+    lanes, out = st["lanes"], []
+
+    def name(r):  # only repos in the public pool go out by name: the others may belong to clients
+        return r if repo_of(cfg, r) in cfg.get("pool", []) else f"lane {list(lanes).index(r) + 1}"
+
+    def clock(t):
+        return f"{dt.datetime.fromtimestamp(t):%H:%M}"
+    live = [r for r, x in lanes.items() if x["status"] == "running"]
+    new = [r for r in live if r not in told["lanes"]]
+    if new:
+        out.append("Started: " + ", ".join(map(name, new)) + ".")
+    for r, x in lanes.items():
+        waits = x["status"] == "running" and x["reminded"] and terms.get(r, {}).get("state") == "blocked"
+        state = "blocked" if waits else (done.get(r) or x["status"]) if x["status"] == "done" else x["status"]
+        if state not in ("queued", "running") and told["lanes"].get(r) != state:
+            out.append(f"{name(r)}: " + ("waits at a prompt that only you can answer." if waits else ENDED.get(state, state) + "."))
+        if state != "queued":
+            told["lanes"][r] = state
+    if st["wrapped"] and not told["wrapped"]:
+        told["wrapped"] = True
+        out.append(f"Wrapping up: {st['wrapped']}.")
+    if st["limited"] != told["limited"]:
+        told["limited"] = st["limited"]
+        n = f"{len(live)} lane{'s' * (len(live) != 1)}"
+        until = f" until {clock(q['five_resets'])}" if q and q.get("five_resets") else ""
+        out.append(f"{cfg['harness']}'s five-hour quota is used up: {n} on hold{until}." if st["limited"]
+                   else f"{cfg['harness']}'s five-hour quota is back: {n} told to go on.")
+    if every and now >= told["due"]:
+        told["due"] = now + every
+        if q and not st["limited"]:
+            rows = []
+            for r in live:
+                t = terms.get(r, {})
+                n = count(cfg["folders"][repo_of(cfg, r)], st["started"])
+                rows.append(f"{name(r)} {'working' if t.get('helper') or t.get('state', 'working') == 'working' else 'idle'}"
+                            + (f", {n} merge{'s' * (n != 1)}" if n is not None else ""))
+            out.append("; ".join(rows or ["No lane at work"]) + f". {cfg['harness']}: {q['five_left']}% of its five-hour quota left, "
+                       f"{q['week_used']}% of the week used. Ends by {clock(st['deadline'])}.")
+    return out
+
+
+def tell_owner(st, lines, log):
+    """Send to the phone; what fails goes out with the next pass."""
+    unsent = st.get("phone", {}).get("unsent", []) + lines
+    if not unsent:
+        return
+    try:
+        run(["hermes", "send", "-q", "-t", "push", "AFK. " + "\n".join(unsent)])
+        unsent = []
+    except Exception as e:
+        log("FAILED phone", e)
+    st["phone"]["unsent"] = unsent[-10:]
 
 
 def finish(cfg, here, why, push, log):
@@ -605,7 +694,7 @@ def launch(cfg, here, repo):
 
 
 def watch(here):
-    cfg = {**json.loads((here / "run.json").read_text("utf-8")), "run": here.as_posix()}
+    cfg = {**load_run(here), "run": here.as_posix()}
     sp = here / "state.json"
     st = json.loads(sp.read_text("utf-8")) if sp.exists() else new_state(cfg)
     ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)  # keep Windows awake while this process lives
@@ -620,6 +709,7 @@ def watch(here):
     due = 0  # when the next full pass, with a quota reading, is due
     while True:
         seen = markers(here)
+        cfg["parallel"] = load_run(here).get("parallel", PARALLEL)
         flags = {f for f in ("go", "cancel") if (here / f).exists()}
         if not (st["started"] or flags or time.time() >= cfg["start_at"]):
             time.sleep(5)
@@ -675,8 +765,10 @@ def watch(here):
                     st["lanes"][who]["status"] = "failed"
                 if kind == "ask":
                     st["ask"]["sent"] = False
-        swap(sp, json.dumps(st, indent=1))
         end = next((a[1] for a in acts if a[0] == "end"), None)
+        if not end:  # the end has its own message
+            tell_owner(st, updates(time.time(), q, terms, done, cfg, st), log)
+        swap(sp, json.dumps(st, indent=1))
         if end:
             if st["started"]:
                 end = f"{result_line(cfg, st['peak'], peer)}: {end}"
@@ -703,6 +795,10 @@ def main():
     s.add_argument("--peer", choices=WINDOWS)
     s.add_argument("--peer-left", type=int)
     s.add_argument("--wait", type=float, default=10)
+    s.add_argument("--lanes", type=int, choices=range(1, MAX_LANES + 1), default=PARALLEL)
+    s.add_argument("--updates", type=int, default=UPDATES)
+    n = sub.add_parser("lanes")
+    n.add_argument("count", type=int, choices=range(1, MAX_LANES + 1))
     for x in (p, s):
         x.add_argument("--harness", choices=WINDOWS, required=True)
         x.add_argument("--level", type=int)
@@ -717,7 +813,7 @@ def main():
     answer = f.add_mutually_exclusive_group(required=True)
     answer.add_argument("--lanes")
     answer.add_argument("--none", action="store_true")
-    for x in (s, d, t, f, *(sub.add_parser(c) for c in ("go", "cancel", "status", "builder", "watch"))):
+    for x in (s, d, t, f, n, *(sub.add_parser(c) for c in ("go", "cancel", "status", "builder", "watch"))):
         x.add_argument("--run", type=lambda p: pathlib.Path(p).expanduser().resolve(), required=True)
     a = ap.parse_args()
 
@@ -734,17 +830,17 @@ def main():
         level = pick_level(a.level, q["week_used"])
         bad = {n: blocker(a.harness, cfg, n) for n in [*names, *reserves]}
         bad = {n: w for n, w in bad.items() if w} | {n: "no brief" for n in names if not (a.run / f"{n}.md").exists()}
-        if bad or len(names) > 3 or not a.boss:
-            sys.exit(f"Not started: {bad or ('at most 3 repos' if a.boss else 'HC_TERMINAL_ID is empty, so this is not a Herdr terminal')}")
+        if bad or len(names) > max(3, a.lanes) or not a.boss:
+            sys.exit(f"Not started: {bad or (f'at most {max(3, a.lanes)} repos' if a.boss else 'HC_TERMINAL_ID is empty, so this is not a Herdr terminal')}")
         (a.run / "run.json").write_text(json.dumps({
             "harness": a.harness, "level": level, "week_used": q["week_used"], "week_resets": q["week_resets"], "boss": a.boss, "repos": names,
             "reserves": reserves, "peer": {"harness": a.peer, "left": a.peer_left} if a.peer else None,
             "folders": {n: folder(cfg, n).as_posix() for n in [*names, *reserves]}, "argv": cfg.get("argv", {}).get(a.harness, LANE_ARGV[a.harness]),
-            "created": time.time(), "start_at": time.time() + a.wait * MIN}, indent=1), "utf-8")
+            "parallel": a.lanes, "updates": a.updates, "pool": cfg.get("pool", []), "created": time.time(), "start_at": time.time() + a.wait * MIN}, indent=1), "utf-8")
         name = "watch-" + re.sub(r"[^a-z0-9_-]", "-", a.run.name.lower())[:26]
         print(run(["hc", "run", "--bg", "--rm", "--no-notify", "--outlive-parent", "--name", name, "--cwd", str(a.run), "--",
                    sys.executable, "-X", "utf8", str(pathlib.Path(__file__).resolve()), "watch", "--run", str(a.run)]))
-        print(forecast(burn(cfg, a.harness), len(names), level - q["week_used"]))
+        print(forecast(burn(cfg, a.harness), len(names), level - q["week_used"], a.lanes))
     elif a.cmd == "refill":
         cfg = json.loads((a.run / "run.json").read_text("utf-8"))
         lanes = [] if a.none else a.lanes.split(",")
@@ -777,6 +873,9 @@ def main():
             except Exception:  # a lane must get an answer even while quota-axi is rate limited
                 return None
         print(builder(reading(cfg["harness"]), reading(cfg["peer"]["harness"]) if cfg["peer"] else None, cfg))
+    elif a.cmd == "lanes":
+        swap(a.run / "lanes", str(a.count))
+        print(f"ok: up to {a.count} lanes at once")
     elif a.cmd == "watch":
         watch(a.run)
     elif a.cmd == "status":
@@ -786,7 +885,7 @@ def main():
             return
         print((a.run / "state.json").read_text("utf-8"))
         print("\n".join((a.run / "watch.log").read_text("utf-8").splitlines()[-5:]))
-        cfg = json.loads((a.run / "run.json").read_text("utf-8"))
+        cfg = load_run(a.run)
         st = json.loads((a.run / "state.json").read_text("utf-8"))
         if "peak" in st:
             print(result_line(cfg, st["peak"]))

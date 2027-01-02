@@ -421,7 +421,7 @@ def test_a_run_that_finishes_its_list_early_goes_on_to_the_target(tmp_path, monk
     monkeypatch.setattr(afk.time, "sleep", sleep)
     monkeypatch.setattr(afk.ctypes, "windll", type("W", (), {"kernel32": type("K", (), {"SetThreadExecutionState": staticmethod(lambda f: 0)})}))
     afk.watch(tmp_path)
-    assert len(started) >= 9 and "target reached" in pushes[0] and "target reached" in sends[-1]
+    assert len(started) >= 9 and "target reached" in pushes[-1] and "target reached" in sends[-1]
 
 
 @pytest.fixture
