@@ -560,6 +560,36 @@ def test_five_hour_limit_holds_then_resumes():
     assert kinds(afk.decide(T0 + 2 * HOUR, q(five=99), idle, {}, set(), cfg(), st)) == [("send", "a"), ("send", "b")]
 
 
+def test_a_lane_frozen_at_the_limit_is_interrupted_and_sent_on():
+    st = running("a", "b", c=cfg(repos=["a", "b"]))
+    st["limited"] = True
+
+    def at(minutes, a, b, five=90):
+        terms = {"a": {**term(), "screen": a}, "b": {**term(), "screen": b}}
+        return kinds(afk.decide(T0 + minutes * MIN, q(five=five), terms, {}, set(), cfg(repos=["a", "b"]), st))
+    assert at(0, None, None) == []  # both say "working", so nothing is sent at the reset itself
+    assert at(3, "limit reached", "step 1") == []
+    assert at(6, "limit reached", "step 2") == []
+    assert at(9, "limit reached", "step 2") == [("interrupt", "a"), ("send", "a")]  # b moved after the reset, so it is fine
+    assert at(12, "limit reached", "step 2") == []  # once per reset
+
+
+def test_a_frozen_lane_is_told_to_wrap_up_when_the_run_is_wrapping():
+    st = running("a", c=cfg(repos=["a"]))
+    st.update(limited=True, wrapped="the time limit is close")
+    acts = []
+    for m in (0, 3, 6, 9):
+        acts += afk.decide(T0 + m * MIN, q(five=90), {"a": {**term(), "screen": "x"}}, {}, set(), cfg(repos=["a"]), st)
+    assert [a[0] for a in acts] == ["interrupt", "send"] and acts[1][2].startswith("AFK WRAP UP")
+
+
+def test_a_pass_without_a_screen_reading_does_not_count_as_frozen():
+    st = running("a", c=cfg(repos=["a"]))
+    st["limited"] = True
+    for m in (0, 3, 6, 9, 12):
+        assert kinds(afk.decide(T0 + m * MIN, q(five=90), {"a": term()}, {}, set(), cfg(repos=["a"]), st)) == []
+
+
 def test_unreadable_quota_wraps_up_then_stops():
     st, terms, log = running("a", "b"), {"a": term(), "b": term()}, []
     for _ in range(10):

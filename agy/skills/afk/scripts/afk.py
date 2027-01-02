@@ -19,6 +19,7 @@ import ast
 import concurrent.futures
 import ctypes
 import datetime as dt
+import hashlib
 import itertools
 import json
 import os
@@ -41,6 +42,7 @@ PARALLEL, MAX_HOURS, WRAP_LEAD = 2, 12, 20 * MIN
 # Points left when lanes are told to wrap up. Two agy lanes use a point in about 10 minutes, two Claude lanes in about 35 (30 and 31 December).
 WRAP_POINTS = {"claude": 1, "agy": 2}
 FIVE_LOW, FIVE_OK = 3, 8
+FROZEN = 5 * MIN  # a working agent's screen always moves; one that stands still this long after a reset is stuck
 IDLE_FIRST, IDLE_GAP = 10 * MIN, 30 * MIN
 BAD_WRAP, BAD_STOP, QUOTA_AGE = 5, 10, 10 * MIN
 PASS = 3 * MIN
@@ -319,7 +321,7 @@ def idle_msg(cfg, lane):
 
 
 def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
-    """Pure apart from st. q: quota reading or None; terms: live lanes' {state, since, helper}; done: {lane: result};
+    """Pure apart from st. q: quota reading or None; terms: live lanes' {state, since, helper, screen}; done: {lane: result};
     more: every lane the boss has added; peer: the second quota or None.
     Returns (launch|send|interrupt|kill|boss|ask|end, lane or text, text) actions."""
     lanes = st["lanes"]
@@ -390,12 +392,25 @@ def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
         st["ask"] = None  # the boss spends the same quota, so it could not answer: ask again
         for r in live:
             lanes[r]["reminded"] = False
-            if state(r) not in ("working", "blocked"):
+            if state(r) == "working":
+                lanes[r]["check"] = {"screen": None, "at": now}  # it may only look at work, stuck on the limit error
+            elif state(r) != "blocked":
                 tell(r, WRAP_MSG.format(why=st["wrapped"]) if st["wrapped"] else GO_MSG)
     if st["limited"] or not q:
         return acts
     for r in live:
         lane = lanes[r]
+        check, screen = lane.get("check"), terms.get(r, {}).get("screen")
+        if check and state(r) != "working":
+            del lane["check"]
+        elif check and screen and check["screen"] is None:
+            check.update(screen=screen, at=now)
+        elif check and screen and screen != check["screen"]:
+            del lane["check"]
+        elif check and screen and now - check["at"] >= FROZEN:
+            del lane["check"]
+            acts.append(("interrupt", r, ""))  # a message alone would wait behind the stuck turn
+            tell(r, WRAP_MSG.format(why=st["wrapped"]) if st["wrapped"] else GO_MSG)
         helper = terms.get(r, {}).get("helper") and state(r) != "blocked"
         if helper:  # it waits for a terminal it started, such as a coop peer; its idle time starts when that one stops
             lane["helped"] = now
@@ -447,6 +462,14 @@ def terminal(t):
     if d.get("state") != "live":
         return {"state": "gone", "since": 0}
     return {"state": (d.get("status") or {}).get("state", "unknown"), "since": (d.get("status_ms") or 0) / 1000}
+
+
+def screen_of(t):
+    """A short mark of what the terminal shows, or None; two equal marks mean that nothing moved."""
+    try:
+        return hashlib.sha256(run(["hc", "read", t, "--lines", "0"]).encode()).hexdigest()
+    except Exception:
+        return None
 
 
 def helped_lanes():
@@ -622,6 +645,8 @@ def watch(here):
             log("helpers:", e)
         for r in terms:
             terms[r]["helper"] = st["lanes"][r]["t"] in helped
+            if full and st["lanes"][r].get("check"):
+                terms[r]["screen"] = screen_of(st["lanes"][r]["t"])
         done = {f.stem: f.read_text("utf-8").strip() for f in here.glob("*.done")}
         if (here / "refill-none").exists():
             flags.add("refill-none")
