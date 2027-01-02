@@ -4,7 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CLAUDE, AGY = ROOT / "claude/skills/afk", ROOT / "agy/skills/afk"
-FILES = ("SKILL.md", "references/brief.md", "scripts/afk.py", "scripts/code-mode.json", "tests/test_afk.py", "tests/test_comms.py", "tests/test_updates.py")
+FILES = ("SKILL.md", "references/brief.md", "scripts/afk.py", "scripts/afk_report.py", "scripts/code-mode.json", "tests/test_afk.py", "tests/test_comms.py", "tests/test_updates.py",
+         "tests/test_fresh.py")
 
 
 def read(p):

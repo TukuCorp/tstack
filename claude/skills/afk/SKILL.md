@@ -30,7 +30,7 @@ Client repos are in `named_only` because they need the owner. Run one only if th
 
 ## 2. Write the briefs
 
-Create `~/Downloads/afk-<YYYY-MM-DD>/` (add `-2` if it exists). For each repo write `<repo>.md` there from `references/brief.md`: fill every slot, keep every rule. Order the tasks: planned items first, each small enough to merge on its own, then new features the approved vision calls for. Size the lists to the target: if the forecast says a lane uses 1 point and 10 are to be spent, write long lists. Reserves need no brief yet.
+Create `~/Downloads/afk-<YYYY-MM-DD>/` (add `-2` if it exists). For each repo write `<repo>.md` there from `references/brief.md`: fill every slot, keep every rule. Order the tasks: planned items first, each small enough to merge on its own and clear without the others, because each is done in its own fresh conversation; then new features the approved vision calls for. Size the lists to the target: if the forecast says a lane uses 1 point and 10 are to be spent, write long lists. Reserves need no brief yet.
 
 ## 3. Show the card and start the timer
 
@@ -71,7 +71,9 @@ Messages that start with `afk:` come from the watcher:
 - **a lane's terminal is gone:** note it. Its slot is already free. Do not restart it.
 - **run over:** step 5.
 
-The watcher also keeps the owner's phone up to date, without using quota: lanes started, finished or waiting at a prompt, the five-hour quota used up (with the time it is back) and back again, wrapping up, and a summary every hour. `--updates 30` on `start` changes the interval and `--updates 0` turns only the summaries off. Repos outside the public `pool` appear as "lane 2", not by name. Don't send these updates yourself.
+Lanes do one task per conversation. After each one they write `<lane>-handover.md` and run `afk.py next`; the watcher closes that terminal and starts a fresh conversation in the same folder. It also asks for this after 25 minutes, and starts lanes fresh after a quota pause of 30 minutes or more. That keeps quota for work: a long conversation is sent whole with every step. The lane keeps its name, brief and report, so you need do nothing. `t` in `state.json` is always its current terminal.
+
+The watcher also keeps the owner's phone up to date, without using quota: lanes started, finished or waiting at a prompt, the five-hour quota used up (with the time it is back) and back again, a warning when it will run out within the hour at the present pace, wrapping up, and a summary every hour. `--updates 30` on `start` changes the interval and `--updates 0` turns only the summaries off. Repos outside the public `pool` appear as "lane 2", not by name. Don't send these updates yourself. `<DIR>/status.html` is a live page with quota, lanes and the latest messages, rewritten every three minutes: give the user its path when the run starts.
 
 To change how many lanes run at once during a run: `afk.py lanes --run <DIR> N` (1 to 4). Running lanes are never stopped by it.
 

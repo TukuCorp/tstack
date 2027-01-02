@@ -545,7 +545,7 @@ def test_weekly_reset_and_twelve_hours_both_end_the_run():
         afk.decide(T0, q(), {}, {}, set(), c, st)
         assert st["deadline"] == end
         for r in ("a", "b"):
-            st["lanes"][r].update(status="running", t=r)
+            st["lanes"][r].update(status="running", t=r, since=None)
         terms = {"a": term(), "b": term()}
         assert afk.decide(end - 21 * MIN, q(), terms, {}, set(), c, st) == []
         assert kinds(afk.decide(end - 20 * MIN, q(), terms, {}, set(), c, st)) == [("send", "a"), ("send", "b")]
@@ -557,7 +557,7 @@ def test_five_hour_limit_holds_then_resumes():
     st, idle = running("a", "b"), {"a": term("error"), "b": term("idle")}
     assert afk.decide(T0 + HOUR, q(five=2), idle, {}, set(), cfg(), st) == []
     assert afk.decide(T0 + HOUR, q(five=5), idle, {}, set(), cfg(), st) == []
-    assert kinds(afk.decide(T0 + 2 * HOUR, q(five=99), idle, {}, set(), cfg(), st)) == [("send", "a"), ("send", "b")]
+    assert kinds(afk.decide(T0 + HOUR + 20 * MIN, q(five=99), idle, {}, set(), cfg(), st)) == [("send", "a"), ("send", "b")]
 
 
 def test_a_lane_frozen_at_the_limit_is_interrupted_and_sent_on():

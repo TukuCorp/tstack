@@ -8,12 +8,14 @@
   afk.py refill  --run DIR --lanes a.2,d | --none     (the boss answers a request for more work)
   afk.py builder --run DIR                            (a lane asks which side builds its next task)
   afk.py done  --run DIR --repo LANE --result merged|parked|nothing
+  afk.py next  --run DIR --repo LANE                  (a lane has written its handover and goes on in a fresh conversation)
   afk.py tell  --run DIR --to boss --from LANE "text" | --to LANE "text"     (a lane asks the boss; the boss answers or steers)
   afk.py watch --run DIR        (started by "start"; do not run it by hand)
 
 Files in DIR: run.json (written once by start), state.json and watch.log (watcher only),
-go / cancel / lanes / <lane>.done / <lane>.refill / refill-none (markers), <lane>.md (brief), <lane>-report.md (lane),
-messages.log (who told whom what), mail/ (messages still to be delivered).
+go / cancel / lanes / <lane>.done / <lane>.refill / <lane>.next / refill-none (markers), <lane>.md (brief), <lane>-report.md and <lane>-handover.md (lane),
+messages.log (who told whom what), mail/ (messages still to be delivered), status.html (live page for the owner, rewritten every three minutes).
+The words for the phone and the page are in afk_report.py.
 A repo's first lane is named after it; later ones are <repo>.2, <repo>.3.
 """
 import argparse
@@ -32,6 +34,8 @@ import subprocess
 import sys
 import time
 
+from afk_report import page, repo_of, updates
+
 CONFIG = pathlib.Path(os.environ.get("AFK_CONFIG") or pathlib.Path.home() / ".config/afk/repos.json")
 WINDOWS = {"claude": ("five_hour", "seven_day"), "agy": ("gemini_5h", "gemini_weekly")}
 # How a lane's harness starts; launch() gives it the brief.
@@ -42,6 +46,10 @@ LANE_ARGV = {"claude": ["claude", "--model", "opus", "--effort", "high", "--sett
 MIN, HOUR, DAY = 60, 3600, 86400
 PARALLEL, MAX_LANES, MAX_HOURS, WRAP_LEAD = 2, 4, 12, 20 * MIN
 UPDATES = 60  # minutes between summaries on the owner's phone
+# A chat is sent whole with every step, so a long one costs more for the same work (2 January: 96% of the tokens were old text).
+LONG_TALK = 25 * MIN  # after this, and again each time it passes, a lane is asked to go on in a fresh conversation
+FIVE_NOTE = 10  # points left in the five-hour window when lanes write down where they are
+COLD = 30 * MIN  # after a pause this long the provider's cache is gone: sending a lane on would reload all of its chat at full price
 # Points left when lanes are told to wrap up. Two agy lanes use a point in about 10 minutes, two Claude lanes in about 35 (30 and 31 December).
 # More lanes burn faster, so wrap_points() raises this with the number of lanes.
 WRAP_POINTS = {"claude": 1, "agy": 2}
@@ -63,6 +71,11 @@ IDLE_MSG = ("You stopped without running the done command. If work is left, cont
             "If you are finished or stuck, write your report and run the done command.")
 DONE_MSG = ("{lane} finished: {result}. Read {lane}-report.md. If more can be done there without the owner, write its next brief and add it "
             "with refill, as SKILL.md step 4 says.")
+HANDOVER = "{run}/{lane}-handover.md"
+NOTE_MSG = ("The five-hour quota is nearly used up. Write where you are to {handover} now, as your brief says, then go on. "
+            "After the pause you may continue in a fresh conversation that knows only that file, your brief and the repo.")
+LONG_MSG = ("This conversation is getting long, and every step sends all of it again. At the next safe point (work committed on its branch, "
+            "nothing running) write {handover} and run the next command from your brief. If you are nearly finished, finish instead.")
 PEER_MSG = "{peer} has nearly reached its quota floor. Let it finish what it is doing, give it no new task, and do the rest without it."
 ASK_MSG = ("refill. The run is below its target: {left} points of the week left to spend, {slots} free slot(s). Lanes so far: {lanes}. "
            "Write the next brief as SKILL.md step 4 says.")
@@ -173,10 +186,6 @@ def config():
 
 def folder(cfg, name):
     return pathlib.Path(cfg["root"]).expanduser() / name
-
-
-def repo_of(cfg, lane):
-    return lane if lane in cfg["folders"] else lane.rpartition(".")[0]
 
 
 def trusted(harness, d):
@@ -316,7 +325,7 @@ def ci_runs(folder, since):
 # --- the watcher ---
 
 def new_lane():
-    return {"status": "queued", "t": None, "reminded": False, "last_msg": 0}
+    return {"status": "queued", "t": None, "reminded": False, "last_msg": 0, "since": None, "nudges": 0, "round": 1}
 
 
 def new_state(cfg):
@@ -328,10 +337,10 @@ def idle_msg(cfg, lane):
     return IDLE_MSG.format(brief=f"{cfg.get('run', '')}/{lane}.md")  # the path, in case the first prompt never arrived
 
 
-def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
+def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None, nexts=()):
     """Pure apart from st. q: quota reading or None; terms: live lanes' {state, since, helper, screen}; done: {lane: result};
-    more: every lane the boss has added; peer: the second quota or None.
-    Returns (launch|send|interrupt|kill|boss|ask|end, lane or text, text) actions."""
+    more: every lane the boss has added; peer: the second quota or None;
+    nexts: lanes that asked for a fresh conversation. Returns (launch|restart|send|interrupt|kill|boss|ask|end, lane or text, text) actions."""
     lanes = st["lanes"]
     if not st["started"]:
         if "cancel" in flags:
@@ -359,6 +368,14 @@ def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
     def tell(r, text):
         lanes[r]["last_msg"] = now
         acts.append(("send", r, text))
+
+    def restart(r, why):
+        lanes[r].update(last_msg=now, since=now, nudges=0, reminded=False, round=lanes[r].get("round", 1) + 1)
+        lanes[r].pop("check", None)
+        acts.append(("restart", r, why))
+
+    def handover(text, r):
+        return text.format(handover=HANDOVER.format(run=cfg.get("run", ""), lane=r))
 
     st["bad"] = 0 if q else st["bad"] + 1
     st["peak"] = max(st["peak"], q["week_used"] if q else 0)
@@ -394,20 +411,39 @@ def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
             if state(r) != "blocked":
                 tell(r, PEER_MSG.format(peer=cfg["peer"]["harness"]))
     if q and q["five_left"] <= FIVE_LOW:
-        st["limited"] = True
+        if not st["limited"]:
+            st["limited"], st["limited_at"] = True, now
     elif q and q["five_left"] >= FIVE_OK and st["limited"]:
-        st["limited"] = False
+        st["limited"] = st["noted"] = False
+        cold = now - st.get("limited_at", now) >= COLD
         st["ask"] = None  # the boss spends the same quota, so it could not answer: ask again
         for r in live:
             lanes[r]["reminded"] = False
+            if r in nexts and not st["wrapped"]:
+                continue  # restarted below
             if state(r) == "working":
-                lanes[r]["check"] = {"screen": None, "at": now}  # it may only look at work, stuck on the limit error
+                lanes[r]["check"] = {"screen": None, "at": now, "cold": cold}  # it may only look at work, stuck on the limit error
             elif state(r) != "blocked":
-                tell(r, WRAP_MSG.format(why=st["wrapped"]) if st["wrapped"] else GO_MSG)
+                if cold and not st["wrapped"] and not terms.get(r, {}).get("helper"):  # a restart would end its helper too
+                    restart(r, "pause")
+                else:
+                    tell(r, WRAP_MSG.format(why=st["wrapped"]) if st["wrapped"] else GO_MSG)
     if st["limited"] or not q:
         return acts
+    note_now = q["five_left"] <= FIVE_NOTE and not st.get("noted") and not st["wrapped"]
+    if note_now:
+        st["noted"] = True
     for r in live:
         lane = lanes[r]
+        if r in nexts and not st["wrapped"]:
+            restart(r, "next")
+            continue
+        if state(r) == "working" and not st["wrapped"]:
+            if note_now:
+                tell(r, handover(NOTE_MSG, r))
+            elif now - (lane.get("since") or now) >= LONG_TALK * (lane.get("nudges", 0) + 1):
+                lane["nudges"] = lane.get("nudges", 0) + 1
+                tell(r, handover(LONG_MSG, r))
         check, screen = lane.get("check"), terms.get(r, {}).get("screen")
         if check and state(r) != "working":
             del lane["check"]
@@ -417,6 +453,9 @@ def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
             del lane["check"]
         elif check and screen and now - check["at"] >= FROZEN:
             del lane["check"]
+            if check.get("cold") and not st["wrapped"] and not terms[r].get("helper"):
+                restart(r, "pause")
+                continue
             acts.append(("interrupt", r, ""))  # a message alone would wait behind the stuck turn
             tell(r, WRAP_MSG.format(why=st["wrapped"]) if st["wrapped"] else GO_MSG)
         helper = terms.get(r, {}).get("helper") and state(r) != "blocked"
@@ -445,7 +484,7 @@ def decide(now, q, terms, done, flags, cfg, st, more=(), peer=None):
                 continue
             # One agent per folder: the finished lane's terminal goes before the repo's next one starts.
             acts += [("kill", x, "") for x in lanes if x != r and repo_of(cfg, x) == repo and lanes[x]["t"] and lanes[x]["status"] == "done"][-1:]
-            lanes[r].update(status="running", last_msg=now)
+            lanes[r].update(status="running", last_msg=now, since=now)
             busy.append(repo)
             acts.append(("launch", r, ""))
         free_slots = cfg.get("parallel", PARALLEL) - len(busy)
@@ -568,14 +607,10 @@ def deliver(here, cfg, st, log):
 
 def markers(here):
     """Files that ask the watcher to act."""
-    return {f.name for pattern in ("*.done", "*.refill", "refill-none", "cancel", "lanes", "mail/*.json") for f in here.glob(pattern)}
+    return {f.name for pattern in ("*.done", "*.refill", "refill-none", "cancel", "lanes", "*.next", "mail/*.json") for f in here.glob(pattern)}
 
 
 # --- updates on the owner's phone: no model calls, so they cost no quota ---
-
-ENDED = {"merged": "finished, merged", "parked": "finished, some work parked", "nothing": "finished, nothing to merge",
-         "gone": "stopped, its terminal is gone", "stalled": "stopped answering", "failed": "could not start"}
-
 
 def load_run(here):
     cfg = json.loads((here / "run.json").read_text("utf-8"))
@@ -590,53 +625,6 @@ def merges(folder, since):
         return int(run(["git", "rev-list", "--count", "--first-parent", f"--since=@{int(since)}", f"origin/{default_branch(folder)}"], folder))
     except Exception:
         return None
-
-
-def updates(now, q, terms, done, cfg, st, count=merges):
-    """What the owner has not been told yet, as lines; a summary every cfg["updates"] minutes, except during the five-hour limit."""
-    if not st["started"]:
-        return []
-    every = cfg.get("updates", UPDATES) * MIN
-    told = st.setdefault("phone", {"limited": False, "wrapped": False, "lanes": {}, "due": st["started"] + every, "unsent": []})
-    lanes, out = st["lanes"], []
-
-    def name(r):  # only repos in the public pool go out by name: the others may belong to clients
-        return r if repo_of(cfg, r) in cfg.get("pool", []) else f"lane {list(lanes).index(r) + 1}"
-
-    def clock(t):
-        return f"{dt.datetime.fromtimestamp(t):%H:%M}"
-    live = [r for r, x in lanes.items() if x["status"] == "running"]
-    new = [r for r in live if r not in told["lanes"]]
-    if new:
-        out.append("Started: " + ", ".join(map(name, new)) + ".")
-    for r, x in lanes.items():
-        waits = x["status"] == "running" and x["reminded"] and terms.get(r, {}).get("state") == "blocked"
-        state = "blocked" if waits else (done.get(r) or x["status"]) if x["status"] == "done" else x["status"]
-        if state not in ("queued", "running") and told["lanes"].get(r) != state:
-            out.append(f"{name(r)}: " + ("waits at a prompt that only you can answer." if waits else ENDED.get(state, state) + "."))
-        if state != "queued":
-            told["lanes"][r] = state
-    if st["wrapped"] and not told["wrapped"]:
-        told["wrapped"] = True
-        out.append(f"Wrapping up: {st['wrapped']}.")
-    if st["limited"] != told["limited"]:
-        told["limited"] = st["limited"]
-        n = f"{len(live)} lane{'s' * (len(live) != 1)}"
-        until = f" until {clock(q['five_resets'])}" if q and q.get("five_resets") else ""
-        out.append(f"{cfg['harness']}'s five-hour quota is used up: {n} on hold{until}." if st["limited"]
-                   else f"{cfg['harness']}'s five-hour quota is back: {n} told to go on.")
-    if every and now >= told["due"]:
-        told["due"] = now + every
-        if q and not st["limited"]:
-            rows = []
-            for r in live:
-                t = terms.get(r, {})
-                n = count(cfg["folders"][repo_of(cfg, r)], st["started"])
-                rows.append(f"{name(r)} {'working' if t.get('helper') or t.get('state', 'working') == 'working' else 'idle'}"
-                            + (f", {n} merge{'s' * (n != 1)}" if n is not None else ""))
-            out.append("; ".join(rows or ["No lane at work"]) + f". {cfg['harness']}: {q['five_left']}% of its five-hour quota left, "
-                       f"{q['week_used']}% of the week used. Ends by {clock(st['deadline'])}.")
-    return out
 
 
 def tell_owner(st, lines, log):
@@ -672,9 +660,15 @@ def finish(cfg, here, why, push, log):
             return
 
 
-def launch(cfg, here, repo):
+def launch(cfg, here, repo, again=None):
+    """Start a lane in a new terminal. again: "next" or "pause" when it goes on from an earlier conversation."""
     task = (f"Read {(here / (repo + '.md')).as_posix()} first. It is the full brief from the owner: goal, tasks in order, limits, landing and "
             "report. Do the tasks in order, through to merge and push to the default branch as it describes. The owner is away: no questions.")
+    if again:
+        hand = pathlib.Path(HANDOVER.format(run=here.as_posix(), lane=repo))
+        task += (f" This lane is already under way: an earlier conversation {'handed over to you' if again == 'next' else 'was cut off by the quota limit'}. "
+                 f"Don't redo what is finished. {f'Then read {hand.as_posix()}' if hand.exists() else 'It left no handover, so then read its report'}, "
+                 "check git status, the branches and the last commits for work in progress, and go on from there. The repo is right where the notes differ.")
     spec = {"name": repo, "folder": cfg["folders"][repo_of(cfg, repo)], "argv": cfg["argv"], "focus": False}
     if cfg["harness"] == "claude":
         spec["task"] = task
@@ -693,6 +687,27 @@ def launch(cfg, here, repo):
     return t
 
 
+def restart(cfg, here, lane, t, why):
+    """The lane's old terminal goes first: two agents must never work in one folder."""
+    try:
+        run(["hc", "kill", t])
+    except Exception:
+        if terminal(t)["state"] != "gone":
+            raise
+    try:
+        run(["hc", "rm", t])
+    except Exception:  # only tidying
+        pass
+    return launch(cfg, here, lane, why)
+
+
+def show(here, cfg, st, q, peer, terms, done, counts, end=None):
+    """Rewrite status.html, the owner's live page."""
+    log = here / "messages.log"
+    news = log.read_text("utf-8", errors="replace").splitlines()[-12:] if log.exists() else []
+    swap(here / "status.html", page(time.time(), cfg, st, q, peer, terms, done, counts, news[::-1], end))
+
+
 def watch(here):
     cfg = {**load_run(here), "run": here.as_posix()}
     sp = here / "state.json"
@@ -705,7 +720,7 @@ def watch(here):
         with open(here / "watch.log", "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
-    q = peer = None
+    q, peer, counts = None, None, {}
     due = 0  # when the next full pass, with a quota reading, is due
     while True:
         seen = markers(here)
@@ -742,7 +757,8 @@ def watch(here):
             flags.add("refill-none")
             (here / "refill-none").unlink()
         more = [f.stem for f in sorted(here.glob("*.refill"), key=lambda f: f.stat().st_mtime)]
-        acts = decide(time.time(), q, terms, done, flags, cfg, st, more, peer)
+        nexts = {f.stem for f in here.glob("*.next")}
+        acts = decide(time.time(), q, terms, done, flags, cfg, st, more, peer, nexts)
         # burn() counts every "week used" line as a full pass, so an early one is worded differently.
         log("early pass" if not full else f"5h left {q['five_left']}% week used {q['week_used']}%" if q else "no reading", {r: s["state"] + "+helper" * s["helper"] for r, s in terms.items()}, [a[:2] for a in acts],
             f"{cfg['peer']['harness']} left {100 - peer['week_used']}%" if peer else "")
@@ -751,6 +767,9 @@ def watch(here):
             try:
                 if kind == "launch":
                     st["lanes"][who]["t"] = launch(cfg, here, who)
+                elif kind == "restart":
+                    (here / f"{who}.next").unlink(missing_ok=True)
+                    st["lanes"][who]["t"] = restart(cfg, here, who, st["lanes"][who]["t"], text)
                 elif kind in ("interrupt", "kill"):
                     run(["hc", kind, st["lanes"][who]["t"]])
                 elif kind == "send":
@@ -761,19 +780,28 @@ def watch(here):
                     tell_boss(cfg, f"afk: {who} Run folder: {here.as_posix()}")
             except Exception as e:
                 log("FAILED", kind, who, e)
-                if kind == "launch":  # never retry: the space may exist, and a second copy would fight the first
+                if kind in ("launch", "restart"):  # never retry: the space may exist, and a second copy would fight the first
                     st["lanes"][who]["status"] = "failed"
                 if kind == "ask":
                     st["ask"]["sent"] = False
         end = next((a[1] for a in acts if a[0] == "end"), None)
+        if full:
+            counts = {r: merges(cfg["folders"][repo_of(cfg, r)], st["started"]) for r, x in st["lanes"].items() if x["t"] and st["started"]}
         if not end:  # the end has its own message
-            tell_owner(st, updates(time.time(), q, terms, done, cfg, st), log)
+            tell_owner(st, updates(time.time(), q, terms, done, cfg, st, counts), log)
+        try:
+            show(here, cfg, st, q, peer, terms, done, counts, end)
+        except Exception as e:  # the page is a convenience; the run goes on without it
+            log("FAILED page", e)
         swap(sp, json.dumps(st, indent=1))
         if end:
             if st["started"]:
                 end = f"{result_line(cfg, st['peak'], peer)}: {end}"
             finish(cfg, here, end, f"AFK run over, {end}." if st["started"] else None, log)
             return
+        if st["wrapped"]:  # a lane that asked just before got the wrap-up message instead
+            for f in here.glob("*.next"):
+                f.unlink()
         seen &= markers(here)  # refill-none was used up above, and may come again
         time.sleep(TICK)
         while time.time() < due and not markers(here) - seen:
@@ -805,6 +833,9 @@ def main():
     d = sub.add_parser("done")
     d.add_argument("--repo", required=True)
     d.add_argument("--result", choices=("merged", "parked", "nothing"), required=True)
+    x = sub.add_parser("next")
+    x.add_argument("--repo", required=True)
+    x.add_argument("--run", type=lambda p: pathlib.Path(p).expanduser().resolve(), required=True)
     t = sub.add_parser("tell")
     t.add_argument("--to", required=True, help="boss, or a lane")
     t.add_argument("--from", dest="sender", default="boss", help="the lane that writes to the boss")
@@ -864,6 +895,17 @@ def main():
             sys.exit(f"Not sent: {lane} is not running.")
         text = f"afk {lane}: {a.text}" if a.to == "boss" else f"AFK BOSS: {a.text}"
         print("ok: delivered" if post(a.run, cfg, st, a.sender, a.to, text) else "ok: queued, the watcher delivers it as soon as it can")
+    elif a.cmd == "next":
+        st = json.loads((a.run / "state.json").read_text("utf-8"))
+        x, hand = st["lanes"].get(a.repo), a.run / f"{a.repo}-handover.md"
+        if not x or x["status"] != "running":
+            sys.exit(f"Not recorded: {a.repo} is not running.")
+        if st["wrapped"]:
+            sys.exit("Not recorded: the run is wrapping up. Write your report and run the done command instead.")
+        if not hand.exists() or hand.stat().st_mtime < (x.get("since") or 0):
+            sys.exit(f"Not recorded: write the handover for this conversation first, to {hand.as_posix()}.")
+        (a.run / f"{a.repo}.next").write_text("", "utf-8")
+        print("ok: stop here. This terminal closes and a fresh conversation goes on from your handover.")
     elif a.cmd == "builder":
         cfg = json.loads((a.run / "run.json").read_text("utf-8"))
 
