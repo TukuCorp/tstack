@@ -26,7 +26,7 @@ Do not produce APA-style report sections, journal prose, or paper-writing scaffo
 
 ## Trigger
 
-- Run only on explicit `/research`.
+- Run only on explicit `/research`, or when a necro lane prompt asks for it.
 - Treat `$ARGUMENTS` as the research topic plus optional flags.
 - Do not auto-trigger during normal implementation, coding, or casual discussion.
 

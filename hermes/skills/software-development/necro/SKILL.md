@@ -19,6 +19,17 @@ This skill is self-contained. The hc commands it needs are in `references/hc-cli
 
 Reload this skill with `skill_view` at the start of every run, even when an earlier copy is in this conversation. A gateway chat is one long session, and a copy from before a change sends report-backs to the wrong place.
 
+## Research topics: one OpenCode lane runs the research skill
+
+When the request is to research a topic ("/necro research X", "/necro to research X", "necro deep research on X"), don't split it and don't run the research skill yourself. Start one OpenCode lane that runs its own research skill, so the process and the brief are the same as `/research`: Gemini Deep Research on Neon High, NotebookLM and up to three source lanes, then one cited brief.
+
+1. Launch one lane named `research` as in §3 (OpenCode, default model, plain mode, in the folder where the brief should land). Plain, because the lane waits for its own lanes by ending its turn; a goal would keep it busy and it could miss their reports. Prompt, filled in:
+   `Load your skill named research (not deep-research) and do /research <topic and flags> in full, as its lead. Ask no questions: take the skill's defaults. Lanes you start report to your own address in HC_TERMINAL_ID; while you wait for them, end your turn. As your last action run: hc send <your address> 'research finished: <PASS, ISSUES or BLOCKED> <brief path>'`
+2. Don't start a stall watcher: this lane is idle while its own lanes work, which would set it off, and it watches them itself. Tell the user that it takes about an hour, then stop. If no report has come after 110 minutes, read the lane.
+3. On the report, check that the brief exists, that its `**Route:**` line names the runs that worked, and that about three of its citations hold up at their source. Say which runs failed. Then clean up as in §6.
+
+Use the normal lanes below instead when the request names lanes, a model or a switch ("necro research X with 3 DeepSeek lanes", `--horde`), or when it is one job repeated over a list, an audit, or an analysis of files the user already has.
+
 ## Modes
 
 Four switches, read from the request before §1.
